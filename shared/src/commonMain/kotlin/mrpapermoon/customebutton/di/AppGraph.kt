@@ -44,6 +44,7 @@ import mrpapermoon.customebutton.usecase.ShareInvitationUseCase
  */
 @DependencyGraph(AppScope::class)
 interface AppGraph {
+    val buttonRepository: ButtonRepository
     val sharedViewModel: SharedViewModel
     val homeViewModel: HomeViewModel
     val welcomeViewModel: WelcomeViewModel

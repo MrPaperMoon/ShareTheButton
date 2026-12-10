@@ -1,26 +1,22 @@
 package mrpapermoon.customebutton.entity
 
-import androidx.compose.ui.graphics.Color
-
 /**
  * Shared button model passed across repository and presentation boundaries.
  *
- * Describes button identity, appearance and action text. Its Compose [Color] dependency
- * is part of the current model, and persistence adapters encode it as ARGB Long.
+ * Describes button identity, appearance and action text. The color is a packed sRGB ARGB value.
  *
  * The same model is used for a freshly created button and one loaded by a backend.
- * Room ownership and invitation tokens are tracked separately. In particular, [id]
- * identifies the button throughout its lifetime and is not the token used to share it.
+ * The same ID identifies this button in local storage, Firestore and invitation links.
  *
  * @property id Button identifier.
- * @property color Background.
+ * @property color Background as packed sRGB ARGB.
  * @property title List label.
  * @property actionText Action label.
  * @property notificationText Preview message.
  */
 data class SharedButton(
     val id: String,
-    val color: Color,
+    val color: Int,
     val title: String,
     val actionText: String,
     val notificationText: String
@@ -33,7 +29,7 @@ data class SharedButton(
 
         fun stub() = SharedButton(
             id = NO_ID,
-            color = Color.Cyan,
+            color = 0xFF00FFFF.toInt(),
             title = "",
             actionText = "",
             notificationText = "",

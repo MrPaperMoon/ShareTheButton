@@ -1,6 +1,5 @@
 package mrpapermoon.customebutton.ui
 
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import kotlin.test.AfterTest
@@ -128,7 +127,7 @@ class ScreenViewModelsTest {
         val repository = FakeButtons()
         val vm = retain(HomeViewModel(repository))
         runCurrent()
-        val button = SharedButton("id", Color(0xFF9DE0C3), "Title", "Action", "Notice")
+        val button = SharedButton("id", 0xFF9DE0C3.toInt(), "Title", "Action", "Notice")
         repository.buttons.value = listOf(button)
         runCurrent()
         assertEquals(listOf(button), vm.viewState.value.buttons)
@@ -197,7 +196,7 @@ class ScreenViewModelsTest {
         viewModel.also { store.put((nextKey++).toString(), it) }
 
     private fun validDraft() =
-        ButtonUiState(Color(0xFFF4A7C1), "_Miss_you_", "SOS", "I_miss_you!")
+        ButtonUiState(0xFFF4A7C1.toInt(), "_Miss_you_", "SOS", "I_miss_you!")
 
     private class FakeButtons : ButtonRepository {
         override val buttons = MutableStateFlow<List<SharedButton>>(emptyList())
@@ -206,8 +205,7 @@ class ScreenViewModelsTest {
         var gate: CompletableDeferred<Unit>? = null
         override suspend fun get(id: String): ButtonEntity? = buttons.value.find { it.id == id }?.toEntity()
         override suspend fun load() {}
-        override suspend fun share(buttonId: String): String = error("Not used in screen tests")
-        override suspend fun join(token: String): SharedButton = error("Not used in screen tests")
+        override suspend fun join(buttonId: String, buttonName: String): SharedButton = error("Not used in screen tests")
         override suspend fun add(button: ButtonEntity) {
             calls++
             gate?.await()

@@ -1,18 +1,18 @@
 package mrpapermoon.customebutton.qr
 
-import androidx.compose.ui.graphics.ImageBitmap
-
 /**
- * Presentation-support contract for converting an invitation URI to a Compose bitmap.
+ * Encodes an invitation URI as a QR image.
  *
- * The bitmap encodes the raw URI used by the invitation. The host supplies a generator
- * when QR rendering is available. Android currently uses ZXing.
+ * The host supplies the encoder and renders its pixels with the platform UI.
  */
 fun interface QrGenerator {
     /**
      * Creates a QR image for the supplied [link].
      *
-     * @return A bitmap ready to render in Compose.
+     * @return Dimensions and packed ARGB pixels in row order.
      */
-    suspend fun generate(link: String): ImageBitmap
+    suspend fun generate(link: String): QrImage
 }
+
+/** Platform-independent QR image with one packed ARGB value per pixel. */
+class QrImage(val width: Int, val height: Int, val pixels: IntArray)

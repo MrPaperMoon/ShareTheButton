@@ -8,5 +8,6 @@ sealed interface CreateButtonEffect {
     sealed interface Error : CreateButtonEffect
     data object InvalidInputData : Error
     data object ButtonAlreadyExist : Error
+    data object RemoteSaveFailed : Error
     data object SQLiteException : Error
 }

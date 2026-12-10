@@ -1,6 +1,5 @@
 package mrpapermoon.customebutton.data
 
-import androidx.compose.ui.graphics.Color
 import androidx.room.Room
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -20,6 +19,26 @@ import kotlin.test.assertTrue
 
 class ButtonRepositoryRoomTest {
     @Test
+    fun migrationPreservesLegacyButtons() = runTest {
+        val path = Files.createTempDirectory("legacy-buttons").resolve("buttons.db")
+        try {
+            androidx.sqlite.driver.bundled.BundledSQLiteDriver().open(path.toString()).use { db ->
+                db.prepare("CREATE TABLE buttons (id TEXT NOT NULL PRIMARY KEY, color INTEGER NOT NULL, title TEXT NOT NULL, actionText TEXT NOT NULL, notificationText TEXT NOT NULL, isOwned INTEGER NOT NULL, shareToken TEXT)").use { it.step() }
+                db.prepare("INSERT INTO buttons VALUES ('legacy', -1, 'Title', 'Tap', 'Message', 0, 'old')").use { it.step() }
+                db.prepare("PRAGMA user_version = 1").use { it.step() }
+            }
+            val migrated = buildButtonDatabase(Room.databaseBuilder<ButtonDatabase>(path.toString()))
+            try {
+                assertEquals(SharedButton("legacy", -1, "Title", "Tap", "Message").toEntity(isOwned = false), migrated.buttons().find("legacy"))
+            } finally {
+                migrated.close()
+            }
+        } finally {
+            path.parent.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
     fun persistsButtonsAfterReopening() = runTest {
         val path = Files.createTempDirectory("button-room-test").resolve("buttons.db")
         fun database() = buildButtonDatabase(Room.databaseBuilder<ButtonDatabase>(path.toString()))
@@ -30,7 +49,7 @@ class ButtonRepositoryRoomTest {
             repository.add(button("new").copy(notificationText = "Line\n\"Quote\" \\ в™Ў").toEntity())
             val expected = repository.buttons.first()
             assertEquals(0xFF9DE0C3.toInt(), db.buttons().find("new")?.color)
-            assertEquals(Color(0xFF9DE0C3), expected.single().color)
+            assertEquals(0xFF9DE0C3.toInt(), expected.single().color)
             db.close()
             db = database()
             repository = ButtonRepositoryImpl(db.buttons(), FakeRemote())
@@ -57,20 +76,19 @@ class ButtonRepositoryRoomTest {
     }
 
     @Test
-    fun shareRetriesSameToken() = runTest {
+    fun joinChecksNameBeforeMembershipAndSurvivesRetries() = runTest {
         val db = memoryDatabase()
         try {
             val remote = FakeRemote()
-            val owner = ButtonRepositoryImpl(db.buttons(), remote)
-            owner.add(button("same-id").toEntity())
-            remote.fail = true
-            assertFailsWith<IllegalStateException> { owner.share("same-id") }
-            val pendingToken = db.buttons().find("same-id")?.shareToken
-            remote.fail = false
-            val token = owner.share("same-id")
-            assertEquals(pendingToken, token)
-            assertEquals(token, owner.share("same-id"))
-            assertEquals(button("same-id"), remote.values[token])
+            val original = button("same-id")
+            remote.save(original)
+            val repository = ButtonRepositoryImpl(db.buttons(), remote)
+            assertFailsWith<IllegalArgumentException> { repository.join(original.id, "wrong") }
+            assertTrue(remote.members.isEmpty())
+            assertTrue(repository.buttons.first().isEmpty())
+            repeat(2) { assertEquals(original, repository.join(original.id, original.title)) }
+            assertEquals(setOf(original.id), remote.members)
+            assertEquals(listOf(original), repository.buttons.first())
         } finally {
             db.close()
         }
@@ -79,20 +97,14 @@ class ButtonRepositoryRoomTest {
     private fun memoryDatabase(): ButtonDatabase =
         buildButtonDatabase(Room.inMemoryDatabaseBuilder<ButtonDatabase>())
 
-    private fun button(id: String) = SharedButton(id, Color(0xFF9DE0C3), "Hello", "SOS", "Hi!")
+    private fun button(id: String) = SharedButton(id, 0xFF9DE0C3.toInt(), "Hello", "SOS", "Hi!")
 
     private class FakeRemote : ButtonRemoteDataSource {
         val values = mutableMapOf<String, SharedButton>()
-        var fail = false
-
-        override suspend fun publish(token: String, button: SharedButton) {
-            check(!fail)
-            values[token] = button
-        }
-
-        override suspend fun fetch(token: String): SharedButton {
-            check(!fail)
-            return requireNotNull(values[token])
-        }
+        val members = mutableSetOf<String>()
+        override suspend fun save(button: SharedButton) { values[button.id] = button }
+        override suspend fun addToMyButtons(buttonId: String) { members += buttonId }
+        override suspend fun myButtonIds() = members.toList()
+        override suspend fun fetch(buttonId: String) = values[buttonId]?.toEntity(isOwned = false)
     }
 }

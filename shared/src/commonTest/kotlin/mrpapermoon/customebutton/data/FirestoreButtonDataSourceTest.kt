@@ -1,6 +1,5 @@
 package mrpapermoon.customebutton.data
 
-import androidx.compose.ui.graphics.Color
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -9,34 +8,35 @@ import mrpapermoon.customebutton.entity.SharedButton
 
 class FirestoreButtonDataSourceTest {
     @Test
-    fun publicationPreservesDocumentFormatAndArgbLong() = runTest {
+    fun creationWritesTheButtonAndOwnerIndexTogether() = runTest {
         val firestore = MemoryFirestore()
         val source = FirestoreButtonDataSource(firestore, OwnerAuth)
-        val button = SharedButton("button", Color(0xFF9DE0C3), "Title", "Action", "Notification")
+        val button = SharedButton("button", 0xFF9DE0C3.toInt(), "Title", "Action", "Notification")
 
-        source.publish("token", button)
+        source.save(button)
 
         assertEquals(1, firestore.batches)
-        assertEquals(mapOf("ownerId" to "owner", "buttonId" to "button"), firestore.documents["buttonLinks/token"])
+        assertEquals(mapOf("buttonId" to "button"), firestore.documents["users/owner/buttons/button"])
         assertEquals(
             mapOf(
-                "ownerId" to "owner", "id" to "button", "color" to 0xFF9DE0C3L,
+                "ownerId" to "owner", "id" to "button", "color" to button.color.toLong(),
                 "title" to "Title", "actionText" to "Action", "notificationText" to "Notification"
             ),
             firestore.documents["sharedButtons/button"]
         )
-        assertEquals(button, source.fetch("token"))
+        assertEquals(button, source.fetch("button")?.toButton())
+        assertEquals(listOf("button"), source.myButtonIds())
     }
 
     @Test
-    fun missingLinkOrIncompleteButtonReturnsNull() = runTest {
+    fun missingOrIncompleteButtonReturnsNull() = runTest {
         val firestore = MemoryFirestore()
         val source = FirestoreButtonDataSource(firestore, OwnerAuth)
         assertNull(source.fetch("missing"))
-        firestore.documents["buttonLinks/token"] = mapOf("buttonId" to "button")
-        assertNull(source.fetch("token"))
+        firestore.documents["users/owner/buttons/button"] = mapOf("buttonId" to "button")
+        assertNull(source.fetch("button"))
         firestore.documents["sharedButtons/button"] = mapOf("id" to "button")
-        assertNull(source.fetch("token"))
+        assertNull(source.fetch("button"))
     }
 
     private object OwnerAuth : AuthFacade {
@@ -45,6 +45,7 @@ class FirestoreButtonDataSourceTest {
 
     private class MemoryFirestore : FirestoreFacade {
         val documents = mutableMapOf<String, Map<String, Any>>()
+        override suspend fun documentIds(collection: String) = documents.keys.filter { it.startsWith("$collection/") }.map { it.substringAfterLast("/") }
         var batches = 0
         override suspend fun writeBatch(documents: Map<String, Map<String, Any>>) {
             batches++

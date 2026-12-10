@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * [observeAll] emits database snapshots in row order. [find] is a one-time lookup.
  * [insert] requires a new primary key, while [upsert] is used when the repository needs
- * to store changes to an existing row, such as an invitation token.
+ * to cache a button loaded from the remote store.
  */
 @Dao
 interface ButtonDao {

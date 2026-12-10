@@ -1,6 +1,5 @@
 package mrpapermoon.customebutton.ui.create
 
-import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.sqlite.SQLiteException
@@ -81,6 +80,8 @@ class CreateButtonViewModel(
         }
     }
 
+    private val buttonId = Uuid.random().toString()
+
     private fun save() {
         if (!draftState.value.dataIsValid) {
             viewState.update { it.copy(error = CreateButtonEffect.InvalidInputData) }
@@ -92,17 +93,16 @@ class CreateButtonViewModel(
             it.copy(enabled = false, error = null)
         }
 
-        val buttonId = Uuid.random().toString()
         viewModelScope.launch {
             runCatching {
                 val draft = draftState.value
                 repository.add(
                     ButtonEntity(
                         buttonId,
-                        draft.color.toArgb(),
+                        draft.color,
                         draft.title,
                         draft.actionText,
-                        draft.notificationText
+                        draft.notificationText,
                     )
                 )
             }
@@ -121,6 +121,10 @@ class CreateButtonViewModel(
                                     error = CreateButtonEffect.ButtonAlreadyExist
                                 )
                             }
+                        }
+
+                        is mrpapermoon.customebutton.data.RemoteDataException -> {
+                            viewState.update { it.copy(enabled = true, error = CreateButtonEffect.RemoteSaveFailed) }
                         }
 
                         is SQLiteException,

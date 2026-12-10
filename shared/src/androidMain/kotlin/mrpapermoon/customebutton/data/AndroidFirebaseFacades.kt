@@ -32,6 +32,12 @@ class AndroidAuthFacade(private val auth: FirebaseAuth) : AuthFacade {
  * the local cache, and integer fields retain Firestore's Long representation.
  */
 class AndroidFirestoreFacade(private val firestore: FirebaseFirestore) : FirestoreFacade {
+    override suspend fun documentIds(collection: String): List<String> = try {
+        firestore.collection(collection).get(Source.SERVER).await().documents.map { it.id }
+    } catch (error: FirebaseException) {
+        throw RemoteDataException("Firestore index read failed", error)
+    }
+
     /**
      * Publishes all supplied documents in one acknowledged batch.
      *

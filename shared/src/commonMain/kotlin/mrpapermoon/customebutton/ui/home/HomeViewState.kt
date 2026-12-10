@@ -1,6 +1,5 @@
 package mrpapermoon.customebutton.ui.home
 
-import androidx.compose.runtime.Immutable
 import mrpapermoon.customebutton.entity.SharedButton
 
 /**
@@ -11,7 +10,6 @@ import mrpapermoon.customebutton.entity.SharedButton
  *
  * @property buttons Local buttons.
  */
-@Immutable
 data class HomeViewState(
     val buttons: List<SharedButton> = emptyList(),
 )

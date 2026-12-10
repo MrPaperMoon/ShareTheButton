@@ -1,23 +1,13 @@
 package mrpapermoon.customebutton.ui.share
 
-import androidx.compose.ui.graphics.ImageBitmap
+import mrpapermoon.customebutton.qr.QrImage
 import mrpapermoon.customebutton.entity.SharedButton
 
-/**
- * Represents one publication attempt and its result.
- *
- * The local button can be available for preview while publication is still running.
- * A link is set only after the backend confirms the write. [LinkState.Failed] exposes
- * a retry action, and the QR bitmap is added after rendering completes.
- *
- * @property button Preview button.
- * @property linkState Publication state.
- * @property qr QR image generated from sharing link.
- */
+/** Local button preview, invitation URI and its QR image. */
 data class ShareButtonViewState(
     val button: SharedButton = SharedButton.stub(),
     val linkState: LinkState = LinkState.Loading,
-    val qr: ImageBitmap? = null,
+    val qr: QrImage? = null,
     val effect: ShareButtonEffect? = null,
 ) {
     sealed class LinkState {

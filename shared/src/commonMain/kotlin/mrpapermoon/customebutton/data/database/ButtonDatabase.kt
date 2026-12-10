@@ -1,5 +1,8 @@
 package mrpapermoon.customebutton.data.database
 
+import androidx.room.AutoMigration
+import androidx.room.DeleteColumn
+import androidx.room.migration.AutoMigrationSpec
 import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
@@ -15,7 +18,11 @@ import kotlinx.coroutines.IO
  * builder configures the bundled SQLite driver. The debug invitation backend uses its
  * own database so publishing a button does not change the contents of this table.
  */
-@Database(entities = [ButtonEntity::class], version = 1)
+@DeleteColumn(tableName = "buttons", columnName = "shareToken")
+class RemoveInvitationColumn : AutoMigrationSpec
+
+@Database(entities = [ButtonEntity::class], version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2, spec = RemoveInvitationColumn::class)])
 @ConstructedBy(ButtonDatabaseConstructor::class)
 abstract class ButtonDatabase : RoomDatabase() {
     /** Returns the DAO for the local buttons table. */

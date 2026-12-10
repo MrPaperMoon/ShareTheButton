@@ -25,6 +25,8 @@ interface AuthFacade {
  * read directly from the server so deleted invitation links are observed.
  */
 interface FirestoreFacade {
+    suspend fun documentIds(collection: String): List<String>
+
     /**
      * Commits all documents, keyed by their collection/document path, in one batch.
      *

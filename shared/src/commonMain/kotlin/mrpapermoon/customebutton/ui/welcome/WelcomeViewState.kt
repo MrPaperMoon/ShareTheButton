@@ -1,7 +1,5 @@
 package mrpapermoon.customebutton.ui.welcome
 
-import androidx.compose.runtime.Immutable
-
 /**
  * Snapshot of local guest entry.
  *
@@ -12,7 +10,6 @@ import androidx.compose.runtime.Immutable
  * @property progress Write in progress.
  * @property enabledEnterModes Collection of enabled sign-in methods.
  */
-@Immutable
 data class WelcomeViewState(
     val entered: Boolean = false,
     val progress: Boolean = false,

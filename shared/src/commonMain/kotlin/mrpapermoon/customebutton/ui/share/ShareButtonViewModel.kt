@@ -1,9 +1,7 @@
 package mrpapermoon.customebutton.ui.share
 
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.sqlite.SQLiteException
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -11,8 +9,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import mrpapermoon.customebutton.data.RemoteDataException
-import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.logging.logNonFatal
 import mrpapermoon.customebutton.qr.QrGenerator
 import mrpapermoon.customebutton.repository.ButtonRepository
@@ -22,21 +18,7 @@ import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.stickToEvent
 import mrpapermoon.customebutton.usecase.ShareInvitationUseCase
 
-/**
- * Presentation model coordinating publication and the share, copy and QR actions
- * for a selected button. Storage and token reuse belong to [ButtonRepository].
- *
- * Loads the selected local row, publishes its invitation and builds the deeplink used
- * by the QR generator. [onEvent] handles copy, share and retry commands from the screen.
- * The published URI is exposed through [ShareButtonViewState.LinkState].
- *
- * @param repository Button storage and publication.
- * @param buttonId Local button ID.
- * @param shareInvitation System share action.
- * @param clipboard Platform clipboard.
- * @param qrGenerator QR renderer.
- * @property viewState Publication state.
- */
+/** Builds the local invitation and renders its QR code. */
 @AssistedInject
 class ShareButtonViewModel(
     private val repository: ButtonRepository,
@@ -49,20 +31,7 @@ class ShareButtonViewModel(
         field = MutableStateFlow(ShareButtonViewState())
 
     init {
-        viewModelScope.launch {
-            val button = repository.get(buttonId)!!.run {
-                SharedButton(
-                    id = id,
-                    color = Color(color),
-                    title = title,
-                    actionText = actionText,
-                    notificationText = notificationText,
-                )
-            }
-            viewState.update { it.copy(button = button) }
-
-            publishLink()
-        }
+        viewModelScope.launch { prepareLink() }
     }
 
     override fun onEvent(event: Event) {
@@ -79,34 +48,32 @@ class ShareButtonViewModel(
             }
 
             ShareButtonEvent.Retry -> {
-                viewModelScope.launch { publishLink() }
+                viewModelScope.launch { prepareLink() }
             }
         }
     }
 
-    suspend fun publishLink() {
-        val link = runCatching {
-            "customebutton://join/${repository.share(buttonId)}"
-        }
-            .onSuccess { token ->
-                viewState.update { it.copy(linkState = ShareButtonViewState.LinkState.Ready(token)) }
-            }
-            .onFailure { error ->
-                when (error) {
-                    is SQLiteException,
-                    is RemoteDataException,
-                    is IllegalArgumentException,
-                    is IllegalStateException -> {
-                        logNonFatal(error) { "Button invitation publication timed out" }
-                        viewState.update { it.copy(linkState = ShareButtonViewState.LinkState.Failed) }
-                    }
+    private suspend fun prepareLink() {
+        try {
+            val button = requireNotNull(repository.get(buttonId)).toButton()
+            val name = button.title.encodeToByteArray().joinToString("") { byte ->
+                val value = byte.toInt() and 0xff
+                val char = value.toChar()
+                if (char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' || char in "-._~") {
+                    char.toString()
+                } else {
+                    "%" + value.toString(16).uppercase().padStart(2, '0')
                 }
             }
-            .getOrNull()
-
-        if (link != null) {
-            val imageBitmap = qrGenerator.generate(link)
-            viewState.update { it.copy(qr = imageBitmap) }
+            val link = "customebutton://join/$buttonId?name=$name"
+            viewState.update { it.copy(button = button, linkState = ShareButtonViewState.LinkState.Ready(link)) }
+            val qr = qrGenerator.generate(link)
+            viewState.update { it.copy(qr = qr) }
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            logNonFatal(error) { "Could not prepare button QR" }
+            viewState.update { it.copy(linkState = ShareButtonViewState.LinkState.Failed) }
         }
     }
 

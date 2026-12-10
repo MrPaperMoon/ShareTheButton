@@ -1,6 +1,5 @@
 package mrpapermoon.customebutton.ui.create.draft
 
-import androidx.compose.ui.graphics.Color
 import mrpapermoon.customebutton.ui.Event
 
 /**
@@ -8,7 +7,7 @@ import mrpapermoon.customebutton.ui.Event
  */
 sealed class DraftButtonEvent : Event {
     /** Updates the draft background [color]. */
-    data class ColorChanged(val color: Color) : DraftButtonEvent()
+    data class ColorChanged(val color: Int) : DraftButtonEvent()
 
     /** Replaces the draft title with [text]. */
     data class TitleChanged(val text: String) : DraftButtonEvent()

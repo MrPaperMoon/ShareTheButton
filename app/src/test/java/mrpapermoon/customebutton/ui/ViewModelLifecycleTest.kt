@@ -1,6 +1,5 @@
 package mrpapermoon.customebutton.ui
 
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,7 +58,7 @@ class ViewModelLifecycleTest {
         store.put("create", vm)
         assertEquals(CreateButtonStep.Text, vm.viewState.value.step)
         vm.onEvent(CreateButtonEvent.Previous)
-        vm.onEvent(DraftButtonEvent.ColorChanged(Color(0xFF123456)))
+        vm.onEvent(DraftButtonEvent.ColorChanged(0xFF123456.toInt()))
         vm.onEvent(CreateButtonEvent.Next)
         assertEquals(CreateButtonStep.Color, vm.viewState.value.step)
         vm.onEvent(DraftButtonEvent.TitleChanged("Miss you"))
@@ -73,7 +72,7 @@ class ViewModelLifecycleTest {
         vm.onEvent(CreateButtonEvent.Save)
         runCurrent()
         assertEquals(1, repository.buttons.value.size)
-        assertEquals(Color(0xFF123456), repository.buttons.value.single().color)
+        assertEquals(0xFF123456.toInt(), repository.buttons.value.single().color)
         assertEquals(false, vm.viewState.value.enabled)
         assertEquals(repository.buttons.value.single().id, vm.viewState.value.createdButtonId)
     }
@@ -99,7 +98,6 @@ class ViewModelLifecycleTest {
 
         override suspend fun get(id: String): ButtonEntity? = buttons.value.find { it.id == id }?.toEntity()
         override suspend fun load() = Unit
-        override suspend fun share(buttonId: String): String = error("Not used")
-        override suspend fun join(token: String): SharedButton = error("Not used")
+        override suspend fun join(buttonId: String, buttonName: String): SharedButton = error("Not used")
     }
 }

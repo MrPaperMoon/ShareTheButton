@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import mrpapermoon.customebutton.repository.ButtonRepository
@@ -21,6 +22,18 @@ import mrpapermoon.customebutton.repository.ButtonRepository
  */
 @Inject
 class HomeViewModel(repository: ButtonRepository) : ViewModel() {
+    init {
+        viewModelScope.launch {
+            try {
+                repository.load()
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                mrpapermoon.customebutton.logging.logNonFatal(error) { "Button sync failed" }
+            }
+        }
+    }
+
     val viewState = repository.buttons
         .map { HomeViewState(buttons = it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, HomeViewState())
