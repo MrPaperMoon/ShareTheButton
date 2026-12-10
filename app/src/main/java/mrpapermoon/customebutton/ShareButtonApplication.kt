@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
+import mrpapermoon.customebutton.data.FirebaseContactRepository
 import mrpapermoon.customebutton.data.createButtonRemoteDataSource
 import mrpapermoon.customebutton.data.database.ButtonDatabase
 import mrpapermoon.customebutton.di.createAppGraph
@@ -38,6 +39,7 @@ class ShareButtonApplication : Application() {
             remote = createButtonRemoteDataSource(this),
             shareInvitation = AndroidShareInvitationUseCase(this),
             clipboard = AndroidClipboardRepository(this),
+            contacts = FirebaseContactRepository(),
             qrGenerator = ZxingQrGenerator()
         )
     }

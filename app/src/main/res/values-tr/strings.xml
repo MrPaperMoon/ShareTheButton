@@ -47,4 +47,15 @@
     <string name="join_success">Düğme eklendi</string>
     <string name="join_invalid">Bağlantı veya düğme adı geçersiz</string>
     <string name="join_failed">Düğme eklenemedi. Bağlantıyı yeniden açın.</string>
+    <string name="my_people">Kişilerim</string>
+    <string name="people_tagline">Bağlantı kurduğun kişiler</string>
+    <string name="people_empty">Henüz kişi yok</string>
+    <string name="people_error">Kişiler yüklenemedi</string>
+    <string name="share_contact">Kişiyi paylaş</string>
+    <string name="contact_invite_message">Birbirinizi eklemek için bağlantıyı veya QR kodunu paylaşın.</string>
+    <string name="contact_qr">Kişi QR kodu</string>
+    <string name="contact_error">Bağlantı kurulamadı. Tekrar deneyin.</string>
+    <string name="contact_invite_error">Davet hazırlanamadı. Tekrar deneyin.</string>
+    <string name="contact_invalid">Geçersiz kişi daveti</string>
+    <string name="contact_added">Kişi eklendi</string>
 </resources>

@@ -49,7 +49,6 @@ import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.qr.QrImage
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
-import mrpapermoon.customebutton.ui.share.ShareButtonViewState.LinkState
 import mrpapermoon.customebutton.ui.theme.CustomeButtonTheme
 import mrpapermoon.customebutton.widget.RoundedButton
 
@@ -59,16 +58,37 @@ fun ShareButtonScreen(viewModel: ShareButtonViewModel) {
     ShareButtonScreen(state, viewModel)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ShareButtonScreen(
     state: ShareButtonViewState,
     eventHandler: EventHandler,
 ) {
-    val navigation = LocalNavigationEventHandler.current
+    InvitationScreen(
+        linkState = state.linkState, qr = state.qr, effect = state.effect,
+        eventHandler = eventHandler, title = R.string.new_button, shareLabel = R.string.share_button,
+        message = R.string.share_button_success, qrLabel = R.string.share_button_qr,
+        errorLabel = R.string.share_button_error,
+    ) {
+        RoundedButton(text = state.button.actionText, containerColor = Color(state.button.color))
+    }
+}
 
-    val button = state.button
-    val shareTitle = stringResource(R.string.share_button)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun InvitationScreen(
+    linkState: InvitationLinkState,
+    qr: QrImage?,
+    effect: InvitationEffect?,
+    eventHandler: EventHandler,
+    title: Int,
+    shareLabel: Int,
+    message: Int,
+    qrLabel: Int,
+    errorLabel: Int,
+    preview: @Composable () -> Unit,
+) {
+    val navigation = LocalNavigationEventHandler.current
+    val shareTitle = stringResource(shareLabel)
     val shareButtonCopied = stringResource(R.string.share_button_copied)
     val snackbarHostState = remember { SnackbarHostState() }
     Scaffold(
@@ -77,7 +97,7 @@ private fun ShareButtonScreen(
         },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.new_button)) },
+                title = { Text(stringResource(title)) },
                 navigationIcon = {
                     IconButton(onClick = { navigation.onNavigationEvent(NavigationEvent.PopBackStack) }) {
                         Icon(
@@ -88,8 +108,8 @@ private fun ShareButtonScreen(
                 },
                 actions = {
                     IconButton(
-                        enabled = state.linkState is LinkState.Ready,
-                        onClick = { state.linkState.link?.let { eventHandler.onEvent(ShareButtonEvent.OnShareClick(it)) } }
+                        enabled = linkState is InvitationLinkState.Ready,
+                        onClick = { linkState.link?.let { eventHandler.onEvent(InvitationEvent.OnShareClick(it)) } }
                     ) {
                         Icon(painterResource(R.drawable.ic_share_24), shareTitle)
                     }
@@ -103,42 +123,40 @@ private fun ShareButtonScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            RoundedButton(
-                text = button.actionText,
-                containerColor = Color(button.color)
-            )
+            preview()
             Text(
-                stringResource(R.string.share_button_success),
+                stringResource(message),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center
             )
-            when (val linkState = state.linkState) {
-                LinkState.Loading -> {
+            when (linkState) {
+                InvitationLinkState.Loading -> {
                     CircularProgressIndicator()
                     Text(stringResource(R.string.share_button_loading))
                 }
 
-                LinkState.Failed -> {
+                InvitationLinkState.Failed -> {
                     Text(
-                        stringResource(R.string.share_button_error),
+                        stringResource(errorLabel),
                         color = MaterialTheme.colorScheme.error
                     )
-                    OutlinedButton(onClick = { eventHandler.onEvent(ShareButtonEvent.Retry) }) { Text(stringResource(R.string.retry)) }
+                    OutlinedButton(onClick = { eventHandler.onEvent(InvitationEvent.Retry) }) {
+                        Text(stringResource(R.string.retry))
+                    }
                 }
 
-                is LinkState.Ready -> {
-                    val qr = state.qr
+                is InvitationLinkState.Ready -> {
                     val link = linkState.link
 
                     if (qr != null) {
-                        ShareQrCode(qr)
+                        ShareQrCode(qr, qrLabel)
                     }
                     val linkTitle = stringResource(R.string.share_button_link)
                     OutlinedTextField(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClickLabel = linkTitle, role = Role.Button) {
-                                eventHandler.onEvent(ShareButtonEvent.OnCopyClick(link))
+                                eventHandler.onEvent(InvitationEvent.OnCopyClick(link))
                             },
                         value = link,
                         onValueChange = {},
@@ -149,7 +167,7 @@ private fun ShareButtonScreen(
                     OutlinedButton(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
-                            eventHandler.onEvent(ShareButtonEvent.OnCopyClick(link))
+                            eventHandler.onEvent(InvitationEvent.OnCopyClick(link))
                         }
                     ) { Text(stringResource(R.string.share_button_copy)) }
                 }
@@ -157,9 +175,9 @@ private fun ShareButtonScreen(
         }
     }
 
-    LaunchedEffect(state.effect) {
-        when (state.effect) {
-            ShareButtonEffect.OnCopyLink -> {
+    LaunchedEffect(effect) {
+        when (effect) {
+            InvitationEffect.OnCopyLink -> {
                 snackbarHostState.showSnackbar(shareButtonCopied)
             }
 
@@ -169,7 +187,7 @@ private fun ShareButtonScreen(
 }
 
 @Composable
-private fun ShareQrCode(qr: QrImage) {
+private fun ShareQrCode(qr: QrImage, label: Int) {
     val bitmap by produceState<ImageBitmap?>(null, qr) {
         value = withContext(Dispatchers.Default) {
             Bitmap.createBitmap(qr.pixels, qr.width, qr.height, Bitmap.Config.ARGB_8888).asImageBitmap()
@@ -178,7 +196,7 @@ private fun ShareQrCode(qr: QrImage) {
     val image = bitmap ?: return
     Image(
         bitmap = image,
-        contentDescription = stringResource(R.string.share_button_qr),
+        contentDescription = stringResource(label),
         modifier = Modifier.size(256.dp),
         filterQuality = FilterQuality.None
     )
@@ -196,7 +214,7 @@ private fun ShareButtonPreview() {
                     stringResource(R.string.example_action),
                     stringResource(R.string.example_notification)
                 ),
-                linkState = LinkState.Ready("customebutton://join/123e4567-e89b-42d3-a456-426614174000?name=Preview")
+                linkState = InvitationLinkState.Ready("customebutton://join/123e4567-e89b-42d3-a456-426614174000?name=Preview")
             ),
             eventHandler = EventHandler
         )

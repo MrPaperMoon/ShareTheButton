@@ -47,4 +47,15 @@
     <string name="join_success">Кнопка добавлена</string>
     <string name="join_invalid">Неверная ссылка или название кнопки</string>
     <string name="join_failed">Не удалось добавить кнопку. Откройте ссылку ещё раз.</string>
+    <string name="my_people">Мои люди</string>
+    <string name="people_tagline">Люди, с которыми вы на связи</string>
+    <string name="people_empty">Пока нет контактов</string>
+    <string name="people_error">Не удалось загрузить контакты</string>
+    <string name="share_contact">Поделиться контактом</string>
+    <string name="contact_invite_message">Отправьте ссылку или покажите QR-код, чтобы добавить друг друга в контакты.</string>
+    <string name="contact_qr">QR-код контакта</string>
+    <string name="contact_error">Не удалось установить связь. Попробуйте ещё раз.</string>
+    <string name="contact_invite_error">Не удалось подготовить приглашение. Попробуйте ещё раз.</string>
+    <string name="contact_invalid">Неверное приглашение в контакты</string>
+    <string name="contact_added">Контакт добавлен</string>
 </resources>

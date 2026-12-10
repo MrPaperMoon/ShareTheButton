@@ -1,6 +1,8 @@
 package mrpapermoon.customebutton.data
 
+import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseException
+import com.google.firebase.auth.AuthResult
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
@@ -11,6 +13,8 @@ import kotlinx.coroutines.tasks.await
  * SDK failures retain their causes in [RemoteDataException].
  */
 class AndroidAuthFacade(private val auth: FirebaseAuth) : AuthFacade {
+    private var pendingSignIn: Task<AuthResult>? = null
+
     /**
      * Reuses the active user or awaits anonymous sign-in.
      *
@@ -20,11 +24,18 @@ class AndroidAuthFacade(private val auth: FirebaseAuth) : AuthFacade {
      * @throws kotlin.coroutines.cancellation.CancellationException If the caller cancels while sign-in is pending.
      */
     override suspend fun userId(): String = try {
-        requireNotNull(auth.currentUser?.uid ?: auth.signInAnonymously().await().user?.uid)
+        val signIn = synchronized(this) {
+            auth.currentUser?.let { return it.uid }
+            pendingSignIn?.takeUnless { it.isComplete }
+                ?: auth.signInAnonymously().also { pendingSignIn = it }
+        }
+        requireNotNull(signIn.await().user?.uid)
     } catch (error: FirebaseException) {
         throw RemoteDataException("Firebase authentication failed", error)
     }
 }
+
+internal val defaultFirebaseAuth by lazy { AndroidAuthFacade(FirebaseAuth.getInstance()) }
 
 /**
  * Android infrastructure adapter implementing [FirestoreFacade] through the official Firestore SDK.
@@ -78,5 +89,5 @@ class AndroidFirestoreFacade(private val firestore: FirebaseFirestore) : Firesto
 @Throws(IllegalStateException::class)
 fun createFirestoreButtonDataSource(): ButtonRemoteDataSource = FirestoreButtonDataSource(
     AndroidFirestoreFacade(FirebaseFirestore.getInstance()),
-    AndroidAuthFacade(FirebaseAuth.getInstance())
+    defaultFirebaseAuth
 )

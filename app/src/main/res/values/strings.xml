@@ -50,4 +50,15 @@
     <string name="join_success">Button added</string>
     <string name="join_invalid">Invalid button link or name</string>
     <string name="join_failed">Could not add the button. Open the link to try again.</string>
+    <string name="my_people">My People</string>
+    <string name="people_tagline">People u shared connection w/</string>
+    <string name="people_empty">No contacts yet</string>
+    <string name="people_error">Could not load contacts</string>
+    <string name="share_contact">Share contact</string>
+    <string name="contact_invite_message">Share this link or QR code to add each other to My People.</string>
+    <string name="contact_invite_error">Could not prepare your contact invitation. Try again.</string>
+    <string name="contact_qr">Contact invitation QR code</string>
+    <string name="contact_error">Could not connect. Please try again.</string>
+    <string name="contact_invalid">Invalid contact invitation</string>
+    <string name="contact_added">Contact added</string>
 </resources>

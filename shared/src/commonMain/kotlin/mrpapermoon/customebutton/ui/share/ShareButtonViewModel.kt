@@ -35,19 +35,19 @@ class ShareButtonViewModel(
     }
 
     override fun onEvent(event: Event) {
-        stickToEvent<ShareButtonEvent>(event)
+        stickToEvent<InvitationEvent>(event)
         super.onEvent(event)
         when (event) {
-            is ShareButtonEvent.OnCopyClick -> {
+            is InvitationEvent.OnCopyClick -> {
                 clipboard.copy(event.link)
-                viewState.update { it.copy(effect = ShareButtonEffect.OnCopyLink) }
+                viewState.update { it.copy(effect = InvitationEffect.OnCopyLink) }
             }
 
-            is ShareButtonEvent.OnShareClick -> {
+            is InvitationEvent.OnShareClick -> {
                 viewModelScope.launch { shareInvitation(event.link) }
             }
 
-            ShareButtonEvent.Retry -> {
+            InvitationEvent.Retry -> {
                 viewModelScope.launch { prepareLink() }
             }
         }
@@ -56,24 +56,15 @@ class ShareButtonViewModel(
     private suspend fun prepareLink() {
         try {
             val button = requireNotNull(repository.get(buttonId)).toButton()
-            val name = button.title.encodeToByteArray().joinToString("") { byte ->
-                val value = byte.toInt() and 0xff
-                val char = value.toChar()
-                if (char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' || char in "-._~") {
-                    char.toString()
-                } else {
-                    "%" + value.toString(16).uppercase().padStart(2, '0')
-                }
-            }
-            val link = "customebutton://join/$buttonId?name=$name"
-            viewState.update { it.copy(button = button, linkState = ShareButtonViewState.LinkState.Ready(link)) }
+            val link = invitationLink("join", button.id, button.title)
+            viewState.update { it.copy(button = button, linkState = InvitationLinkState.Ready(link)) }
             val qr = qrGenerator.generate(link)
             viewState.update { it.copy(qr = qr) }
         } catch (error: kotlinx.coroutines.CancellationException) {
             throw error
         } catch (error: Exception) {
             logNonFatal(error) { "Could not prepare button QR" }
-            viewState.update { it.copy(linkState = ShareButtonViewState.LinkState.Failed) }
+            viewState.update { it.copy(linkState = InvitationLinkState.Failed) }
         }
     }
 

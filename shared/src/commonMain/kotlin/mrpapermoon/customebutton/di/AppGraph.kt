@@ -19,8 +19,11 @@ import mrpapermoon.customebutton.data.database.buildButtonDatabase
 import mrpapermoon.customebutton.qr.QrGenerator
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.repository.ClipboardRepository
+import mrpapermoon.customebutton.repository.ContactRepository
 import mrpapermoon.customebutton.repository.SessionRepository
 import mrpapermoon.customebutton.storage.LightDataStorage
+import mrpapermoon.customebutton.ui.contacts.ContactInviteViewModel
+import mrpapermoon.customebutton.ui.contacts.ContactListViewModel
 import mrpapermoon.customebutton.ui.create.CreateButtonViewModel
 import mrpapermoon.customebutton.ui.home.HomeViewModel
 import mrpapermoon.customebutton.ui.share.ShareButtonViewModel
@@ -44,6 +47,9 @@ import mrpapermoon.customebutton.usecase.ShareInvitationUseCase
  */
 @DependencyGraph(AppScope::class)
 interface AppGraph {
+    val contactRepository: ContactRepository
+    val contactListViewModel: ContactListViewModel
+    val contactInviteViewModel: ContactInviteViewModel
     val buttonRepository: ButtonRepository
     val sharedViewModel: SharedViewModel
     val homeViewModel: HomeViewModel
@@ -89,6 +95,7 @@ interface AppGraph {
          * @param remote Backend used for invitation publication and lookup.
          * @param shareInvitation Platform share sheet action.
          * @param clipboard Platform clipboard repository.
+         * @param contacts Contact repository supplied by the platform.
          * @param qrGenerator Platform QR renderer, if available.
          * @return The configured application graph.
          */
@@ -98,6 +105,7 @@ interface AppGraph {
             @Provides remote: ButtonRemoteDataSource,
             @Provides shareInvitation: ShareInvitationUseCase,
             @Provides clipboard: ClipboardRepository,
+            @Provides contacts: ContactRepository,
             @Provides qrGenerator: QrGenerator
         ): AppGraph
     }
@@ -111,6 +119,7 @@ interface AppGraph {
  * @param remote Invitation backend supplied by the platform or build variant.
  * @param shareInvitation Platform share sheet action.
  * @param clipboard Platform clipboard repository.
+ * @param contacts Contact repository supplied by the platform.
  * @param qrGenerator Platform QR renderer, if available.
  * @return The configured application graph.
  */
@@ -120,7 +129,8 @@ fun createAppGraph(
     remote: ButtonRemoteDataSource,
     shareInvitation: ShareInvitationUseCase,
     clipboard: ClipboardRepository,
+    contacts: ContactRepository,
     qrGenerator: QrGenerator
 ): AppGraph = createGraphFactory<AppGraph.Factory>().create(
-    databaseBuilder, preferences, remote, shareInvitation, clipboard, qrGenerator
+    databaseBuilder, preferences, remote, shareInvitation, clipboard, contacts, qrGenerator
 )

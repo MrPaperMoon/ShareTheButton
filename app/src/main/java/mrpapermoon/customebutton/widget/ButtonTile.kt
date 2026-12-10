@@ -9,19 +9,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import mrpapermoon.customebutton.ui.theme.contentColor
 
 /**
- * Displays a clickable button card in the local list.
+ * Displays a card in a button or contact list.
  *
  * @param title Main text in the card.
  * @param color Card background used to choose a contrasting foreground.
  * @param subtitle Secondary text below the title.
  * @param modifier Modifier applied to the card.
- * @param onClick Callback invoked when the card is selected.
  */
 @Composable
 fun ButtonTile(
@@ -29,14 +29,15 @@ fun ButtonTile(
     color: Color,
     subtitle: String,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
 ) {
+    val shape = RoundedCornerShape(28.dp)
     Surface(
-        onClick = onClick,
         color = color,
         contentColor = color.contentColor,
-        shape = RoundedCornerShape(28.dp),
-        modifier = modifier.fillMaxWidth()
+        shape = shape,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
     ) {
         Column(Modifier.padding(24.dp)) {
             Text(

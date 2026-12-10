@@ -15,6 +15,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 fun AppGraph.viewModelFactory() = viewModelFactory {
     initializer { sharedViewModel }
     initializer { homeViewModel }
+    initializer { contactListViewModel }
+    initializer { contactInviteViewModel }
     initializer { welcomeViewModel }
     initializer { createButtonViewModel }
     initializer { shareButtonViewModelFactory.create(checkNotNull(createSavedStateHandle()["buttonId"])) }

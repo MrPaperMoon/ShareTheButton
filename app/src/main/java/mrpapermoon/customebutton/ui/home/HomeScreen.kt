@@ -2,13 +2,13 @@ package mrpapermoon.customebutton.ui.home
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -46,24 +46,12 @@ private fun HomeScreen(state: State<HomeViewState>) {
 
     Scaffold(
         topBar = {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        stringResource(R.string.my_buttons),
-                        style = AppBarMedium.TitleFont,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        stringResource(R.string.home_tagline),
-                        modifier = Modifier.padding(top = 8.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = AppBarMedium.SubtitleFont,
-                    )
+            ListAppBar(R.string.my_buttons, R.string.home_tagline) {
+                IconButton(onClick = {
+                    navigationDispatcher.onNavigationEvent(NavigationEvent.NavigateTo(Screen.Contacts))
+                }) {
+                    Icon(painterResource(R.drawable.contacts_24), stringResource(R.string.my_people))
                 }
-                Spacer(Modifier.weight(1f))
                 Icon(
                     modifier = Modifier.padding(12.dp).size(24.dp),
                     painter = painterResource(R.drawable.round_qr_code_scanner_24),
@@ -81,6 +69,35 @@ private fun HomeScreen(state: State<HomeViewState>) {
         }
     ) { padding ->
         HomeScreenContent(modifier = Modifier.padding(padding), state = state)
+    }
+}
+
+@Composable
+internal fun ListAppBar(
+    title: Int,
+    subtitle: Int,
+    back: (@Composable () -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        back?.invoke()
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(title),
+                style = AppBarMedium.TitleFont,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                stringResource(subtitle),
+                modifier = Modifier.padding(top = 8.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = AppBarMedium.SubtitleFont,
+            )
+        }
+        actions()
     }
 }
 

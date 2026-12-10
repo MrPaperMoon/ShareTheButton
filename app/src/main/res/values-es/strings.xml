@@ -47,4 +47,15 @@
     <string name="join_success">Botón añadido</string>
     <string name="join_invalid">Enlace o nombre no válido</string>
     <string name="join_failed">No se pudo añadir el botón. Abre el enlace de nuevo.</string>
+    <string name="my_people">Mi gente</string>
+    <string name="people_tagline">Personas con las que has conectado</string>
+    <string name="people_empty">Aún no hay contactos</string>
+    <string name="people_error">No se pudieron cargar los contactos</string>
+    <string name="share_contact">Compartir contacto</string>
+    <string name="contact_invite_message">Comparte el enlace o el código QR para añadiros como contactos.</string>
+    <string name="contact_qr">Código QR del contacto</string>
+    <string name="contact_error">No se pudo conectar. Inténtalo de nuevo.</string>
+    <string name="contact_invite_error">No se pudo preparar la invitación. Inténtalo de nuevo.</string>
+    <string name="contact_invalid">Invitación no válida</string>
+    <string name="contact_added">Contacto añadido</string>
 </resources>

@@ -47,4 +47,15 @@
     <string name="join_success">按钮已添加</string>
     <string name="join_invalid">链接或按钮名称无效</string>
     <string name="join_failed">无法添加按钮。请重新打开链接。</string>
+    <string name="my_people">我的联系人</string>
+    <string name="people_tagline">与你建立联系的人</string>
+    <string name="people_empty">暂无联系人</string>
+    <string name="people_error">无法加载联系人</string>
+    <string name="share_contact">分享联系人</string>
+    <string name="contact_invite_message">分享链接或二维码，将彼此添加为联系人。</string>
+    <string name="contact_qr">联系人二维码</string>
+    <string name="contact_error">连接失败，请重试。</string>
+    <string name="contact_invite_error">无法准备邀请，请重试。</string>
+    <string name="contact_invalid">联系人邀请无效</string>
+    <string name="contact_added">已添加联系人</string>
 </resources>

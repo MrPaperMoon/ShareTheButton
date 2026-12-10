@@ -1,5 +1,8 @@
 package mrpapermoon.customebutton
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
@@ -20,6 +23,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.navigation.NavigationDispatcher
+import mrpapermoon.customebutton.ui.contacts.ContactInviteViewModel
+import mrpapermoon.customebutton.ui.contacts.ContactListScreen
+import mrpapermoon.customebutton.ui.contacts.ContactListViewModel
+import mrpapermoon.customebutton.ui.contacts.ShareContactScreen
 import mrpapermoon.customebutton.ui.create.CreateButtonScreen
 import mrpapermoon.customebutton.ui.create.CreateButtonViewModel
 import mrpapermoon.customebutton.ui.home.HomeScreen
@@ -54,6 +61,16 @@ fun CustomeButtonNavigation(
                     } else {
                         WelcomeScreen(viewModel<WelcomeViewModel>(factory = factory))
                     }
+                }
+                composable(
+                    Screen.Contacts.path,
+                    enterTransition = { fadeIn(tween(300)) },
+                    exitTransition = { fadeOut(tween(300)) },
+                ) {
+                    ContactListScreen(viewModel<ContactListViewModel>(factory = factory))
+                }
+                composable(Screen.ContactInvite.path) {
+                    ShareContactScreen(viewModel<ContactInviteViewModel>(factory = factory))
                 }
                 composable(Screen.Create.path) {
                     CreateButtonScreen(viewModel<CreateButtonViewModel>(factory = factory))
