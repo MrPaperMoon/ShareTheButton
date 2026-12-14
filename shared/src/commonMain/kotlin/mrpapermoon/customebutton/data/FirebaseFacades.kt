@@ -50,6 +50,3 @@ interface FirestoreFacade {
     @Throws(RemoteDataException::class, IllegalArgumentException::class, CancellationException::class)
     suspend fun readDocument(path: String): Map<String, Any>?
 }
-
-/** Reports a remote SDK failure while retaining its original cause for logging. */
-class RemoteDataException(message: String, cause: Throwable) : Exception(message, cause)

@@ -1,5 +1,6 @@
 package mrpapermoon.customebutton.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -25,6 +27,7 @@ import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.ButtonContent
 import mrpapermoon.customebutton.widget.ButtonTile
+import mrpapermoon.customebutton.widget.ButtonTileShape
 import mrpapermoon.customebutton.widget.RoundedButton
 
 @Composable
@@ -62,12 +65,17 @@ fun HomeScreenContent(state: State<HomeViewState>, modifier: Modifier = Modifier
                 key = { it.id }
             ) { button ->
                 ButtonTile(
-                    button.title,
-                    Color(button.color),
-                    button.actionText
-                ) {
-                    navigationDispatcher.onNavigationEvent(NavigationEvent.NavigateTo(Screen.Share(button.id)))
-                }
+                    title = button.title,
+                    color = Color(button.color),
+                    modifier = Modifier
+                        .clip(ButtonTileShape)
+                        .clickable {
+                            navigationDispatcher.onNavigationEvent(
+                                NavigationEvent.NavigateTo(Screen.Share(button.id))
+                            )
+                        },
+                    subtitle = button.actionText,
+                )
             }
         }
     }

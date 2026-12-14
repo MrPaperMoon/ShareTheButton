@@ -37,7 +37,6 @@
     <string name="share_button">Compartir botón</string>
     <string name="share_button_success">¡Genial! Has creado un nuevo botón. Es hora de compartirlo</string>
     <string name="share_button_loading">Preparando la invitación…</string>
-    <string name="share_button_error">No se pudo publicar el botón. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="share_button_link">Enlace de invitación</string>
     <string name="share_button_copy">Copiar enlace</string>
     <string name="share_button_copied">Enlace copiado</string>
@@ -46,16 +45,16 @@
     <string name="select_button_color">Elige el color del botón</string>
     <string name="join_success">Botón añadido</string>
     <string name="join_invalid">Enlace o nombre no válido</string>
-    <string name="join_failed">No se pudo añadir el botón. Abre el enlace de nuevo.</string>
     <string name="my_people">Mi gente</string>
     <string name="people_tagline">Personas con las que has conectado</string>
     <string name="people_empty">Aún no hay contactos</string>
-    <string name="people_error">No se pudieron cargar los contactos</string>
     <string name="share_contact">Compartir contacto</string>
     <string name="contact_invite_message">Comparte el enlace o el código QR para añadiros como contactos.</string>
     <string name="contact_qr">Código QR del contacto</string>
-    <string name="contact_error">No se pudo conectar. Inténtalo de nuevo.</string>
-    <string name="contact_invite_error">No se pudo preparar la invitación. Inténtalo de nuevo.</string>
     <string name="contact_invalid">Invitación no válida</string>
     <string name="contact_added">Contacto añadido</string>
+    <string name="button_press_hint">Toca el botón para avisar a los contactos que lo tienen o comparte la invitación.</string>
+    <string name="error_server">Algo salió mal. Inténtalo más tarde.</string>
+    <string name="error_input">Revisa los datos e inténtalo de nuevo.</string>
+    <string name="error_state">Esta acción no está disponible ahora.</string>
 </resources>

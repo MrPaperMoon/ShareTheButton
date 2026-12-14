@@ -17,9 +17,8 @@ import androidx.compose.ui.unit.dp
 import mrpapermoon.customebutton.ButtonUiState
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.ui.EventHandler
+import mrpapermoon.customebutton.ui.theme.ColorScheme
 import mrpapermoon.customebutton.ui.theme.CreatorActionContent
-import mrpapermoon.customebutton.ui.theme.CreatorConfirmGreen
-import mrpapermoon.customebutton.ui.theme.CreatorNextBlue
 
 @Composable
 fun CreateButtonActionButton(
@@ -31,8 +30,8 @@ fun CreateButtonActionButton(
     val isReviewStep = viewState.step == CreateButtonStep.Confirm
 
     val containerColor = when {
-        !isReviewStep -> CreatorNextBlue
-        draftState.value.dataIsValid -> CreatorConfirmGreen
+        !isReviewStep -> ColorScheme.primary
+        draftState.value.dataIsValid -> Color(draftState.value.color)
         else -> Color.Gray
     }
     Button(

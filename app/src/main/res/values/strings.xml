@@ -40,7 +40,6 @@
     <string name="share_button">Share button</string>
     <string name="share_button_copied">Link copied</string>
     <string name="share_button_copy">Copy link</string>
-    <string name="share_button_error">Could not publish the button. Check your connection and try again.</string>
     <string name="share_button_link">Invitation link</string>
     <string name="share_button_loading">Preparing your invitation…</string>
     <string name="share_button_qr">QR code for the button invitation</string>
@@ -49,16 +48,16 @@
     <string name="select_button_color">Select button color</string>
     <string name="join_success">Button added</string>
     <string name="join_invalid">Invalid button link or name</string>
-    <string name="join_failed">Could not add the button. Open the link to try again.</string>
     <string name="my_people">My People</string>
     <string name="people_tagline">People u shared connection w/</string>
     <string name="people_empty">No contacts yet</string>
-    <string name="people_error">Could not load contacts</string>
     <string name="share_contact">Share contact</string>
     <string name="contact_invite_message">Share this link or QR code to add each other to My People.</string>
-    <string name="contact_invite_error">Could not prepare your contact invitation. Try again.</string>
     <string name="contact_qr">Contact invitation QR code</string>
-    <string name="contact_error">Could not connect. Please try again.</string>
     <string name="contact_invalid">Invalid contact invitation</string>
     <string name="contact_added">Contact added</string>
+    <string name="button_press_hint">Tap the button to notify contacts who have it, or share its invitation.</string>
+    <string name="error_server">Something went wrong. Please try again later.</string>
+    <string name="error_input">Check the values you entered and try again.</string>
+    <string name="error_state">This action is unavailable right now.</string>
 </resources>

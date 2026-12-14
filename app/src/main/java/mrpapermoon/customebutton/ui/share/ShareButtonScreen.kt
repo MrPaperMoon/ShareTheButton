@@ -20,15 +20,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,6 +47,8 @@ import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.CustomeButtonTheme
 import mrpapermoon.customebutton.widget.RoundedButton
+import mrpapermoon.customebutton.widget.ScreenSnackbarHost
+import mrpapermoon.customebutton.widget.messageResource
 
 @Composable
 fun ShareButtonScreen(viewModel: ShareButtonViewModel) {
@@ -64,12 +62,24 @@ private fun ShareButtonScreen(
     eventHandler: EventHandler,
 ) {
     InvitationScreen(
-        linkState = state.linkState, qr = state.qr, effect = state.effect,
-        eventHandler = eventHandler, title = R.string.new_button, shareLabel = R.string.share_button,
-        message = R.string.share_button_success, qrLabel = R.string.share_button_qr,
-        errorLabel = R.string.share_button_error,
+        linkState = state.linkState,
+        qr = state.qr,
+        effect = state.effect,
+        eventHandler = eventHandler,
+        title = R.string.new_button,
+        shareLabel = R.string.share_button,
+        message = R.string.button_press_hint,
+        qrLabel = R.string.share_button_qr,
     ) {
-        RoundedButton(text = state.button.actionText, containerColor = Color(state.button.color))
+        RoundedButton(
+            text = state.button.actionText,
+            containerColor = Color(state.button.color),
+            modifier = Modifier.clickable(
+                enabled = state.canPress,
+                role = Role.Button,
+                onClick = { eventHandler.onEvent(ShareButtonEvent.Press) },
+            ),
+        )
     }
 }
 
@@ -84,16 +94,20 @@ internal fun InvitationScreen(
     shareLabel: Int,
     message: Int,
     qrLabel: Int,
-    errorLabel: Int,
     preview: @Composable () -> Unit,
 ) {
     val navigation = LocalNavigationEventHandler.current
     val shareTitle = stringResource(shareLabel)
-    val shareButtonCopied = stringResource(R.string.share_button_copied)
-    val snackbarHostState = remember { SnackbarHostState() }
     Scaffold(
         snackbarHost = {
-            SnackbarHost(snackbarHostState)
+            val feedback = when (effect) {
+                InvitationEffect.OnCopyLink -> R.string.share_button_copied
+                is InvitationEffect.Failure -> effect.error.messageResource()
+                null -> null
+            }
+            ScreenSnackbarHost(feedback, effect) {
+                eventHandler.onEvent(InvitationEvent.MessageShown)
+            }
         },
         topBar = {
             TopAppBar(
@@ -109,7 +123,7 @@ internal fun InvitationScreen(
                 actions = {
                     IconButton(
                         enabled = linkState is InvitationLinkState.Ready,
-                        onClick = { linkState.link?.let { eventHandler.onEvent(InvitationEvent.OnShareClick(it)) } }
+                        onClick = { eventHandler.onEvent(InvitationEvent.OnShareClick) }
                     ) {
                         Icon(painterResource(R.drawable.ic_share_24), shareTitle)
                     }
@@ -136,10 +150,6 @@ internal fun InvitationScreen(
                 }
 
                 InvitationLinkState.Failed -> {
-                    Text(
-                        stringResource(errorLabel),
-                        color = MaterialTheme.colorScheme.error
-                    )
                     OutlinedButton(onClick = { eventHandler.onEvent(InvitationEvent.Retry) }) {
                         Text(stringResource(R.string.retry))
                     }
@@ -156,7 +166,7 @@ internal fun InvitationScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClickLabel = linkTitle, role = Role.Button) {
-                                eventHandler.onEvent(InvitationEvent.OnCopyClick(link))
+                                eventHandler.onEvent(InvitationEvent.OnCopyClick)
                             },
                         value = link,
                         onValueChange = {},
@@ -167,7 +177,7 @@ internal fun InvitationScreen(
                     OutlinedButton(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
-                            eventHandler.onEvent(InvitationEvent.OnCopyClick(link))
+                            eventHandler.onEvent(InvitationEvent.OnCopyClick)
                         }
                     ) { Text(stringResource(R.string.share_button_copy)) }
                 }
@@ -175,15 +185,6 @@ internal fun InvitationScreen(
         }
     }
 
-    LaunchedEffect(effect) {
-        when (effect) {
-            InvitationEffect.OnCopyLink -> {
-                snackbarHostState.showSnackbar(shareButtonCopied)
-            }
-
-            null -> {}
-        }
-    }
 }
 
 @Composable

@@ -32,20 +32,32 @@ import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.repository.Contact
+import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.home.ListAppBar
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.share.InvitationScreen
 import mrpapermoon.customebutton.ui.theme.contentColor
 import mrpapermoon.customebutton.widget.ButtonTile
 import mrpapermoon.customebutton.widget.RoundedButton
+import mrpapermoon.customebutton.widget.ScreenSnackbarHost
+import mrpapermoon.customebutton.widget.messageResource
 
 private val ContactColor = Color(0xFF9DE0C3)
 
 @Composable
 fun ContactListScreen(viewModel: ContactListViewModel) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
+    ContactListScreen(state, viewModel)
+}
+
+@Composable
+private fun ContactListScreen(state: ContactListState, eventHandler: EventHandler) {
     val nav = LocalNavigationEventHandler.current
     Scaffold(
+        snackbarHost = {
+            val failure = state as? ContactListState.Failed
+            ScreenSnackbarHost(failure?.error?.messageResource())
+        },
         containerColor = MaterialTheme.colorScheme.primaryContainer,
         topBar = {
             ListAppBar(
@@ -70,9 +82,10 @@ fun ContactListScreen(viewModel: ContactListViewModel) {
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
             when (val current = state) {
                 ContactListState.Loading -> CircularProgressIndicator()
-                ContactListState.Failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.people_error))
-                    TextButton(onClick = viewModel::retry) { Text(stringResource(R.string.retry)) }
+                is ContactListState.Failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TextButton(onClick = { eventHandler.onEvent(ContactListEvent.Retry) }) {
+                        Text(stringResource(R.string.retry))
+                    }
                 }
                 is ContactListState.Ready -> ContactList(current.people)
             }
@@ -120,7 +133,6 @@ fun ShareContactScreen(viewModel: ContactInviteViewModel) {
         shareLabel = R.string.share_contact,
         message = R.string.contact_invite_message,
         qrLabel = R.string.contact_qr,
-        errorLabel = R.string.contact_invite_error,
     ) {
         state.person?.let { RoundedButton(text = it.name, containerColor = ContactColor) }
     }

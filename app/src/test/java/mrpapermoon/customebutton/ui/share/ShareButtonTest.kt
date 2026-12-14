@@ -5,6 +5,7 @@ import com.google.zxing.BinaryBitmap
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,8 @@ import mrpapermoon.customebutton.qr.QrImage
 import mrpapermoon.customebutton.qr.ZxingQrGenerator
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.repository.ContactRepository
+import mrpapermoon.customebutton.repository.DeliveryReport
+import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.ui.contacts.ContactInviteViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -60,6 +63,7 @@ class ShareButtonTest {
         val vm = ShareButtonViewModel(
             repository,
             button.id,
+            pressButton = { error("Unexpected press") },
             shareInvitation = { sharedLinks += it },
             clipboard = { copiedLinks += it },
             qrGenerator = {
@@ -70,14 +74,68 @@ class ShareButtonTest {
         runCurrent()
         val link = "customebutton://join/owner-id?name=%D0%AF%20%26%2B%3F%23"
         assertEquals(link, vm.viewState.value.linkState.link)
-        vm.onEvent(InvitationEvent.OnShareClick(link))
-        vm.onEvent(InvitationEvent.OnCopyClick(link))
+        vm.onEvent(InvitationEvent.OnShareClick)
+        vm.onEvent(InvitationEvent.OnCopyClick)
         runCurrent()
         assertEquals(listOf(link), sharedLinks)
         assertEquals(listOf(link), copiedLinks)
         assertEquals(listOf(link), encodedLinks)
         assertNotNull(vm.viewState.value.qr)
         assertEquals(1, dao.observeAll().first().size)
+    }
+
+    @Test
+    fun pressRequiresReadyButtonIgnoresDoubleTapAndAllowsRetryAfterFailure() = runTest(dispatcher) {
+        val repository = ButtonRepositoryImpl(MemoryDao(), Remote())
+        repository.add(button.toEntity())
+        val calls = mutableListOf<String>()
+        val firstRequest = CompletableDeferred<DeliveryReport>()
+        val vm = ShareButtonViewModel(
+            repository,
+            button.id,
+            shareInvitation = {},
+            clipboard = {},
+            qrGenerator = { testQr },
+            pressButton = { id ->
+                calls += id
+                when (calls.size) {
+                    1 -> firstRequest.await()
+                    2 -> DeliveryReport(1, 0)
+                    3 -> DeliveryReport(0, 0)
+                    else -> DeliveryReport(1, 1)
+                }
+            },
+        ).also { store.put("share", it) }
+
+        vm.onEvent(ShareButtonEvent.Press)
+        runCurrent()
+        val ready = vm.viewState.value
+        assertEquals(true, ready.canPress)
+        assertEquals(emptyList<String>(), calls)
+
+        vm.onEvent(ShareButtonEvent.Press)
+        vm.onEvent(ShareButtonEvent.Press)
+        runCurrent()
+        assertEquals(ready.copy(isSending = true), vm.viewState.value)
+        assertEquals(listOf(button.id), calls)
+
+        firstRequest.completeExceptionally(IllegalStateException("Unavailable"))
+        runCurrent()
+        assertEquals(UiError.State, (vm.viewState.value.effect as InvitationEffect.Failure).error)
+        vm.onEvent(InvitationEvent.MessageShown)
+        assertEquals(ready, vm.viewState.value)
+
+        repeat(2) {
+            vm.onEvent(ShareButtonEvent.Press)
+            runCurrent()
+            assertEquals(ready, vm.viewState.value)
+        }
+        vm.onEvent(ShareButtonEvent.Press)
+        runCurrent()
+        assertEquals(UiError.Server, (vm.viewState.value.effect as InvitationEffect.Failure).error)
+        vm.onEvent(InvitationEvent.MessageShown)
+        assertEquals(ready, vm.viewState.value)
+        assertEquals(List(4) { button.id }, calls)
     }
 
     @Test
@@ -105,8 +163,8 @@ class ShareButtonTest {
         assertEquals("customebutton://connect/firebaseUserId?name=%D0%AF%20%26%2B%3F%23", link)
         assertEquals(link, QRCodeReader().decode(bitmap).text)
 
-        vm.onEvent(InvitationEvent.OnShareClick(link))
-        vm.onEvent(InvitationEvent.OnCopyClick(link))
+        vm.onEvent(InvitationEvent.OnShareClick)
+        vm.onEvent(InvitationEvent.OnCopyClick)
         runCurrent()
         assertEquals(listOf(link), sharedLinks)
         assertEquals(listOf(link), copiedLinks)

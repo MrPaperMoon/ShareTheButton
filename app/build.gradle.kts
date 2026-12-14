@@ -1,9 +1,20 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.google.services)
     alias(libs.plugins.android.application)
     alias(libs.plugins.firebase.crashlytics)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
+    alias(libs.plugins.metro)
+}
+
+val apiOrigin = providers.gradleProperty("buttonApiOrigin").orNull
+if (apiOrigin != null) {
+    val uri = URI(apiOrigin)
+    require(uri.scheme == "https" && uri.host != null && uri.userInfo == null &&
+        uri.path.isNullOrEmpty() && uri.query == null && uri.fragment == null && uri.toASCIIString() == apiOrigin) {
+        "buttonApiOrigin must be an HTTPS origin without a path"
+    }
 }
 
 android {
@@ -22,7 +33,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "BUTTON_API_ORIGIN", "\"" + (apiOrigin ?: "http://10.0.2.2:8080") + "\"")
+        }
         release {
+            buildConfigField("String", "BUTTON_API_ORIGIN", "\"" + (apiOrigin ?: "") + "\"")
             optimization {
                 enable = false
             }
@@ -34,6 +49,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources.merges += "META-INF/DEPENDENCIES"
@@ -41,7 +57,14 @@ android {
 }
 
 dependencies {
-    add("kspDebug", libs.androidx.room.compiler)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.messaging)
+    implementation(libs.androidx.work.runtime)
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.runtime.compose)

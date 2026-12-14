@@ -37,7 +37,6 @@
     <string name="share_button">Compartilhar botão</string>
     <string name="share_button_success">Ótimo! Você criou um novo botão. É hora de compartilhá-lo</string>
     <string name="share_button_loading">Preparando o convite…</string>
-    <string name="share_button_error">Não foi possível publicar o botão. Verifique a conexão e tente novamente.</string>
     <string name="share_button_link">Link de convite</string>
     <string name="share_button_copy">Copiar link</string>
     <string name="share_button_copied">Link copiado</string>
@@ -46,16 +45,16 @@
     <string name="select_button_color">Escolha a cor do botão</string>
     <string name="join_success">Botão adicionado</string>
     <string name="join_invalid">Link ou nome inválido</string>
-    <string name="join_failed">Não foi possível adicionar o botão. Abra o link novamente.</string>
     <string name="my_people">Minha gente</string>
     <string name="people_tagline">Pessoas com quem você se conectou</string>
     <string name="people_empty">Ainda não há contatos</string>
-    <string name="people_error">Não foi possível carregar os contatos</string>
     <string name="share_contact">Compartilhar contato</string>
     <string name="contact_invite_message">Compartilhe o link ou QR code para adicionar um ao outro.</string>
     <string name="contact_qr">QR code do contato</string>
-    <string name="contact_error">Não foi possível conectar. Tente novamente.</string>
-    <string name="contact_invite_error">Não foi possível preparar o convite. Tente novamente.</string>
     <string name="contact_invalid">Convite inválido</string>
     <string name="contact_added">Contato adicionado</string>
+    <string name="button_press_hint">Toque no botão para avisar os contatos que o têm ou compartilhe o convite.</string>
+    <string name="error_server">Algo deu errado. Tente novamente mais tarde.</string>
+    <string name="error_input">Confira os dados e tente novamente.</string>
+    <string name="error_state">Esta ação não está disponível agora.</string>
 </resources>

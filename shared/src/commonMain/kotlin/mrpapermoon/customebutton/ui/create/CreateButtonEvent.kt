@@ -1,6 +1,7 @@
 package mrpapermoon.customebutton.ui.create
 
 import mrpapermoon.customebutton.ui.Event
+import mrpapermoon.customebutton.ui.UiError
 
 sealed class CreateButtonEvent : Event {
     /** Selects the wizard [step] directly. */
@@ -17,4 +18,7 @@ sealed class CreateButtonEvent : Event {
 
     /** Clears the current save error. */
     data object DismissError : CreateButtonEvent()
+
+    internal data class Saved(val id: String) : CreateButtonEvent()
+    internal data class Failed(val error: UiError) : CreateButtonEvent()
 }

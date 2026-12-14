@@ -32,15 +32,17 @@ kotlin {
             implementation(libs.androidx.sqlite.bundled)
             api(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.ktor.client.core)
         }
         androidMain.dependencies {
             implementation(project.dependencies.platform(libs.firebase.bom))
-            implementation(libs.firebase.auth)
-            implementation(libs.firebase.firestore)
-            implementation(libs.kotlinx.coroutines.play.services)
+            implementation(libs.ktor.client.okhttp)
             implementation(libs.firebase.crashlytics)
             implementation(libs.log4j.api)
             implementation(libs.log4j.to.jul)
+        }
+        jvmTest.dependencies {
+            implementation(libs.ktor.client.mock)
         }
         jvmMain.dependencies {
             implementation(libs.log4j.api)

@@ -1,12 +1,9 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-
 package mrpapermoon.customebutton.ui.create
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +16,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,9 +25,12 @@ import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.ui.EventHandler
+import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.ui.create.draft.CreateButtonDraft
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.CustomeButtonTheme
+import mrpapermoon.customebutton.widget.ScreenSnackbarHost
+import mrpapermoon.customebutton.widget.messageResource
 
 @Composable
 fun CreateButtonScreen(viewModel: CreateButtonViewModel) {
@@ -51,7 +50,6 @@ private fun CreateButtonScreen(
     draftState: State<ButtonUiState>,
     eventHandler: EventHandler,
 ) {
-
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
@@ -68,8 +66,14 @@ private fun CreateButtonScreen(
             CreateButtonActionButton(viewState, draftState, eventHandler)
         },
         snackbarHost = {
-            if (viewState.value.error == CreateButtonEffect.RemoteSaveFailed) {
-                androidx.compose.material3.Snackbar { androidx.compose.material3.Text(stringResource(R.string.share_button_error)) }
+            val error = viewState.value.error
+            val message = if (error == UiError.Input && draftState.value.hasEmptyFields) {
+                R.string.creator_complete_text
+            } else {
+                error?.messageResource()
+            }
+            ScreenSnackbarHost(message) {
+                eventHandler.onEvent(CreateButtonEvent.DismissError)
             }
         }
     ) { padding ->

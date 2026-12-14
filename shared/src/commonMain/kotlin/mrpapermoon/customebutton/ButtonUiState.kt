@@ -22,8 +22,12 @@ data class ButtonUiState(
     val notificationText: String = "",
 ) {
 
+    /** Whether any required text is missing. */
+    val hasEmptyFields: Boolean
+        get() = title.isBlank() || actionText.isBlank() || notificationText.isBlank()
+
+    /** All required fields are present and within their length limits. */
     val dataIsValid: Boolean
-        get() = title.isNotBlank() && title.length <= BUTTON_LIMIT &&
-                actionText.isNotBlank() && actionText.length <= BUTTON_LIMIT &&
-                notificationText.isNotBlank() && notificationText.length <= NOTIFICATION_LIMIT
+        get() = !hasEmptyFields && title.length <= BUTTON_LIMIT &&
+            actionText.length <= BUTTON_LIMIT && notificationText.length <= NOTIFICATION_LIMIT
 }

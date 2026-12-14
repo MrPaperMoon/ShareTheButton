@@ -14,6 +14,7 @@ package mrpapermoon.customebutton.entity
  * @property actionText Action label.
  * @property notificationText Preview message.
  */
+@kotlinx.serialization.Serializable
 data class SharedButton(
     val id: String,
     val color: Int,

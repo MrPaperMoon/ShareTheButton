@@ -1,5 +1,7 @@
 package mrpapermoon.customebutton.ui.create
 
+import mrpapermoon.customebutton.ui.UiError
+
 /** Maximum length of the title and action label, measured as Kotlin string length. */
 const val BUTTON_LIMIT = 24
 
@@ -22,11 +24,13 @@ data class CreateButtonViewState(
     val step: CreateButtonStep = CreateButtonStep.entries.first(),
     val enabled: Boolean = true,
     val createdButtonId: String? = null,
-    val error: CreateButtonEffect.Error? = null
+    val error: UiError? = null,
 ) {
+    /** Whether a previous step exists. */
     val canGoBack: Boolean
         get() = step.ordinal != 0
 
+    /** Whether another step follows. */
     val canGoNext: Boolean
         get() = step.ordinal != CreateButtonStep.entries.lastIndex
 }

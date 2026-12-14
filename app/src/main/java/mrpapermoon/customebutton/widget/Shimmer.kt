@@ -64,7 +64,7 @@ import mrpapermoon.customebutton.ui.theme.ShimmerHighlight
 fun Modifier.shimmer(
     enabled: Boolean = true,
     highlightColor: Color = ShimmerHighlight,
-    @IntRange(from = 17) durationMillis: Int = 300,
+    @IntRange(from = 300) durationMillis: Int = 300,
     @FloatRange(from = .0, to = 1.0, fromInclusive = false) widthFraction: Float = 0.45f,
     tiltDegrees: Double = 20.0,
     onCycleCompleted: () -> Unit = {}

@@ -1,6 +1,7 @@
 package mrpapermoon.customebutton.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -18,6 +19,13 @@ private val LightColorScheme = lightColorScheme(
     tertiary = Pink40
 )
 
+val ColorScheme: ColorScheme
+    @Composable
+    get() {
+        val darkTheme = isSystemInDarkTheme()
+        return if (darkTheme) DarkColorScheme else LightColorScheme
+    }
+
 /**
  * Applies the app Material color scheme and typography.
  *
@@ -29,10 +37,8 @@ fun CustomeButtonTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = ColorScheme,
         typography = Typography,
         content = content
     )

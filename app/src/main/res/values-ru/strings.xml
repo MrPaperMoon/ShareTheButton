@@ -37,7 +37,6 @@
     <string name="share_button">Поделиться кнопкой</string>
     <string name="share_button_success">Отлично! Вы создали новую кнопку. Время поделиться с ней</string>
     <string name="share_button_loading">Готовим приглашение…</string>
-    <string name="share_button_error">Не удалось опубликовать кнопку. Проверьте соединение и повторите попытку.</string>
     <string name="share_button_link">Ссылка-приглашение</string>
     <string name="share_button_copy">Копировать ссылку</string>
     <string name="share_button_copied">Ссылка скопирована</string>
@@ -46,16 +45,16 @@
     <string name="select_button_color">Выберите цвет кнопки</string>
     <string name="join_success">Кнопка добавлена</string>
     <string name="join_invalid">Неверная ссылка или название кнопки</string>
-    <string name="join_failed">Не удалось добавить кнопку. Откройте ссылку ещё раз.</string>
     <string name="my_people">Мои люди</string>
     <string name="people_tagline">Люди, с которыми вы на связи</string>
     <string name="people_empty">Пока нет контактов</string>
-    <string name="people_error">Не удалось загрузить контакты</string>
     <string name="share_contact">Поделиться контактом</string>
     <string name="contact_invite_message">Отправьте ссылку или покажите QR-код, чтобы добавить друг друга в контакты.</string>
     <string name="contact_qr">QR-код контакта</string>
-    <string name="contact_error">Не удалось установить связь. Попробуйте ещё раз.</string>
-    <string name="contact_invite_error">Не удалось подготовить приглашение. Попробуйте ещё раз.</string>
     <string name="contact_invalid">Неверное приглашение в контакты</string>
     <string name="contact_added">Контакт добавлен</string>
+    <string name="button_press_hint">Нажмите кнопку, чтобы уведомить контакты, у которых она есть, или поделитесь приглашением.</string>
+    <string name="error_server">Что-то пошло не так. Попробуйте позже.</string>
+    <string name="error_input">Проверьте введённые данные и попробуйте ещё раз.</string>
+    <string name="error_state">Сейчас это действие недоступно.</string>
 </resources>

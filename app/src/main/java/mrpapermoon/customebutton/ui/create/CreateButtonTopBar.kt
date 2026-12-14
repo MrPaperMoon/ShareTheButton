@@ -11,6 +11,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,7 +32,6 @@ fun CreateButtonTopBar(
 ) {
     val navigationDispatcher = LocalNavigationEventHandler.current
     val viewState = viewState.value
-    val draftState = draftState.value
 
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
@@ -45,8 +47,9 @@ fun CreateButtonTopBar(
             }
         },
         title = {
+            val title by remember(draftState) { derivedStateOf { draftState.value.title } }
             Text(
-                draftState.title,
+                title.takeUnless { it.isEmpty() } ?: stringResource(R.string.home_tagline),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

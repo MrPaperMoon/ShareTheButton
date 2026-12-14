@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -169,17 +168,11 @@ fun CreateButtonDraft(
                     title = draft.title,
                     color = color,
                     subtitle = draft.notificationText
-                ) {}
+                )
                 RoundedButton(
                     text = draft.actionText,
                     containerColor = color
                 )
-                if (!draft.dataIsValid) {
-                    Text(
-                        stringResource(R.string.creator_complete_text),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
             }
         }
     }

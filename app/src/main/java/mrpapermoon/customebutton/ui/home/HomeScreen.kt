@@ -29,22 +29,34 @@ import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.navigation.NavigationDispatcher
+import mrpapermoon.customebutton.ui.EventHandler
+import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.AppBarMedium
 import mrpapermoon.customebutton.ui.theme.CustomeButtonTheme
+import mrpapermoon.customebutton.widget.ScreenSnackbarHost
+import mrpapermoon.customebutton.widget.messageResource
 
 @Composable
 fun HomeScreen(viewModel: HomeViewModel) {
     val state = viewModel.viewState.collectAsStateWithLifecycle()
 
-    HomeScreen(state)
+    val error = viewModel.error.collectAsStateWithLifecycle()
+    HomeScreen(state, error.value, viewModel)
 }
 
 @Composable
-private fun HomeScreen(state: State<HomeViewState>) {
+private fun HomeScreen(
+    state: State<HomeViewState>,
+    error: UiError? = null,
+    eventHandler: EventHandler = EventHandler,
+) {
     val navigationDispatcher = LocalNavigationEventHandler.current
 
     Scaffold(
+        snackbarHost = {
+            ScreenSnackbarHost(error?.messageResource()) { eventHandler.onEvent(HomeEvent.ErrorShown) }
+        },
         topBar = {
             ListAppBar(R.string.my_buttons, R.string.home_tagline) {
                 IconButton(onClick = {
