@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,7 +33,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
@@ -87,16 +88,10 @@ fun CreateButtonDraft(
 
                 HsvColorPicker(
                     modifier = Modifier
-                        .layout { measurable, constraints ->
-                            val width = (constraints.maxWidth * .8f).roundToInt()
-                            val padding = constraints.maxWidth - width
-                            val fixed = Constraints.fixed(width, width)
-                            val placeable = measurable.measure(fixed)
-
-                            layout(placeable.width, placeable.height) {
-                                placeable.placeRelative(padding / 2, padding / 2)
-                            }
-                        },
+                        .align(Alignment.CenterHorizontally)
+                        .padding(vertical = 16.dp)
+                        .fillMaxWidth(.8f)
+                        .aspectRatio(1f),
                     controller = controller,
                     initialColor = initialColor,
                     onColorChanged = { envelope ->
@@ -140,10 +135,11 @@ fun CreateButtonDraft(
                     )
                 }
 
+                Spacer(Modifier.weight(1f))
                 Box(
-                    modifier = modifier
+                    modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
+                        .padding(8.dp)
                         .alpha(.4f)
                         .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center
@@ -153,6 +149,7 @@ fun CreateButtonDraft(
                         containerColor = color
                     )
                 }
+                Spacer(Modifier.weight(1f))
             }
         }
 

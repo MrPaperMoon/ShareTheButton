@@ -4,11 +4,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -99,23 +104,26 @@ private fun CreateButtonContent(
             .padding(vertical = 2.dp),
         targetState = step,
         animationSpec = tween(easing = LinearOutSlowInEasing)
-    ) {
-        CreateButtonDrawer(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp),
-            step = step,
-            eventHandler = eventHandler
-        )
-
-        CreateButtonDraft(
-            modifier = Modifier
-                .padding(8.dp),
-            step = it,
-            enabled = viewState.enabled,
-            state = draftState,
-            eventHandler = eventHandler,
-        )
+    ) { currentStep ->
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+                propagateMinConstraints = true,
+            ) {
+                CreateButtonDrawer(
+                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
+                    step = currentStep,
+                    eventHandler = eventHandler,
+                )
+                CreateButtonDraft(
+                    modifier = Modifier.padding(8.dp),
+                    step = currentStep,
+                    enabled = viewState.enabled,
+                    state = draftState,
+                    eventHandler = eventHandler,
+                )
+            }
+        }
     }
 
     BackHandler {

@@ -6,6 +6,9 @@
     <string name="skip">Omitir</string>
     <string name="retry">Reintentar</string>
     <string name="back">Volver</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_people">Personas</string>
+    <string name="nav_profile">Perfil</string>
     <string name="my_buttons">Mis botones</string>
     <string name="home_tagline">Un pequeño toque. Una gran emoción.</string>
     <string name="add_button">Añadir botón</string>

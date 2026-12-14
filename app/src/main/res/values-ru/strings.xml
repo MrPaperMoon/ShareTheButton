@@ -6,6 +6,9 @@
     <string name="skip">Пропустить</string>
     <string name="retry">Повторить</string>
     <string name="back">Назад</string>
+    <string name="nav_home">Главная</string>
+    <string name="nav_people">Контакты</string>
+    <string name="nav_profile">Профиль</string>
     <string name="my_buttons">Мои кнопки</string>
     <string name="home_tagline">Маленькое нажатие. Большое чувство.</string>
     <string name="add_button">Добавить кнопку</string>

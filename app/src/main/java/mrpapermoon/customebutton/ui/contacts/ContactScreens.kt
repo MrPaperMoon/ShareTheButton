@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,11 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,11 +28,13 @@ import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.ui.EventHandler
-import mrpapermoon.customebutton.ui.home.ListAppBar
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.share.InvitationScreen
 import mrpapermoon.customebutton.ui.theme.contentColor
 import mrpapermoon.customebutton.widget.ButtonTile
+import mrpapermoon.customebutton.widget.EmptyListContent
+import mrpapermoon.customebutton.widget.ListContentPadding
+import mrpapermoon.customebutton.widget.ListScaffold
 import mrpapermoon.customebutton.widget.RoundedButton
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
@@ -53,30 +50,14 @@ fun ContactListScreen(viewModel: ContactListViewModel) {
 @Composable
 private fun ContactListScreen(state: ContactListState, eventHandler: EventHandler) {
     val nav = LocalNavigationEventHandler.current
-    Scaffold(
+    ListScaffold(
+        title = R.string.my_people,
+        subtitle = R.string.people_tagline,
+        actionLabel = R.string.share_contact,
+        onAdd = { nav.onNavigationEvent(NavigationEvent.NavigateTo(Screen.ContactInvite)) },
         snackbarHost = {
             val failure = state as? ContactListState.Failed
             ScreenSnackbarHost(failure?.error?.messageResource())
-        },
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        topBar = {
-            ListAppBar(
-                title = R.string.my_people,
-                subtitle = R.string.people_tagline,
-                back = {
-                    IconButton(onClick = { nav.onNavigationEvent(NavigationEvent.PopBackStack) }) {
-                        Icon(painterResource(R.drawable.baseline_chevron_left_24), stringResource(R.string.back))
-                    }
-                },
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                containerColor = MaterialTheme.colorScheme.background,
-                onClick = { nav.onNavigationEvent(NavigationEvent.NavigateTo(Screen.ContactInvite)) },
-            ) {
-                Icon(painterResource(R.drawable.emoji_people_24), stringResource(R.string.share_contact))
-            }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -96,22 +77,18 @@ private fun ContactListScreen(state: ContactListState, eventHandler: EventHandle
 @Composable
 private fun ContactList(people: List<Contact>) {
     if (people.isEmpty()) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
+        EmptyListContent(title = R.string.people_empty) {
             Icon(
                 painterResource(R.drawable.emoji_people_24),
                 contentDescription = null,
                 modifier = Modifier.size(144.dp).background(ContactColor, CircleShape).padding(44.dp),
                 tint = ContactColor.contentColor,
             )
-            Text(stringResource(R.string.people_empty), style = MaterialTheme.typography.titleLarge)
         }
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
-            contentPadding = PaddingValues(vertical = 16.dp),
+            contentPadding = ListContentPadding,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items(people, key = { it.userId }) { person ->

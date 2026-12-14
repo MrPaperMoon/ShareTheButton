@@ -6,6 +6,9 @@
     <string name="skip">Pular</string>
     <string name="retry">Tentar novamente</string>
     <string name="back">Voltar</string>
+    <string name="nav_home">Início</string>
+    <string name="nav_people">Pessoas</string>
+    <string name="nav_profile">Perfil</string>
     <string name="my_buttons">Meus botões</string>
     <string name="home_tagline">Um pequeno toque. Um grande sentimento.</string>
     <string name="add_button">Adicionar botão</string>

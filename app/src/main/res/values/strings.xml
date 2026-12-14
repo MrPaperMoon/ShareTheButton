@@ -9,6 +9,9 @@
     <string name="skip">Skip</string>
     <string name="retry">Try again</string>
     <string name="back">Back</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_people">People</string>
+    <string name="nav_profile">Profile</string>
     <string name="my_buttons">My buttons</string>
     <string name="home_tagline">A small tap. A big feeling.</string>
     <string name="add_button">Add button</string>

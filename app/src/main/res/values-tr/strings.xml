@@ -6,6 +6,9 @@
     <string name="skip">Atla</string>
     <string name="retry">Tekrar dene</string>
     <string name="back">Geri</string>
+    <string name="nav_home">Ana sayfa</string>
+    <string name="nav_people">Kişiler</string>
+    <string name="nav_profile">Profil</string>
     <string name="my_buttons">Düğmelerim</string>
     <string name="home_tagline">Küçük bir dokunuş. Büyük bir duygu.</string>
     <string name="add_button">Düğme ekle</string>
