@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIViewController
+import platform.UIKit.popoverPresentationController
 
 /**
  * Sends the invitation URI through the iOS share sheet.

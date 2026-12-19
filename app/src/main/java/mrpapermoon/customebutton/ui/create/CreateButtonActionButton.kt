@@ -31,7 +31,7 @@ fun CreateButtonActionButton(
 
     val containerColor = when {
         !isReviewStep -> ColorScheme.primary
-        draftState.value.dataIsValid -> Color(draftState.value.color)
+        draftState.value.isValid -> Color(draftState.value.color)
         else -> Color.Gray
     }
     Button(

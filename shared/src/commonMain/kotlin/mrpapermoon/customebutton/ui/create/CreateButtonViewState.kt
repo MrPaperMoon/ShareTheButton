@@ -2,23 +2,15 @@ package mrpapermoon.customebutton.ui.create
 
 import mrpapermoon.customebutton.ui.UiError
 
-/** Maximum length of the title and action label, measured as Kotlin string length. */
-const val BUTTON_LIMIT = 24
-
-/** Maximum length of the notification text, measured as Kotlin string length. */
-const val NOTIFICATION_LIMIT = 200
-
 /**
- * Represents one snapshot of the creation wizard.
+ * Navigation and save status for the button creation wizard.
  *
- * Presentation state for step selection, enabled controls and the save result.
- * Draft fields and their validation live in [mrpapermoon.customebutton.ButtonUiState].
- * [createdButtonId] identifies a successfully saved button.
+ * The platform stores editable fields separately in [mrpapermoon.customebutton.ButtonUiState].
  *
- * @property step Active step.
- * @property enabled Wizard controls enabled.
- * @property createdButtonId Saved button ID.
- * @property error Save failure.
+ * @property step Active wizard step.
+ * @property enabled Whether the user can edit the draft. Controls stay disabled after a successful save.
+ * @property createdButtonId ID of the saved button, or `null` until the save succeeds.
+ * @property error Validation or save failure awaiting acknowledgement.
  */
 data class CreateButtonViewState(
     val step: CreateButtonStep = CreateButtonStep.entries.first(),
@@ -26,6 +18,10 @@ data class CreateButtonViewState(
     val createdButtonId: String? = null,
     val error: UiError? = null,
 ) {
+    /** Whether the wizard is waiting for a save result. */
+    val isSaving: Boolean
+        get() = !enabled && createdButtonId == null
+
     /** Whether a previous step exists. */
     val canGoBack: Boolean
         get() = step.ordinal != 0

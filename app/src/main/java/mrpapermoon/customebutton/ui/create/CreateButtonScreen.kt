@@ -33,7 +33,7 @@ import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.ui.create.draft.CreateButtonDraft
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
-import mrpapermoon.customebutton.ui.theme.CustomeButtonTheme
+import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
 
@@ -194,7 +194,7 @@ private fun CreatorPreview(step: CreateButtonStep, darkTheme: Boolean = false) {
         stringResource(R.string.example_notification)
     )
     val initial = CreateButtonViewState(step = step)
-    CustomeButtonTheme(darkTheme = darkTheme) {
+    STBTheme(darkTheme = darkTheme) {
         CreateButtonScreen(
             viewState = rememberUpdatedState(initial),
             draftState = rememberUpdatedState(buttonUiState),

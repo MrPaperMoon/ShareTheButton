@@ -1,29 +1,20 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# Gradle, Kotlin and Android build outputs
+.gradle/
+.kotlin/
+build/
+.externalNativeBuild/
+.cxx/
+/captures/
+
+# Local configuration and logs
 local.properties
+*.log
+.DS_Store
 
-# Project exclude paths
-/shared/build/
-/shared/build/classes/kotlin/android/main/
-/shared/build/classes/kotlin/jvm/main/
-/shared/build/classes/kotlin/jvm/test/
-
-# Local IDE metadata and Kotlin caches
+# Keep the shared IDE code style
+*.iml
 /.idea/*
 !/.idea/codeStyles/
 /.idea/codeStyles/*
 !/.idea/codeStyles/Project.xml
 !/.idea/codeStyles/codeStyleConfig.xml
-/.kotlin/

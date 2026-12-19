@@ -44,21 +44,18 @@ import kotlin.math.abs
 import kotlin.math.tan
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.ui.theme.ButtonContent
-import mrpapermoon.customebutton.ui.theme.CustomeButtonTheme
+import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.ui.theme.ShimmerHighlight
 
 /**
- * Draws a repeating highlight over the modified content.
+ * Draws a moving band of [highlightColor] over the content when [enabled] is true.
  *
- * @receiver Modifier to decorate with the highlight.
- * @param enabled Whether the effect is active.
- * @param highlightColor Center color of the moving band.
- * @param durationMillis Duration of a cycle in milliseconds, at least 300.
- * @param widthFraction Band width relative to the content, in `(0, 1]`.
- * @param tiltDegrees Band angle in degrees.
- * @param onCycleCompleted Invoked after each animated pass.
- * @return The modified drawing chain, or the receiver when disabled.
- * @throws IllegalArgumentException If an enabled effect has an invalid duration, width or angle.
+ * [widthFraction] sets the band width relative to the content and [tiltDegrees] sets its tilt.
+ * Each pass lasts [durationMillis] milliseconds and ends with [onCycleCompleted].
+ * Previews freeze the band halfway through the pass. Disabling the effect returns the original modifier.
+ *
+ * @throws IllegalArgumentException if the effect is enabled and [durationMillis] is below 17
+ *   or [widthFraction] is outside `(0, 1]`.
  */
 @Composable
 fun Modifier.shimmer(
@@ -146,7 +143,7 @@ fun Modifier.shimmer(
 
 @Composable
 private fun ShimmerPreviewContainer(content: @Composable () -> Unit) {
-    CustomeButtonTheme {
+    STBTheme {
         Surface {
             Box(
                 modifier = Modifier.padding(24.dp),
@@ -246,7 +243,7 @@ private fun ShimmerCardTilePreview() {
 )
 @Composable
 private fun ShimmerWholeScreenPreview() {
-    CustomeButtonTheme {
+    STBTheme {
         Scaffold(
             modifier = Modifier
                 .fillMaxSize()

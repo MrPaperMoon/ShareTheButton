@@ -43,7 +43,7 @@ import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.navigation.NavigationDispatcher
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
-import mrpapermoon.customebutton.ui.theme.CustomeButtonTheme
+import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.RoundedButton
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
@@ -194,7 +194,7 @@ private fun WelcomePreviewDark() = WelcomePreviewContent(darkTheme = true)
 
 @Composable
 private fun WelcomePreviewContent(darkTheme: Boolean) {
-    CustomeButtonTheme(darkTheme = darkTheme) {
+    STBTheme(darkTheme = darkTheme) {
         CompositionLocalProvider(
             LocalNavigationEventHandler provides NavigationDispatcher {},
         ) {
@@ -221,7 +221,7 @@ private fun WelcomeProgressPreviewDark() = WelcomeProgressPreviewContent(darkThe
 
 @Composable
 private fun WelcomeProgressPreviewContent(darkTheme: Boolean) {
-    CustomeButtonTheme(darkTheme = darkTheme) {
+    STBTheme(darkTheme = darkTheme) {
         CompositionLocalProvider(
             LocalNavigationEventHandler provides NavigationDispatcher {},
         ) {

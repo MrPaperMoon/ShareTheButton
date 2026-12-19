@@ -2,10 +2,6 @@ package mrpapermoon.customebutton.data.backend
 
 import dev.zacsweers.metro.Inject
 import io.ktor.http.HttpMethod
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -26,13 +22,10 @@ class BackendContactRepository(
         return api.call(user.id, HttpMethod.Post, "me", body.toString())
     }
 
-    override fun contacts(): Flow<List<Contact>> = flow {
-        val current = auth.requireUser().id
-        while (auth.currentUser?.id == current) {
-            emit(api.call<List<Contact>>(current, HttpMethod.Get, "contacts"))
-            delay(15_000)
-        }
-    }.distinctUntilChanged()
+    override suspend fun contacts(): List<Contact> {
+        val user = auth.requireUser()
+        return api.call(user.id, HttpMethod.Get, "contacts")
+    }
 
     override suspend fun connect(person: Contact) {
         invitation {

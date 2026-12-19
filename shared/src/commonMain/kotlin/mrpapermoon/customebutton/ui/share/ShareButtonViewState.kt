@@ -2,14 +2,15 @@ package mrpapermoon.customebutton.ui.share
 
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.qr.QrImage
-import mrpapermoon.customebutton.ui.Event
 
 /**
- * @property button Preview of the selected button.
- * @property linkState Availability of the invitation.
- * @property qr Generated code, if available.
- * @property effect Pending snackbar feedback.
- * @property isSending Whether a press is in flight.
+ * Button preview, invitation and press status for the sharing screen.
+ *
+ * @property button Preview of the selected button, initially a placeholder.
+ * @property linkState Availability of the link for copying and sharing.
+ * @property qr QR code for the link. This can still be `null` in [InvitationLinkState.Ready].
+ * @property effect Feedback awaiting [InvitationEvent.MessageShown].
+ * @property isSending Whether a button press is in progress.
  */
 data class ShareButtonViewState(
     val button: SharedButton = SharedButton.stub(),
@@ -18,11 +19,7 @@ data class ShareButtonViewState(
     val effect: InvitationEffect? = null,
     val isSending: Boolean = false,
 ) {
-    /** A ready button accepts one press at a time. */
+    /** Whether the link is ready and the previous press has finished. */
     val canPress: Boolean
         get() = linkState is InvitationLinkState.Ready && !isSending
-}
-
-sealed interface ShareButtonEvent : Event {
-    data object Press : ShareButtonEvent
 }

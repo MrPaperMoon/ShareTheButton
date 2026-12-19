@@ -6,20 +6,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.res.stringResource
-import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.ui.UiError
 
-internal val LocalSnackbarHostState = staticCompositionLocalOf<SnackbarHostState?> { null }
-
-@StringRes
-internal fun UiError.messageResource(): Int = when (this) {
-    UiError.Server -> R.string.error_server
-    UiError.Input -> R.string.error_input
-    UiError.State -> R.string.error_state
-}
-
+/**
+ * Shows [message] and calls [onShown] after the snackbar closes.
+ *
+ * A distinct [delivery] lets the same message appear again. Cancelling the effect
+ * before the snackbar closes leaves the message unacknowledged.
+ */
 @Composable
 internal fun ScreenSnackbarHost(
     @StringRes message: Int?,

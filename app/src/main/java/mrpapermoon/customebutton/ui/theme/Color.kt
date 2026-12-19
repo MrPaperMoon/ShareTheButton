@@ -40,3 +40,6 @@ val CreatorNextBlue = Color(0xFF1565C0)
 val CreatorConfirmGreen = Color(0xFF237A3B)
 /** Foreground color of the wizard’s primary controls. */
 val CreatorActionContent = Color.White
+
+/** Shared accent for contacts and their invitations. */
+internal val ContactColor = Color(0xFF9DE0C3)

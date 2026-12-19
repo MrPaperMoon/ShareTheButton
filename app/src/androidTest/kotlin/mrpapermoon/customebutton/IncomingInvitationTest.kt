@@ -19,11 +19,11 @@ class IncomingInvitationTest {
         Intent.ACTION_VIEW,
         Uri.parse("customebutton://$path"),
         instrumentation.targetContext,
-        CustomButtonActivity::class.java,
+        STBActivity::class.java,
     )
 
-    private fun CustomButtonActivity.currentNotice() =
-        ViewModelProvider(this)[SharedViewModel::class.java].viewState.value.notice?.message
+    private fun STBActivity.currentNotice() =
+        ViewModelProvider(this)[STBViewModel::class.java].viewState.value.notice?.message
 
     @Test
     fun onCreateForwardsLinkOnlyOnFirstCreation() {
@@ -31,13 +31,13 @@ class IncomingInvitationTest {
         val notices = mutableListOf<InvitationMessage?>()
         val monitor = ActivityLifecycleMonitorRegistry.getInstance()
         val callback = ActivityLifecycleCallback { activity, stage ->
-            if (activity is CustomButtonActivity && stage == Stage.CREATED) {
+            if (activity is STBActivity && stage == Stage.CREATED) {
                 notices += activity.currentNotice()
             }
         }
         monitor.addLifecycleCallback(callback)
         try {
-            ActivityScenario.launch<CustomButtonActivity>(view("join/bad-id?name=A")).use { scenario ->
+            ActivityScenario.launch<STBActivity>(view("join/bad-id?name=A")).use { scenario ->
                 val deadline = android.os.SystemClock.elapsedRealtime() + 12_000
                 var pending = true
                 while (pending && android.os.SystemClock.elapsedRealtime() < deadline) {
@@ -55,7 +55,7 @@ class IncomingInvitationTest {
 
     @Test
     fun onNewIntentForwardsOnlyViewLinksToExistingActivity() {
-        ActivityScenario.launch(CustomButtonActivity::class.java).use { scenario ->
+        ActivityScenario.launch(STBActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val launchIntent = activity.intent
                 val link = view("connect/uid?name=A&name=B")

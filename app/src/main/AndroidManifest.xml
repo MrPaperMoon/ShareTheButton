@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application
-        android:name=".ShareButtonApplication"
+        android:name=".STBApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -11,7 +11,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.CustomeButton">
+        android:theme="@style/Theme.STB">
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
@@ -31,9 +31,9 @@
         </service>
 
         <activity
-            android:name=".CustomButtonActivity"
+            android:name=".STBActivity"
             android:exported="true"
-            android:theme="@style/Theme.CustomeButton.Starting"
+            android:theme="@style/Theme.STB.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

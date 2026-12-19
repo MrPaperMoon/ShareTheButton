@@ -9,7 +9,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -28,6 +27,7 @@ import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.repository.ContactRepository
 import mrpapermoon.customebutton.repository.DeliveryReport
 import mrpapermoon.customebutton.ui.UiError
+import mrpapermoon.customebutton.ui.contacts.ContactInviteActor
 import mrpapermoon.customebutton.ui.contacts.ContactInviteViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -60,22 +60,23 @@ class ShareButtonTest {
         val sharedLinks = mutableListOf<String>()
         val copiedLinks = mutableListOf<String>()
         val encodedLinks = mutableListOf<String>()
-        val vm = ShareButtonViewModel(
-            repository,
-            button.id,
+        val actor = ShareButtonActor(
+            repository = repository,
+            buttonId = button.id,
             pressButton = { error("Unexpected press") },
-            shareInvitation = { sharedLinks += it },
-            clipboard = { copiedLinks += it },
+            invitation = InvitationActor(clipboard = { copiedLinks += it }, shareInvitation = { sharedLinks += it }),
             qrGenerator = {
                 encodedLinks += it
                 testQr
-            }
-        ).also { store.put("share", it) }
+            },
+        )
+        val vm = ShareButtonViewModel(actor)
+        store.put("share", vm)
         runCurrent()
         val link = "customebutton://join/owner-id?name=%D0%AF%20%26%2B%3F%23"
         assertEquals(link, vm.viewState.value.linkState.link)
-        vm.onEvent(InvitationEvent.OnShareClick)
-        vm.onEvent(InvitationEvent.OnCopyClick)
+        vm.onEvent(InvitationEvent.OnShareClick(link))
+        vm.onEvent(InvitationEvent.OnCopyClick(link))
         runCurrent()
         assertEquals(listOf(link), sharedLinks)
         assertEquals(listOf(link), copiedLinks)
@@ -90,11 +91,10 @@ class ShareButtonTest {
         repository.add(button.toEntity())
         val calls = mutableListOf<String>()
         val firstRequest = CompletableDeferred<DeliveryReport>()
-        val vm = ShareButtonViewModel(
-            repository,
-            button.id,
-            shareInvitation = {},
-            clipboard = {},
+        val actor = ShareButtonActor(
+            repository = repository,
+            buttonId = button.id,
+            invitation = InvitationActor(clipboard = {}, shareInvitation = {}),
             qrGenerator = { testQr },
             pressButton = { id ->
                 calls += id
@@ -105,7 +105,9 @@ class ShareButtonTest {
                     else -> DeliveryReport(1, 1)
                 }
             },
-        ).also { store.put("share", it) }
+        )
+        val vm = ShareButtonViewModel(actor)
+        store.put("share", vm)
 
         vm.onEvent(ShareButtonEvent.Press)
         runCurrent()
@@ -123,6 +125,7 @@ class ShareButtonTest {
         runCurrent()
         assertEquals(UiError.State, (vm.viewState.value.effect as InvitationEffect.Failure).error)
         vm.onEvent(InvitationEvent.MessageShown)
+        runCurrent()
         assertEquals(ready, vm.viewState.value)
 
         repeat(2) {
@@ -134,6 +137,7 @@ class ShareButtonTest {
         runCurrent()
         assertEquals(UiError.Server, (vm.viewState.value.effect as InvitationEffect.Failure).error)
         vm.onEvent(InvitationEvent.MessageShown)
+        runCurrent()
         assertEquals(ready, vm.viewState.value)
         assertEquals(List(4) { button.id }, calls)
     }
@@ -142,20 +146,21 @@ class ShareButtonTest {
     fun contactInvitationEncodesTheDisplayNameInQrAndSharedText() = runTest(dispatcher) {
         val person = Contact("firebaseUserId", "Я &+?#")
         val contacts = object : ContactRepository {
-            override fun contacts() = emptyFlow<List<Contact>>()
+            override suspend fun contacts() = emptyList<Contact>()
             override suspend fun myContact() = person
             override suspend fun connect(person: Contact) = error("Unused")
         }
         val sharedLinks = mutableListOf<String>()
         val copiedLinks = mutableListOf<String>()
-        val vm = ContactInviteViewModel(
+        val actor = ContactInviteActor(
             repository = contacts,
-            shareInvitation = { sharedLinks += it },
-            clipboard = { copiedLinks += it },
+            invitation = InvitationActor(clipboard = { copiedLinks += it }, shareInvitation = { sharedLinks += it }),
             qrGenerator = ZxingQrGenerator(),
-        ).also { store.put("contact", it) }
+        )
+        val vm = ContactInviteViewModel(actor)
+        store.put("contact", vm)
 
-        val state = vm.viewState.first { it.linkState != InvitationLinkState.Loading }
+        val state = vm.viewState.first { it.qr != null || it.linkState == InvitationLinkState.Failed }
         val link = checkNotNull(state.linkState.link)
         val qr = checkNotNull(state.qr)
         val bitmap = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(qr.width, qr.height, qr.pixels)))
@@ -163,8 +168,8 @@ class ShareButtonTest {
         assertEquals("customebutton://connect/firebaseUserId?name=%D0%AF%20%26%2B%3F%23", link)
         assertEquals(link, QRCodeReader().decode(bitmap).text)
 
-        vm.onEvent(InvitationEvent.OnShareClick)
-        vm.onEvent(InvitationEvent.OnCopyClick)
+        vm.onEvent(InvitationEvent.OnShareClick(link))
+        vm.onEvent(InvitationEvent.OnCopyClick(link))
         runCurrent()
         assertEquals(listOf(link), sharedLinks)
         assertEquals(listOf(link), copiedLinks)

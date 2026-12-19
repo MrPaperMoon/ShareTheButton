@@ -25,8 +25,6 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
-            api(libs.androidx.lifecycle.viewmodel)
-            implementation(libs.androidx.lifecycle.viewmodel.savedstate)
             api(libs.androidx.datastore.preferences.core)
             api(libs.androidx.room.runtime)
             implementation(libs.androidx.sqlite.bundled)

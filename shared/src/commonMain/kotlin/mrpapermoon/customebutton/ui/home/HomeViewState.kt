@@ -2,14 +2,7 @@ package mrpapermoon.customebutton.ui.home
 
 import mrpapermoon.customebutton.entity.SharedButton
 
-/**
- * Snapshot rendered by the local button list.
- *
- * An empty list provides the empty-state model until buttons are available. The
- * optional error is reserved for failures reported to the list.
- *
- * @property buttons Local buttons.
- */
+/** Local [buttons] displayed on the home screen. The platform exposes pending errors separately. */
 data class HomeViewState(
     val buttons: List<SharedButton> = emptyList(),
 )

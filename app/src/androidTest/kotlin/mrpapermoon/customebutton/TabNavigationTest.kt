@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -19,25 +20,20 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.createSavedStateHandle
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.lifecycle.Lifecycle
+import dev.zacsweers.metro.createGraphFactory
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import mrpapermoon.customebutton.data.database.ButtonEntity
 import mrpapermoon.customebutton.data.database.toEntity
+import mrpapermoon.customebutton.di.viewModelFactory
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.qr.ZxingQrGenerator
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.repository.ContactRepository
-import mrpapermoon.customebutton.ui.contacts.ContactInviteViewModel
-import mrpapermoon.customebutton.ui.contacts.ContactListViewModel
-import mrpapermoon.customebutton.ui.create.CreateButtonViewModel
-import mrpapermoon.customebutton.ui.home.HomeViewModel
-import mrpapermoon.customebutton.ui.share.ShareButtonViewModel
-import mrpapermoon.customebutton.ui.theme.CustomeButtonTheme
+import mrpapermoon.customebutton.ui.theme.STBTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -48,25 +44,23 @@ class TabNavigationTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val restoration = StateRestorationTester(compose)
+    private val contacts = TestContacts()
+    private val copied = mutableListOf<String>()
+    private val shared = mutableListOf<String>()
 
     private fun showTabs(modifier: Modifier = Modifier) {
-        val buttons = TestButtons()
-        val contacts = TestContacts()
-        val factory = viewModelFactory {
-            initializer { HomeViewModel(buttons) }
-            initializer { CreateButtonViewModel(buttons) }
-            initializer { ContactListViewModel(contacts) }
-            initializer { ContactInviteViewModel(contacts, ZxingQrGenerator(), {}, {}) }
-            initializer {
-                ShareButtonViewModel(
-                    buttons, checkNotNull(createSavedStateHandle()["buttonId"]), {}, {}, ZxingQrGenerator(),
-                    pressButton = { error("Unexpected button press") },
-                )
-            }
-        }
+        val graph = createGraphFactory<TabNavigationTestGraph.Factory>().create(
+            buttons = TestButtons(),
+            contacts = contacts,
+            qrGenerator = ZxingQrGenerator(),
+            clipboard = { copied += it },
+            shareInvitation = { shared += it },
+            pressButton = { error("Unexpected button press") },
+        )
+        val factory = graph.viewModelFactory()
         restoration.setContent {
             Box(modifier) {
-                CustomeButtonTheme { CustomeButtonNavigation(isLoggedIn = true, factory = factory) }
+                STBTheme { STBNavigation(isLoggedIn = true, factory = factory) }
             }
         }
     }
@@ -108,15 +102,7 @@ class TabNavigationTest {
     @Test
     fun buttonInvitationHidesTabsAfterSavingAndWhenOpenedFromHome() {
         showTabs()
-        icon(R.string.add_button).performClick()
-        val fields = compose.onAllNodes(hasSetTextAction())
-        fields[0].performTextInput("Hello")
-        fields[1].performTextInput("Wave")
-        fields[2].performTextInput("Hi")
-        text(R.string.creator_next).performClick()
-        text(R.string.creator_next).performClick()
-        assertTabsHidden()
-        text(R.string.creator_confirm).performClick()
+        createButton("Hello", "Wave")
         text(R.string.button_press_hint).assertIsDisplayed()
         assertTabsHidden()
         compose.onNodeWithText("Wave").assertIsDisplayed()
@@ -129,6 +115,75 @@ class TabNavigationTest {
         icon(R.string.back).performClick()
         text(R.string.my_buttons).assertIsDisplayed()
         text(R.string.nav_home).assertIsSelected()
+    }
+
+    @Test
+    fun eachCreatorOpensItsOwnButtonAndTheFirstCanBeReopened() {
+        showTabs()
+        createButton("Hello", "Wave")
+        compose.onNodeWithText("Wave").assertIsDisplayed()
+        back()
+        createButton("Help", "Ping")
+        compose.onNodeWithText("Ping").assertIsDisplayed()
+        back()
+
+        compose.onNodeWithText("Hello").performClick()
+        compose.onNodeWithText("Wave").assertIsDisplayed()
+    }
+
+    @Test
+    fun contactsRefreshOnceOnOpenAndOnEachReturnToTheScreen() {
+        showTabs()
+        text(R.string.nav_people).performClick()
+        text(R.string.people_empty).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, contacts.loads) }
+
+        icon(R.string.share_contact).performClick()
+        text(R.string.contact_invite_message).assertIsDisplayed()
+        compose.runOnIdle { contacts.people = listOf(Contact("alice", "Alice")) }
+        back()
+        compose.onNodeWithText("Alice").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(2, contacts.loads) }
+
+        text(R.string.nav_home).performClick()
+        text(R.string.nav_people).performClick()
+        compose.runOnIdle { assertEquals(3, contacts.loads) }
+
+        val scenario = compose.activityRule.scenario
+        scenario.moveToState(Lifecycle.State.CREATED)
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.onNodeWithText("Alice").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(4, contacts.loads) }
+    }
+
+    @Test
+    fun pullToRefreshWorksForEmptyAndPopulatedContacts() {
+        showTabs()
+        text(R.string.nav_people).performClick()
+        text(R.string.people_empty).assertIsDisplayed()
+        compose.runOnIdle { contacts.people = listOf(Contact("alice", "Alice")) }
+        compose.onNode(hasScrollAction()).performTouchInput { swipeDown() }
+        compose.onNodeWithText("Alice").assertIsDisplayed()
+
+        compose.runOnIdle { contacts.people = emptyList() }
+        compose.onNode(hasScrollAction()).performTouchInput { swipeDown() }
+        text(R.string.people_empty).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(3, contacts.loads) }
+    }
+
+    @Test
+    fun copyAndSharePassTheDisplayedContactLink() {
+        showTabs()
+        text(R.string.nav_people).performClick()
+        icon(R.string.share_contact).performClick()
+        val link = "customebutton://connect/id?name=Alex"
+        compose.onNodeWithText(link).performScrollTo().assertIsDisplayed()
+        text(R.string.share_button_copy).performScrollTo().performClick()
+        icon(R.string.share_contact).performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(link), copied)
+            assertEquals(listOf(link), shared)
+        }
     }
 
     @Test
@@ -158,6 +213,18 @@ class TabNavigationTest {
         compose.onAllNodes(hasSetTextAction())[2].performScrollTo().assertIsDisplayed()
     }
 
+    private fun createButton(title: String, action: String) {
+        icon(R.string.add_button).performClick()
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput(title)
+        fields[1].performTextInput(action)
+        fields[2].performTextInput("Hi")
+        text(R.string.creator_next).performClick()
+        text(R.string.creator_next).performClick()
+        assertTabsHidden()
+        text(R.string.creator_confirm).performClick()
+    }
+
     private fun assertTabsHidden() {
         text(R.string.nav_home).assertDoesNotExist()
         text(R.string.nav_people).assertDoesNotExist()
@@ -173,7 +240,15 @@ class TabNavigationTest {
     }
 
     private class TestContacts : ContactRepository {
-        override fun contacts() = flowOf(emptyList<Contact>())
+        var people = emptyList<Contact>()
+        var loads = 0
+            private set
+
+        override suspend fun contacts(): List<Contact> {
+            loads++
+            return people
+        }
+
         override suspend fun myContact() = Contact("id", "Alex")
         override suspend fun connect(person: Contact) = error("Unexpected invitation")
     }

@@ -131,7 +131,7 @@ class BackendRepositoriesTest {
             assertEquals(listOf(button), buttons.buttons.first())
             assertEquals(DeliveryReport(1, 0), buttons.press(button.id))
             contacts.connect(profile)
-            assertEquals(listOf(profile), contacts.contacts().first())
+            assertEquals(listOf(profile), contacts.contacts())
             auth.signInWithGoogle("different-account")
             assertTrue(buttons.buttons.first().isEmpty())
         }
