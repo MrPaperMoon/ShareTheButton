@@ -4,18 +4,23 @@ import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -24,15 +29,11 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import dev.zacsweers.metro.createGraphFactory
-import kotlinx.coroutines.flow.MutableStateFlow
-import mrpapermoon.customebutton.data.database.ButtonEntity
-import mrpapermoon.customebutton.data.database.toEntity
 import mrpapermoon.customebutton.di.viewModelFactory
-import mrpapermoon.customebutton.entity.SharedButton
+import mrpapermoon.customebutton.domain.ButtonPress
 import mrpapermoon.customebutton.qr.ZxingQrGenerator
-import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.repository.Contact
-import mrpapermoon.customebutton.repository.ContactRepository
+import mrpapermoon.customebutton.repository.RegisteredAccount
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,6 +48,9 @@ class TabNavigationTest {
     private val contacts = TestContacts()
     private val copied = mutableListOf<String>()
     private val shared = mutableListOf<String>()
+    private val pendingPress = mutableStateOf<ButtonPress?>(null)
+    private val account = mutableStateOf(RegisteredAccount("test", TEST_RECIPIENT))
+    private val shown = mutableListOf<String>()
 
     private fun showTabs(modifier: Modifier = Modifier) {
         val graph = createGraphFactory<TabNavigationTestGraph.Factory>().create(
@@ -60,9 +64,79 @@ class TabNavigationTest {
         val factory = graph.viewModelFactory()
         restoration.setContent {
             Box(modifier) {
-                STBTheme { STBNavigation(isLoggedIn = true, factory = factory) }
+                STBTheme {
+                    STBNavigation(account.value, factory, pendingPress.value) { id ->
+                        shown += id
+                        pendingPress.value = null
+                    }
+                }
             }
         }
+    }
+
+    @Test
+    fun coldTapOpensSenderOnceRestoresMessageAndReturnsHome() {
+        val press = checkNotNull(ButtonPress.parse(testPressData()))
+        pendingPress.value = press
+        showTabs()
+        compose.onNodeWithText(press.sender.name).assertIsDisplayed()
+        compose.onNodeWithText(press.title).assertIsDisplayed()
+        compose.onNodeWithText(press.message).assertIsDisplayed()
+        assertTabsHidden()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(press.message).assertIsDisplayed()
+        assertEquals(listOf(press.id), shown)
+        icon(R.string.back).performClick()
+        text(R.string.my_buttons).assertIsDisplayed()
+        compose.onNodeWithText(press.message).assertDoesNotExist()
+    }
+
+    @Test
+    fun arrivalAnimationSettlesAndDoesNotReplayOnRestore() {
+        compose.mainClock.autoAdvance = false
+        val press = checkNotNull(ButtonPress.parse(testPressData(name = "Алиса")))
+        pendingPress.value = press
+        showTabs()
+        fun frame() = compose.onRoot().captureToImage().asAndroidBitmap()
+        compose.mainClock.advanceTimeBy(900)
+        val animated = frame()
+        compose.mainClock.advanceTimeBy(2_000)
+        val settled = frame()
+        if (android.animation.ValueAnimator.areAnimatorsEnabled()) assertTrue(!animated.sameAs(settled))
+        restoration.emulateSavedInstanceStateRestore()
+        compose.mainClock.advanceTimeBy(900)
+        assertTrue(settled.sameAs(frame()))
+        compose.mainClock.autoAdvance = true
+    }
+
+    @Test
+    fun newerTapReplacesThePreviousSenderAndBackRetainsTheDraft() {
+        showTabs()
+        icon(R.string.add_button).performClick()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Draft")
+        val first = checkNotNull(ButtonPress.parse(testPressData()))
+        val second = checkNotNull(ButtonPress.parse(testPressData(2, "Bob", "Hey!")))
+        compose.runOnIdle { pendingPress.value = first }
+        compose.onNodeWithText(first.sender.name).assertIsDisplayed()
+        compose.runOnIdle { pendingPress.value = second }
+        compose.onNodeWithText(first.message).assertDoesNotExist()
+        compose.onNodeWithText(second.sender.name).assertIsDisplayed()
+        compose.onNodeWithText(second.message).assertIsDisplayed()
+        assertEquals(listOf(first.id, second.id), shown)
+        back()
+        compose.onNode(hasSetTextAction() and hasText("Draft")).assertIsDisplayed()
+    }
+
+    @Test
+    fun longMessageIsScrollableAndCannotFollowTheUserIntoAnotherAccount() {
+        val press = checkNotNull(ButtonPress.parse(testPressData(message = "Hello 💜 ".repeat(22))))
+        pendingPress.value = press
+        showTabs(Modifier.requiredSize(320.dp, 480.dp))
+        compose.onNodeWithText(press.sender.name).assertIsDisplayed()
+        compose.onNodeWithText(press.message).performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { account.value = RegisteredAccount("another", "different") }
+        compose.onNodeWithText(press.message).assertDoesNotExist()
+        text(R.string.my_buttons).assertIsDisplayed()
     }
 
     @Test
@@ -237,30 +311,5 @@ class TabNavigationTest {
 
     private fun back() {
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
-    }
-
-    private class TestContacts : ContactRepository {
-        var people = emptyList<Contact>()
-        var loads = 0
-            private set
-
-        override suspend fun contacts(): List<Contact> {
-            loads++
-            return people
-        }
-
-        override suspend fun myContact() = Contact("id", "Alex")
-        override suspend fun connect(person: Contact) = error("Unexpected invitation")
-    }
-
-    private class TestButtons : ButtonRepository {
-        override val buttons = MutableStateFlow(emptyList<SharedButton>())
-        override suspend fun load() = Unit
-        override suspend fun get(id: String) = buttons.value.first { it.id == id }.toEntity()
-        override suspend fun add(button: ButtonEntity) {
-            buttons.value += button.toButton()
-        }
-
-        override suspend fun join(buttonId: String, buttonName: String) = error("Unexpected invitation")
     }
 }

@@ -35,7 +35,7 @@ class SignInUseCase(
     }
 
     private suspend fun register(userId: String) {
-        contacts.myContact()
-        session.markRegistered(userId)
+        val contact = contacts.myContact()
+        session.markRegistered(userId, contact.userId)
     }
 }

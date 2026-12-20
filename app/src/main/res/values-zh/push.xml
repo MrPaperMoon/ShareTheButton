@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="button_channel">按钮通知</string>
+    <string name="button_sender">发送者</string>
+</resources>

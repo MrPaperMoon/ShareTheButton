@@ -16,7 +16,10 @@ import mrpapermoon.customebutton.STBEvent
 import mrpapermoon.customebutton.STBEventReducer
 import mrpapermoon.customebutton.STBInternalEvent
 import mrpapermoon.customebutton.STBState
+import mrpapermoon.customebutton.domain.ButtonPress
+import mrpapermoon.customebutton.domain.testPressData
 import mrpapermoon.customebutton.repository.Contact
+import mrpapermoon.customebutton.repository.RegisteredAccount
 import mrpapermoon.customebutton.ui.contacts.ContactListEvent
 import mrpapermoon.customebutton.ui.contacts.ContactListEventReducer
 import mrpapermoon.customebutton.ui.contacts.ContactListInternalEvent
@@ -81,7 +84,7 @@ class ScreenEventReducersTest {
         val reducer = STBEventReducer(state.access, actor, backgroundScope)
         reducer(STBEvent.Started)
         runCurrent()
-        actor.reply(STBInternalEvent.SessionChanged(true))
+        actor.reply(STBInternalEvent.SessionChanged(RegisteredAccount("guest")))
         runCurrent()
         assertEquals(true, state.value.isLoggedIn)
         actor.reply(STBInternalEvent.SessionFailed(UiError.Input))
@@ -92,6 +95,57 @@ class ScreenEventReducersTest {
         assertNull(state.value.notice)
         assertSame(STBEvent.Started, actor.requests.single())
     }
+
+    @Test
+    fun coldTapWaitsForTheRecipientAndStaleAcknowledgementCannotClearANewerPress() = runTest {
+        val state = TestState(STBState())
+        val reducer = STBEventReducer(state.access, actor, backgroundScope)
+        val first = press(1)
+        val second = press(2)
+        reducer(STBEvent.Started)
+        reducer(STBEvent.NotificationOpened(first.encode()))
+        runCurrent()
+        assertNull(state.value.isLoggedIn)
+        actor.reply(STBInternalEvent.SessionChanged(RegisteredAccount("guest", first.recipientId)))
+        runCurrent()
+        assertEquals(first, state.value.pendingPress)
+        reducer(STBEvent.NotificationOpened(second.encode()))
+        reducer(STBEvent.SenderShown(first.id))
+        reducer(STBEvent.NotificationOpened("malformed"))
+        runCurrent()
+        assertEquals(second, state.value.pendingPress)
+        reducer(STBEvent.SenderShown(second.id))
+        runCurrent()
+        assertNull(state.value.pendingPress)
+        assertEquals(listOf<Event>(STBEvent.Started), actor.requests)
+    }
+
+    @Test
+    fun wrongRecipientOrLogoutDiscardsTheTapEvenWhenItArrivedBeforeRestoration() = runTest {
+        val state = TestState(STBState())
+        val reducer = STBEventReducer(state.access, actor, backgroundScope)
+        val press = press(1)
+        reducer(STBEvent.Started)
+        reducer(STBEvent.NotificationOpened(press.encode()))
+        runCurrent()
+        actor.reply(STBInternalEvent.SessionChanged(RegisteredAccount("guest", "wrong")))
+        runCurrent()
+        assertNull(state.value.pendingPress)
+        reducer(STBEvent.NotificationOpened(press.encode()))
+        runCurrent()
+        assertNull(state.value.pendingPress)
+        actor.reply(STBInternalEvent.SessionChanged(RegisteredAccount("another", press.recipientId)))
+        runCurrent()
+        assertNull(state.value.pendingPress)
+        reducer(STBEvent.NotificationOpened(press.encode()))
+        runCurrent()
+        assertEquals(press, state.value.pendingPress)
+        actor.reply(STBInternalEvent.SessionChanged(null))
+        runCurrent()
+        assertNull(state.value.pendingPress)
+    }
+
+    private fun press(index: Int) = checkNotNull(ButtonPress.parse(testPressData(index)))
 
     @Test
     fun welcomeAllowsRetryButRejectsUnsupportedAndRepeatedSignIn() = runTest {

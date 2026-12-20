@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -30,8 +31,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import mrpapermoon.customebutton.domain.ButtonPress
 import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.navigation.NavigationDispatcher
+import mrpapermoon.customebutton.repository.RegisteredAccount
+import mrpapermoon.customebutton.ui.contacts.ButtonSenderScreen
 import mrpapermoon.customebutton.ui.contacts.ContactInviteViewModel
 import mrpapermoon.customebutton.ui.contacts.ContactListScreen
 import mrpapermoon.customebutton.ui.contacts.ContactListViewModel
@@ -50,16 +54,32 @@ import mrpapermoon.customebutton.widget.MainNavigationBar
 private const val MAIN_GRAPH = "buttons"
 private const val HOME_GRAPH = "homeGraph"
 private const val PEOPLE_GRAPH = "peopleGraph"
+private const val PRESS_STATE = "buttonPress"
 private const val TRANSITION_MS = 300
 
 @Composable
 fun STBNavigation(
-    isLoggedIn: Boolean,
+    account: RegisteredAccount?,
     factory: ViewModelProvider.Factory,
-) = key(isLoggedIn) {
+    pendingPress: ButtonPress?,
+    onSenderShown: (String) -> Unit,
+) = key(account?.userId) {
+    val isLoggedIn = account != null
     val navController = rememberNavController()
     val dispatcher = remember(navController) { NavigationDispatcher(navController::dispatch) }
     val entry by navController.currentBackStackEntryAsState()
+
+    // Scaffold composes its NavHost during layout. A cold tap must wait for the first entry.
+    if (entry != null && pendingPress != null && account?.contactId == pendingPress.recipientId) {
+        LaunchedEffect(pendingPress.id) {
+            val replaceSender = navController.currentDestination?.route == Screen.Sender.route
+            val sender = Screen.Sender(pendingPress.sender.userId)
+            dispatcher.onNavigationEvent(NavigationEvent.NavigateTo(sender, replaceCurrent = replaceSender))
+            // Keep private text out of the route. The entry restores it after process recreation.
+            checkNotNull(navController.currentBackStackEntry).savedStateHandle[PRESS_STATE] = pendingPress.encode()
+            onSenderShown(pendingPress.id)
+        }
+    }
 
     CompositionLocalProvider(LocalNavigationEventHandler provides dispatcher) {
         Scaffold(
@@ -119,13 +139,30 @@ fun STBNavigation(
                         ShareContactScreen(viewModel<ContactInviteViewModel>(factory = factory))
                     }
                 }
+                composable(
+                    Screen.Sender.route,
+                    arguments = listOf(navArgument("senderId") { type = NavType.StringType }),
+                ) { sender ->
+                    val press = remember(sender) {
+                        sender.savedStateHandle.get<String>(PRESS_STATE)?.let(ButtonPress::decode)
+                    }
+                    if (press == null || press.recipientId != account?.contactId ||
+                        press.sender.userId != sender.arguments?.getString("senderId")
+                    ) {
+                        LaunchedEffect(sender) { navController.popBackStack() }
+                    } else {
+                        ButtonSenderScreen(press)
+                    }
+                }
             }
         }
     }
 }
 
 private val NavBackStackEntry.tab: Screen
-    get() = if (destination.parent?.route == PEOPLE_GRAPH) Screen.Contacts else Screen.Home
+    get() = if (destination.parent?.route == PEOPLE_GRAPH || destination.route == Screen.Sender.route) {
+        Screen.Contacts
+    } else Screen.Home
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.direction(): SlideDirection =
     when {

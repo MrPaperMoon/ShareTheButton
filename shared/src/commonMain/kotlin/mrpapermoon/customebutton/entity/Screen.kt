@@ -3,7 +3,7 @@ package mrpapermoon.customebutton.entity
 /**
  * Identifies a destination and supplies its concrete navigation path.
  *
- * [Share] encode a button ID in the path and expose a separate route
+ * [Share] and [Sender] encode a public ID in the path and expose a separate route
  * pattern for registration. The home destination requests single-top navigation.
  *
  * @property path Concrete destination path.
@@ -30,6 +30,12 @@ sealed class Screen(val path: String) {
 
     data object Contacts : Screen("contacts")
     data object ContactInvite : Screen("contactInvite")
+
+    data class Sender(val senderId: String) : Screen("sender/$senderId") {
+        companion object {
+            const val route = "sender/{senderId}"
+        }
+    }
 
     /** Destination for the button editor. */
     data object Create : Screen("create")

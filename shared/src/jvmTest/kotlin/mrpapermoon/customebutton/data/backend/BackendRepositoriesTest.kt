@@ -7,16 +7,19 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
+import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import mrpapermoon.customebutton.FakeAuth
+import mrpapermoon.customebutton.data.MemoryPreferences
 import mrpapermoon.customebutton.data.database.toEntity
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.repository.DeliveryReport
 import mrpapermoon.customebutton.repository.PushRepository
+import mrpapermoon.customebutton.repository.RegisteredAccount
 import mrpapermoon.customebutton.repository.SessionRepository
 import mrpapermoon.customebutton.usecase.SignInUseCase
 import mrpapermoon.customebutton.usecase.SyncPushTokenUseCase
@@ -48,12 +51,12 @@ class BackendRepositoriesTest {
             val api = BackendApiClient(config, auth, client)
             val signIn = SignInUseCase(auth, BackendContactRepository(api, auth), session)
             assertFailsWith<ApiFailure> { signIn.enterAsGuest() }
-            assertNull(session.uid.value)
+            assertNull(session.account.value)
             signIn.enterAsGuest()
-            assertEquals("guest", session.uid.value)
+            assertEquals(RegisteredAccount("guest", profile.userId), session.account.value)
             assertEquals(1, auth.anonymousAttempts)
             signIn.enterWithGoogle("id-token")
-            assertEquals("google", session.uid.value)
+            assertEquals(RegisteredAccount("google", profile.userId), session.account.value)
             assertEquals(3, attempts)
         }
     }
@@ -64,7 +67,7 @@ class BackendRepositoriesTest {
         val push = object : PushRepository {
             var reads = 0
             override suspend fun getToken(): String {
-                if (++reads == 1) session.uid.value = null
+                if (++reads == 1) session.account.value = null
                 return "token-$reads"
             }
             override suspend fun deleteToken() = Unit
@@ -78,17 +81,120 @@ class BackendRepositoriesTest {
             respond("", HttpStatusCode.NoContent)
         }
         HttpClient(engine).use { client ->
-            val devices = BackendDeviceRepository(BackendApiClient(config, auth, client))
-            val sync = SyncPushTokenUseCase(session, push, devices)
-            sync()
+            val api = BackendApiClient(config, auth, client)
+            val devices = BackendDeviceRepository(api, MemoryPreferences())
+            val sync = SyncPushTokenUseCase(session, push, devices, BackendContactRepository(api, auth))
+            sync(notificationsEnabled = true)
             assertEquals(0, push.reads)
-            session.markRegistered(auth.signInAnonymously().id)
-            sync()
+            session.markRegistered(auth.signInAnonymously().id, profile.userId)
+            sync(notificationsEnabled = true)
             assertTrue(calls.isEmpty())
-            session.markRegistered("guest")
-            sync()
-            devices.unregisterDevice("token-2")
+            session.markRegistered("guest", profile.userId)
+            sync(notificationsEnabled = true)
+            sync(notificationsEnabled = false)
             assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), calls)
+        }
+    }
+
+    @Test
+    fun tokenRotationRetriesWithTheLastConfirmedTokenAndOnlyUnregistersOnce() = runTest {
+        val saved = MemoryPreferences()
+        val uid = auth.signInAnonymously().id
+        val requests = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            requests += "${request.method.value} ${(request.body as TextContent).text}"
+            if (requests.size == 2) respond("", HttpStatusCode.ServiceUnavailable)
+            else respond("", HttpStatusCode.NoContent)
+        }
+        HttpClient(engine).use { client ->
+            val api = BackendApiClient(config, auth, client)
+            BackendDeviceRepository(api, saved).registerDevice(uid, "first")
+            val devices = BackendDeviceRepository(api, saved)
+            assertFailsWith<ApiFailure> { devices.registerDevice(uid, "lost") }
+            devices.registerDevice(uid, "latest")
+            devices.unregisterDevice("other")
+            devices.unregisterDevice(uid)
+            devices.unregisterDevice(uid)
+            assertEquals(
+                listOf(
+                    """PUT {"token":"first"}""",
+                    """PUT {"token":"lost","previousToken":"first"}""",
+                    """PUT {"token":"latest","previousToken":"first"}""",
+                    """DELETE {"token":"latest"}""",
+                ),
+                requests,
+            )
+        }
+    }
+
+    @Test
+    fun freshInstallRecoversFromTokenOwnershipConflictButDoesNotRotateAtTheDeviceLimit() = runTest {
+        val session = FakeSession()
+        session.markRegistered(auth.signInAnonymously().id, profile.userId)
+        val push = object : PushRepository {
+            var deletions = 0
+            override suspend fun getToken() = "token-$deletions"
+            override suspend fun deleteToken() { deletions++ }
+        }
+        val requests = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            requests += (request.body as TextContent).text
+            when (requests.size) {
+                1 -> respond("", HttpStatusCode.Conflict, headersOf("Button-Error", "device_token_in_use"))
+                2 -> respond("", HttpStatusCode.NoContent)
+                else -> respond("", HttpStatusCode.Conflict)
+            }
+        }
+        HttpClient(engine).use { client ->
+            val api = BackendApiClient(config, auth, client)
+            val devices = BackendDeviceRepository(api, MemoryPreferences())
+            val sync = SyncPushTokenUseCase(session, push, devices, BackendContactRepository(api, auth))
+            sync(notificationsEnabled = true)
+            assertFailsWith<ApiFailure> { sync(notificationsEnabled = true) }
+            assertEquals(1, push.deletions)
+            assertEquals(
+                listOf("""{"token":"token-0"}""", """{"token":"token-1"}""", """{"token":"token-1"}"""),
+                requests,
+            )
+        }
+    }
+
+    @Test
+    fun upgradesLegacySessionsAndObtainsAFreshTokenWhenTheAccountChanges() = runTest {
+        val session = FakeSession()
+        val push = object : PushRepository {
+            var token = "guest-token"
+            override suspend fun getToken() = token
+            override suspend fun deleteToken() {
+                token = "google-token"
+            }
+        }
+        val requests = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            val bearer = request.headers[HttpHeaders.Authorization]
+            requests += "$bearer ${request.url.encodedPath} ${(request.body as TextContent).text}"
+            if (request.url.encodedPath == "/v1/me") respond(Json.encodeToString(profile))
+            else respond("", HttpStatusCode.NoContent)
+        }
+        HttpClient(engine).use { client ->
+            val api = BackendApiClient(config, auth, client)
+            val devices = BackendDeviceRepository(api, MemoryPreferences())
+            val sync = SyncPushTokenUseCase(session, push, devices, BackendContactRepository(api, auth))
+            session.account.value = RegisteredAccount(auth.signInAnonymously().id)
+            sync(notificationsEnabled = false)
+            assertTrue(requests.isEmpty())
+            sync(notificationsEnabled = true)
+            assertEquals(profile.userId, session.account.value?.contactId)
+            session.markRegistered(auth.signInWithGoogle("token").id, "different")
+            sync(notificationsEnabled = true)
+            assertEquals(
+                listOf(
+                    """Bearer test-guest /v1/me {}""",
+                    """Bearer test-guest /v1/devices {"token":"guest-token"}""",
+                    """Bearer test-google /v1/devices {"token":"google-token"}""",
+                ),
+                requests,
+            )
         }
     }
 
@@ -161,10 +267,10 @@ class BackendRepositoriesTest {
     }
 
     private class FakeSession : SessionRepository {
-        val uid = MutableStateFlow<String?>(null)
-        override fun activeUserIds() = uid
-        override suspend fun markRegistered(userId: String) {
-            uid.value = userId
+        val account = MutableStateFlow<RegisteredAccount?>(null)
+        override fun activeAccounts() = account
+        override suspend fun markRegistered(userId: String, contactId: String) {
+            account.value = RegisteredAccount(userId, contactId)
         }
     }
 }

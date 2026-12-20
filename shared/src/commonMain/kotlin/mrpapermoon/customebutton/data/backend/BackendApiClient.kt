@@ -17,8 +17,8 @@ import mrpapermoon.customebutton.util.runCatchingExceptions
 /** @property origin API base URL without a path or trailing slash. */
 data class BackendConfig(val origin: String)
 
-/** @property status HTTP status without the request URL or response body. */
-internal class ApiFailure(val status: Int) : RemoteDataException("API returned HTTP $status")
+/** Machine-readable error without the request URL, response body or credentials. */
+internal class ApiFailure(val status: Int, val code: String? = null) : RemoteDataException("API returned HTTP $status")
 
 class BackendApiClient internal constructor(
     private val config: BackendConfig,
@@ -59,7 +59,9 @@ class BackendApiClient internal constructor(
                     setBody(body)
                 }
             }
-            if (response.status.value !in 200..299) throw ApiFailure(response.status.value)
+            if (response.status.value !in 200..299) {
+                throw ApiFailure(response.status.value, response.headers["Button-Error"])
+            }
             val text = response.bodyAsText()
             check(auth.currentUser?.id == uid) { "Account changed" }
             text

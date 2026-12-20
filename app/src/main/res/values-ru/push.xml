@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="button_channel">Нажатия кнопок</string>
+    <string name="button_sender">Отправитель</string>
+</resources>
