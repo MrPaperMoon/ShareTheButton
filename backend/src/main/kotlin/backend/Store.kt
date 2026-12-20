@@ -200,11 +200,15 @@ class Store(path: String) : AutoCloseable {
         if (update("DELETE FROM buttons WHERE id = ? AND owner = ?", id, uid) == 0) throw ApiError(404)
     }
 
-    fun registerDevice(uid: String, token: String) = write {
-        if (token.length !in 1..4096 || token.any { it !in '!'..'~' }) throw ApiError(400)
+    fun registerDevice(uid: String, token: String, previousToken: String? = null) = write {
+        checkToken(token)
+        if (previousToken != null && previousToken != token) {
+            checkToken(previousToken)
+            update("DELETE FROM devices WHERE uid = ? AND token = ?", uid, previousToken)
+        }
         val existing = one("SELECT uid FROM devices WHERE token = ?", token) { getString(1) }
         if (existing == uid) return@write
-        if (existing != null) throw ApiError(409)
+        if (existing != null) throw ApiError(409, "device_token_in_use")
         val count = one("SELECT count(*) FROM devices WHERE uid = ?", uid) { getInt(1) }!!
         if (count >= 8) throw ApiError(409)
         update("INSERT INTO devices(uid, token) VALUES (?, ?)", uid, token)
@@ -213,6 +217,10 @@ class Store(path: String) : AutoCloseable {
 
     fun unregisterDevice(uid: String, token: String) {
         write { update("DELETE FROM devices WHERE uid = ? AND token = ?", uid, token) }
+    }
+
+    private fun checkToken(token: String) {
+        if (token.length !in 1..4096 || token.any { it !in '!'..'~' }) throw ApiError(400)
     }
 
     /** Resolve everything server-side before making network calls outside this transaction. */

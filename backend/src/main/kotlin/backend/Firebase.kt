@@ -33,7 +33,7 @@ fun interface IdentityVerifier {
 }
 
 fun interface PushSender {
-    suspend fun send(token: String, button: Button): PushResult
+    suspend fun send(token: String, press: ButtonPress): PushResult
 }
 
 enum class PushResult { SENT, UNREGISTERED, FAILED }
@@ -114,15 +114,27 @@ internal class FcmSender(
 ) : PushSender {
     private val endpoint = "https://fcm.googleapis.com/v1/projects/$projectId/messages:send"
 
-    override suspend fun send(token: String, button: Button): PushResult {
+    override suspend fun send(token: String, press: ButtonPress): PushResult {
         val payload = buildJsonObject {
             putJsonObject("message") {
                 put("token", token)
-                putJsonObject("notification") {
-                    put("title", button.title)
-                    put("body", button.notificationText)
+                // Data-only so Android can check the recipient and build the same private
+                // notification tap in foreground and background, without an auto-posted copy.
+                putJsonObject("android") {
+                    put("priority", "HIGH")
+                    put("restricted_package_name", "mrpapermoon.customebutton")
                 }
-                putJsonObject("data") { put("buttonId", button.id) }
+                putJsonObject("data") {
+                    put("type", "button_press")
+                    put("pressId", press.id)
+                    put("senderId", press.sender.userId)
+                    put("senderName", press.sender.name)
+                    put("recipientId", press.recipientId)
+                    put("buttonId", press.button.id)
+                    put("title", press.button.title)
+                    put("notificationText", press.button.notificationText)
+                    put("color", press.button.color.toString())
+                }
             }
         }
         return try {

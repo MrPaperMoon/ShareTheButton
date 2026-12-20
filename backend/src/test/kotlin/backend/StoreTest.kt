@@ -101,6 +101,22 @@ class StoreTest {
     }
 
     @Test
+    fun rotatingATokenAtCapacityIsAtomicAndCannotRemoveAnotherUsersDevice() = Store(":memory:").use { store ->
+        val alice = store.register("alice", null).userId
+        val bob = store.register("bob", null).userId
+        repeat(8) { store.registerDevice(alice, "old-$it") }
+        store.registerDevice(bob, "other")
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(alice, "other", "old-0") }.status)
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(bob, "old-0") }.status)
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(alice, "new", "other") }.status)
+        store.registerDevice(alice, "new", "old-0")
+        store.registerDevice(alice, "new", "old-0")
+        store.registerDevice(bob, "old-0")
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(alice, "other") }.status)
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(bob, "new") }.status)
+    }
+
+    @Test
     fun concurrentCreationAcrossConnectionsHasOneOwner() = withDatabase { path ->
         Store(path).use { first ->
             Store(path).use { second ->

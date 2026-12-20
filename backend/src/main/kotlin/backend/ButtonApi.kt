@@ -19,6 +19,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
 
 private val peerLimit = RateLimitName("network")
@@ -26,9 +27,17 @@ private val registrationLimit = RateLimitName("registration")
 
 internal fun Application.buttonApi(store: Store, identity: IdentityVerifier, push: PushSender) {
     install(ContentNegotiation) { json() }
-    install(RequestBodyLimit) { bodyLimit { 8_192L } }
+    install(RequestBodyLimit) {
+        bodyLimit { call ->
+            // JSON escaping can double each 4096-character token. Rotation carries two.
+            if (call.request.path() == "/v1/devices") 16_512L else 8_192L
+        }
+    }
     install(StatusPages) {
-        exception<ApiError> { call, error -> call.respond(HttpStatusCode.fromValue(error.status)) }
+        exception<ApiError> { call, error ->
+            error.code?.let { call.response.header("Button-Error", it) }
+            call.respond(HttpStatusCode.fromValue(error.status))
+        }
         exception<BadRequestException> { call, _ -> call.respond(HttpStatusCode.BadRequest) }
     }
     install(RateLimit) {
@@ -96,11 +105,15 @@ internal fun Application.buttonApi(store: Store, identity: IdentityVerifier, pus
                             call.respond(HttpStatusCode.NoContent)
                         }
                         post("/press") {
-                            val delivery = call.asUser(store) { store.preparePush(it, call.buttonId()) }
+                            val (sender, delivery) = call.asPerson(store) {
+                                it to store.preparePush(it.userId, call.buttonId())
+                            }
+                            val pressId = UUID.randomUUID().toString()
                             val results = coroutineScope {
                                 delivery.devices.map { device ->
                                     async {
-                                        val result = sendSlots.withPermit { push.send(device.token, delivery.button) }
+                                        val press = ButtonPress(pressId, sender, device.userId, delivery.button)
+                                        val result = sendSlots.withPermit { push.send(device.token, press) }
                                         if (result == PushResult.UNREGISTERED) db {
                                             store.unregisterDevice(device.userId, device.token)
                                         }
@@ -115,7 +128,7 @@ internal fun Application.buttonApi(store: Store, identity: IdentityVerifier, pus
                     put("/devices") {
                         val device = call.receive<Device>()
                         validateText(device.token, 4096)
-                        call.asUser(store) { store.registerDevice(it, device.token) }
+                        call.asUser(store) { store.registerDevice(it, device.token, device.previousToken) }
                         call.respond(HttpStatusCode.NoContent)
                     }
                     delete("/devices") {
@@ -139,7 +152,10 @@ private fun validateText(text: String, max: Int) {
 private fun ApplicationCall.subject(): String = principal<String>() ?: throw ApiError(401)
 private fun ApplicationCall.buttonId(): String = parameters["id"] ?: throw ApiError(400)
 private suspend fun <T> db(block: () -> T): T = withContext(Dispatchers.IO) { block() }
-private suspend fun <T> ApplicationCall.asUser(store: Store, block: (String) -> T): T {
+private suspend fun <T> ApplicationCall.asUser(store: Store, block: (String) -> T): T =
+    asPerson(store) { block(it.userId) }
+
+private suspend fun <T> ApplicationCall.asPerson(store: Store, block: (Person) -> T): T {
     val subject = subject()
-    return db { block(store.userForSubject(subject).userId) }
+    return db { block(store.userForSubject(subject)) }
 }
