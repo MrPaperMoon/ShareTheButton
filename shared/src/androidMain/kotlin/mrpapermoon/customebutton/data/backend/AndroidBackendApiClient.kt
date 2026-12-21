@@ -12,7 +12,11 @@ fun createAndroidBackendApiClient(config: BackendConfig, auth: AuthRepository): 
             config {
                 followRedirects(false)
                 followSslRedirects(false)
-                retryOnConnectionFailure(false)
+                // Recover stale pooled connections for reads without replaying a button press.
+                addInterceptor { chain ->
+                    val request = chain.request()
+                    chain.withRetryOnConnectionFailure(request.method == "GET").proceed(request)
+                }
             }
         }
         install(HttpTimeout) { requestTimeoutMillis = 20_000 }
