@@ -46,7 +46,7 @@ class STBActivity : ComponentActivity() {
             val host = remember { SnackbarHostState() }
             STBTheme {
                 CompositionLocalProvider(LocalSnackbarHostState provides host) {
-                    state.isLoggedIn?.let { STBNavigation(it, screenViewModelFactory) }
+                    if (state.restored) STBNavigation(state.accountId, screenViewModelFactory)
                 }
             }
             LaunchedEffect(state.notice) {

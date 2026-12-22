@@ -20,6 +20,8 @@ import mrpapermoon.customebutton.data.backend.BackendButtonRepository
 import mrpapermoon.customebutton.data.backend.BackendConfig
 import mrpapermoon.customebutton.data.backend.BackendContactRepository
 import mrpapermoon.customebutton.data.backend.BackendDeviceRepository
+import mrpapermoon.customebutton.data.backend.BackendNotificationHistoryRepository
+import mrpapermoon.customebutton.data.backend.BackendProfileRepository
 import mrpapermoon.customebutton.data.backend.createAndroidBackendApiClient
 import mrpapermoon.customebutton.push.PushSyncScheduler
 import mrpapermoon.customebutton.push.SyncPushTokenWorker
@@ -32,6 +34,8 @@ import mrpapermoon.customebutton.repository.ClipboardRepository
 import mrpapermoon.customebutton.repository.ContactRepository
 import mrpapermoon.customebutton.repository.DeviceRepository
 import mrpapermoon.customebutton.repository.PressButton
+import mrpapermoon.customebutton.repository.NotificationHistoryRepository
+import mrpapermoon.customebutton.repository.ProfileRepository
 import mrpapermoon.customebutton.repository.PushRepository
 import mrpapermoon.customebutton.repository.SessionRepository
 import mrpapermoon.customebutton.usecase.AndroidShareInvitationUseCase
@@ -61,6 +65,12 @@ interface STBAndroidGraph : STBGraph {
 
     @Binds
     fun bindContacts(repository: BackendContactRepository): ContactRepository
+
+    @Binds
+    fun bindNotificationHistory(repository: BackendNotificationHistoryRepository): NotificationHistoryRepository
+
+    @Binds
+    fun bindProfiles(repository: BackendProfileRepository): ProfileRepository
 
     @Binds
     fun bindDevices(repository: BackendDeviceRepository): DeviceRepository

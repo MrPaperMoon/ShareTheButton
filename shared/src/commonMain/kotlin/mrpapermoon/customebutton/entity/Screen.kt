@@ -29,6 +29,7 @@ sealed class Screen(val path: String) {
     }
 
     data object Contacts : Screen("contacts")
+    data object Profile : Screen("profile")
     data object ContactInvite : Screen("contactInvite")
 
     /** Destination for the button editor. */

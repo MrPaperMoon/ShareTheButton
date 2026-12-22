@@ -77,6 +77,7 @@ class ServerTest {
             }
         } finally {
             Files.deleteIfExists(database)
+            Files.deleteIfExists(database.resolveSibling("buttons.db.profiles.db"))
             Files.deleteIfExists(database.parent)
             Files.deleteIfExists(directory)
         }

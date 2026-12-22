@@ -16,6 +16,7 @@ import mrpapermoon.customebutton.data.database.toEntity
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.repository.DeliveryReport
+import mrpapermoon.customebutton.repository.ProfilePatch
 import mrpapermoon.customebutton.repository.PushRepository
 import mrpapermoon.customebutton.repository.SessionRepository
 import mrpapermoon.customebutton.usecase.SignInUseCase
@@ -55,6 +56,61 @@ class BackendRepositoriesTest {
             signIn.enterWithGoogle("id-token")
             assertEquals("google", session.uid.value)
             assertEquals(3, attempts)
+        }
+    }
+
+    @Test
+    fun notificationsUseTheSignedInAccountAndExclusiveCursor() = runTest {
+        val uid = auth.signInAnonymously().id
+        val cursors = mutableListOf<String?>()
+        val engine = MockEngine { request ->
+            assertEquals("Bearer test-guest", request.headers[HttpHeaders.Authorization])
+            assertEquals(HttpMethod.Get, request.method)
+            assertEquals("/v1/me/notifications", request.url.encodedPath)
+            val before = request.url.parameters["before"]
+            cursors += before
+            if (before == null) respond(
+                """{"items":[{"id":7,"incoming":true,"peerName":"Sam","title":"Hi","message":"👋","sentAtMillis":123}],"nextBefore":7}"""
+            ) else respond("""{"items":[]}""")
+        }
+        HttpClient(engine).use { client ->
+            val repository = BackendNotificationHistoryRepository(BackendApiClient(config, auth, client))
+            val first = repository.load(uid, null)
+            assertEquals(7L, first.nextBefore)
+            assertEquals("👋", first.items.single().message)
+            assertTrue(first.items.single().incoming)
+            val last = repository.load(uid, first.nextBefore)
+            assertTrue(last.items.isEmpty())
+            assertNull(last.nextBefore)
+            assertFailsWith<IllegalStateException> { repository.load("someone-else", null) }
+            assertEquals(listOf(null, "7"), cursors)
+        }
+    }
+
+    @Test
+    fun profileUsesAuthenticatedAccountAndSendsOnlyEditedFields() = runTest {
+        val uid = auth.signInAnonymously().id
+        val json = """
+            {"name":"Sam","status":"","avatar":{"background":-1,"foreground":-2,"text":"☀"},"setupCompleted":true}
+        """.trimIndent()
+        val changes = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            assertEquals("Bearer test-guest", request.headers[HttpHeaders.Authorization])
+            assertEquals("/v1/me/profile", request.url.encodedPath)
+            if (request.method == HttpMethod.Patch) changes += (request.body as TextContent).text
+            else assertEquals(HttpMethod.Get, request.method)
+            respond(json)
+        }
+        HttpClient(engine).use { client ->
+            val repository = BackendProfileRepository(BackendApiClient(config, auth, client))
+            val profile = repository.load(uid)
+            assertTrue(profile.setupCompleted)
+            assertEquals("☀", profile.avatar.text)
+            assertEquals(profile, repository.update(uid, ProfilePatch(skip = true)))
+            repository.update(uid, ProfilePatch(status = ""))
+            auth.signOut()
+            assertFailsWith<IllegalStateException> { repository.update(uid, ProfilePatch(name = "other")) }
+            assertEquals(listOf("""{"skip":true}""", """{"status":""}"""), changes)
         }
     }
 

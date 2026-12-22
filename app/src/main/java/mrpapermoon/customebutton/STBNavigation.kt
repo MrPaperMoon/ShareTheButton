@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -41,8 +43,13 @@ import mrpapermoon.customebutton.ui.create.CreateButtonViewModel
 import mrpapermoon.customebutton.ui.home.HomeScreen
 import mrpapermoon.customebutton.ui.home.HomeViewModel
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
+import mrpapermoon.customebutton.ui.profile.ProfileEditorDialog
+import mrpapermoon.customebutton.ui.profile.ProfileLoading
+import mrpapermoon.customebutton.ui.profile.ProfileScreen
+import mrpapermoon.customebutton.ui.profile.ProfileViewModel
 import mrpapermoon.customebutton.ui.share.ShareButtonScreen
 import mrpapermoon.customebutton.ui.share.ShareButtonViewModel
+import mrpapermoon.customebutton.ui.welcome.WelcomeBackdrop
 import mrpapermoon.customebutton.ui.welcome.WelcomeScreen
 import mrpapermoon.customebutton.ui.welcome.WelcomeViewModel
 import mrpapermoon.customebutton.widget.MainNavigationBar
@@ -50,13 +57,41 @@ import mrpapermoon.customebutton.widget.MainNavigationBar
 private const val MAIN_GRAPH = "buttons"
 private const val HOME_GRAPH = "homeGraph"
 private const val PEOPLE_GRAPH = "peopleGraph"
+private const val PROFILE_GRAPH = "profileGraph"
 private const val TRANSITION_MS = 300
 
 @Composable
 fun STBNavigation(
-    isLoggedIn: Boolean,
+    accountId: String?,
     factory: ViewModelProvider.Factory,
-) = key(isLoggedIn) {
+) {
+    if (accountId == null) {
+        WelcomeScreen(viewModel<WelcomeViewModel>(factory = factory))
+    } else {
+        key(accountId) { RegisteredSession(accountId, factory) }
+    }
+}
+
+@Composable
+private fun RegisteredSession(accountId: String, factory: ViewModelProvider.Factory) {
+    val profile = viewModel<ProfileViewModel>(
+        key = "profile:$accountId",
+        factory = factory,
+        extras = remember(accountId) { MutableCreationExtras().apply { set(ProfileViewModel.AccountId, accountId) } },
+    )
+    val state by profile.viewState.collectAsStateWithLifecycle()
+    when {
+        state.profile == null -> ProfileLoading(state, profile)
+        !state.ready -> {
+            WelcomeBackdrop()
+            ProfileEditorDialog(state, profile)
+        }
+        else -> MainNavigation(factory, profile)
+    }
+}
+
+@Composable
+private fun MainNavigation(factory: ViewModelProvider.Factory, profile: ProfileViewModel) {
     val navController = rememberNavController()
     val dispatcher = remember(navController) { NavigationDispatcher(navController::dispatch) }
     val entry by navController.currentBackStackEntryAsState()
@@ -65,7 +100,7 @@ fun STBNavigation(
         Scaffold(
             bottomBar = {
                 val current = entry
-                if (isLoggedIn && current != null) {
+                if (current != null) {
                     AnimatedVisibility(
                         visible = current.destination.id == current.destination.parent?.startDestinationId,
                         enter = expandVertically(tween(TRANSITION_MS), expandFrom = Alignment.Top),
@@ -94,11 +129,7 @@ fun STBNavigation(
             ) {
                 navigation(startDestination = Screen.Home.path, route = HOME_GRAPH) {
                     composable(Screen.Home.path) {
-                        if (isLoggedIn) {
-                            HomeScreen(viewModel<HomeViewModel>(factory = factory))
-                        } else {
-                            WelcomeScreen(viewModel<WelcomeViewModel>(factory = factory))
-                        }
+                        HomeScreen(viewModel<HomeViewModel>(factory = factory))
                     }
                     composable(Screen.Create.path) {
                         CreateButtonScreen(viewModel<CreateButtonViewModel>(factory = factory))
@@ -119,18 +150,28 @@ fun STBNavigation(
                         ShareContactScreen(viewModel<ContactInviteViewModel>(factory = factory))
                     }
                 }
+                navigation(startDestination = Screen.Profile.path, route = PROFILE_GRAPH) {
+                    composable(Screen.Profile.path) {
+                        BackHandler { dispatcher.onNavigationEvent(NavigationEvent.NavigateTo(Screen.Home)) }
+                        ProfileScreen(profile)
+                    }
+                }
             }
         }
     }
 }
 
 private val NavBackStackEntry.tab: Screen
-    get() = if (destination.parent?.route == PEOPLE_GRAPH) Screen.Contacts else Screen.Home
+    get() = when (destination.parent?.route) {
+        PEOPLE_GRAPH -> Screen.Contacts
+        PROFILE_GRAPH -> Screen.Profile
+        else -> Screen.Home
+    }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.direction(): SlideDirection =
     when {
         initialState.tab == targetState.tab -> SlideDirection.Up
-        targetState.tab == Screen.Contacts -> SlideDirection.Start
+        targetState.tab == Screen.Profile || initialState.tab == Screen.Home -> SlideDirection.Start
         else -> SlideDirection.End
     }
 
@@ -141,6 +182,7 @@ private fun NavHostController.dispatch(event: NavigationEvent) {
         is NavigationEvent.NavigateTo -> when (event.screen) {
             Screen.Home -> selectTab(HOME_GRAPH)
             Screen.Contacts -> selectTab(PEOPLE_GRAPH)
+            Screen.Profile -> selectTab(PROFILE_GRAPH)
             else -> navigate(event.screen.path) {
                 if (event.replaceCurrent) {
                     currentDestination?.let { popUpTo(it.id) { inclusive = true } }

@@ -45,14 +45,14 @@ class STBEventReducer(
         if (result !is STBInternalEvent) return
         state.update { current ->
             when (result) {
-                is STBInternalEvent.SessionChanged -> current.copy(isLoggedIn = result.signedIn)
+                is STBInternalEvent.SessionChanged -> current.copy(restored = true, accountId = result.accountId)
                 is STBInternalEvent.SessionFailed -> {
                     val message = if (result.error == UiError.Server) {
                         InvitationMessage.ServerError
                     } else {
                         InvitationMessage.StateError
                     }
-                    current.copy(isLoggedIn = false, notice = current.notice ?: InvitationNotice(message))
+                    current.copy(restored = true, accountId = null, notice = current.notice ?: InvitationNotice(message))
                 }
                 is STBInternalEvent.InvitationFinished -> {
                     val message = result.invitation.message(result.error)

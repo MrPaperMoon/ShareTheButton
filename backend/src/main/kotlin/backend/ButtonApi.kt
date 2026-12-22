@@ -60,6 +60,19 @@ internal fun Application.buttonApi(store: Store, identity: IdentityVerifier, pus
                             call.respond(db { store.register(call.subject(), request.name) })
                         }
                     }
+                    get("/me/profile") {
+                        call.respond(call.asUser(store) { store.profile(it) })
+                    }
+                    patch("/me/profile") {
+                        val patch = call.receive<ProfilePatch>()
+                        call.respond(call.asUser(store) { store.updateProfile(it, patch) })
+                    }
+                    get("/me/notifications") {
+                        val before = call.request.queryParameters["before"]?.let { value ->
+                            value.toLongOrNull()?.takeIf { it > 0 } ?: throw ApiError(400)
+                        }
+                        call.respond(call.asUser(store) { store.notifications(it, before) })
+                    }
                     get("/contacts") {
                         call.respond(call.asUser(store) { store.contacts(it) })
                     }
@@ -96,20 +109,22 @@ internal fun Application.buttonApi(store: Store, identity: IdentityVerifier, pus
                             call.respond(HttpStatusCode.NoContent)
                         }
                         post("/press") {
-                            val delivery = call.asUser(store) { store.preparePush(it, call.buttonId()) }
-                            val results = coroutineScope {
+                            val (sender, delivery) = call.asUser(store) { it to store.preparePush(it, call.buttonId()) }
+                            val accepted = coroutineScope {
                                 delivery.devices.map { device ->
                                     async {
                                         val result = sendSlots.withPermit { push.send(device.token, delivery.button) }
                                         if (result == PushResult.UNREGISTERED) db {
                                             store.unregisterDevice(device.userId, device.token)
                                         }
-                                        result
+                                        device.userId.takeIf { result == PushResult.SENT }
                                     }
-                                }.awaitAll()
+                                }.awaitAll().filterNotNull()
                             }
-                            val accepted = results.count { it == PushResult.SENT }
-                            call.respond(DeliveryReport(accepted, results.size - accepted))
+                            if (accepted.isNotEmpty()) db {
+                                store.recordNotifications(sender, delivery.button, accepted.toSet())
+                            }
+                            call.respond(DeliveryReport(accepted.size, delivery.devices.size - accepted.size))
                         }
                     }
                     put("/devices") {
