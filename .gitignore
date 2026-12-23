@@ -7,8 +7,9 @@ build/
 /captures/
 
 # Local configuration and logs
-/.codex-agents/
 local.properties
+/app/src/*/google-services.json
+/.codex-agents/
 *.log
 .DS_Store
 
