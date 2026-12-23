@@ -38,7 +38,7 @@
     <string name="creator_list_preview">In the list</string>
     <string name="creator_notification_preview">Notification</string>
     <string name="creator_notification_header">%1$s  ·  now</string>
-    <string name="creator_too_long">Shorten “%1$s” to %2$d characters or fewer.</string>
+    <string name="creator_too_long">The character limit for “%1$s” is %2$d.</string>
     <string name="creator_complete_text">Fill in all three texts before confirming.</string>
     <string name="share_button">Share button</string>
     <string name="share_button_copied">Link copied</string>
