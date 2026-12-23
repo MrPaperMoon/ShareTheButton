@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import mrpapermoon.customebutton.ButtonUiState
-import mrpapermoon.customebutton.data.database.ButtonEntity
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.ui.create.CreateButtonActor
@@ -81,18 +80,18 @@ class ButtonSaveTest {
     }
 
     private class FakeButtons : ButtonRepository {
-        val attempts = mutableListOf<ButtonEntity>()
+        val attempts = mutableListOf<SharedButton>()
         var fail = false
         var gate: CompletableDeferred<Unit>? = null
 
-        override suspend fun add(button: ButtonEntity) {
+        override suspend fun add(button: SharedButton) {
             attempts += button
             gate?.await()
             if (fail) error("No response")
         }
 
         override val buttons = MutableStateFlow(emptyList<SharedButton>())
-        override suspend fun get(id: String): ButtonEntity? = error("Unexpected read")
+        override suspend fun get(id: String): SharedButton? = error("Unexpected read")
         override suspend fun load() = error("Unexpected load")
         override suspend fun join(buttonId: String, buttonName: String) = error("Unexpected join")
     }

@@ -10,7 +10,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import mrpapermoon.customebutton.data.database.ButtonEntity
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.qr.QrImage
 import mrpapermoon.customebutton.repository.ButtonRepository
@@ -39,12 +38,12 @@ class ShareButtonTest {
 
     @Test
     fun pressRequiresReadyButtonIgnoresDoubleTapAndAllowsRetryAfterFailure() = runTest(dispatcher) {
-        val button = ButtonEntity("owner-id", 0xFF9DE0C3.toInt(), "Hug", "Send", "Hello")
+        val button = SharedButton("owner-id", 0xFF9DE0C3.toInt(), "Hug", "Send", "Hello")
         val repository = object : ButtonRepository {
             override val buttons = MutableStateFlow(emptyList<SharedButton>())
             override suspend fun get(id: String) = button.takeIf { it.id == id }
             override suspend fun load() = error("Unexpected load")
-            override suspend fun add(button: ButtonEntity) = error("Unexpected save")
+            override suspend fun add(button: SharedButton) = error("Unexpected save")
             override suspend fun join(buttonId: String, buttonName: String) = error("Unexpected join")
         }
         val calls = mutableListOf<String>()

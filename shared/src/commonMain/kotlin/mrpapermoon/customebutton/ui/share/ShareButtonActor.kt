@@ -55,7 +55,7 @@ class ShareButtonActor(
 
     private fun prepareLink(): Flow<InternalEvent> {
         val results = flow<InternalEvent> {
-            val button = checkNotNull(repository.get(buttonId)).toButton()
+            val button = checkNotNull(repository.get(buttonId))
             val link = InvitationLinks.join(button.id, button.title)
             emit(ShareButtonInternalEvent.LinkPrepared(button, link))
             val qr = qrGenerator.generate(link)

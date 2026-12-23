@@ -5,23 +5,29 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import mrpapermoon.customebutton.data.database.ButtonDao
-import mrpapermoon.customebutton.data.database.ButtonEntity
+import mrpapermoon.customebutton.data.database.toEntity
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.ButtonRepository
 
+/** Stores created buttons in Room before publication and caches joined buttons with their ownership. */
 class ButtonRepositoryImpl(
     private val dao: ButtonDao,
     private val remote: ButtonRemoteDataSource,
 ) : ButtonRepository {
     private val writes = Mutex()
     override val buttons = dao.observeAll().map { rows -> rows.map { it.toButton() } }
-    override suspend fun get(id: String) = dao.find(id)
 
-    override suspend fun add(button: ButtonEntity) = writes.withLock {
+    override suspend fun get(id: String): SharedButton? = dao.find(id)?.toButton()
+
+    override suspend fun add(button: SharedButton) = writes.withLock {
+        val row = button.toEntity(isOwned = true)
         val existing = dao.find(button.id)
-        if (existing != null && existing != button) throw ButtonRepository.ButtonAlreadyExistException(button)
-        if (existing == null) dao.insert(button)
-        remote.save(button.toButton())
+        if (existing == null) {
+            dao.insert(row)
+        } else if (existing != row) {
+            throw ButtonRepository.ButtonAlreadyExistException(button)
+        }
+        remote.save(button)
     }
 
     override suspend fun join(buttonId: String, buttonName: String): SharedButton = writes.withLock {
