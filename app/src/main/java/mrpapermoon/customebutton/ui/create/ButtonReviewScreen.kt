@@ -62,16 +62,28 @@ private fun ButtonReview(
         onNavigateUp = onBack,
         onAction = { eventHandler.onEvent(CreateButtonEvent.Save) },
         snackbarHost = {
-            val message = if (state.error == UiError.Input && draft.hasEmptyFields) {
-                R.string.creator_complete_text
-            } else {
-                state.error?.messageResource()
+            val message = when (val error = state.error) {
+                null -> null
+                UiError.Input -> draft.inputMessage()
+                else -> stringResource(error.messageResource())
             }
-            ScreenSnackbarHost(message) { eventHandler.onEvent(CreateButtonEvent.DismissError) }
+            ScreenSnackbarHost(text = message) { eventHandler.onEvent(CreateButtonEvent.DismissError) }
         },
     ) {
         ButtonPreview(draft)
     }
+}
+
+@Composable
+private fun ButtonUiState.inputMessage(): String {
+    val (label, limit) = when {
+        hasEmptyFields -> return stringResource(R.string.creator_complete_text)
+        title.length > BUTTON_LIMIT -> R.string.button_name to BUTTON_LIMIT
+        actionText.length > BUTTON_LIMIT -> R.string.action_name to BUTTON_LIMIT
+        notificationText.length > NOTIFICATION_LIMIT -> R.string.notification_text to NOTIFICATION_LIMIT
+        else -> return stringResource(R.string.error_input)
+    }
+    return stringResource(R.string.creator_too_long, stringResource(label), limit)
 }
 
 @Preview(widthDp = 390, heightDp = 844, showBackground = true)
