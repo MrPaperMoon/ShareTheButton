@@ -21,14 +21,38 @@ class BackendDeviceRepository(
     private val tokenKey = stringPreferencesKey("token")
     private val lock = Mutex()
 
-    override suspend fun registerDevice(userId: String, token: String) = lock.withLock {
+    override suspend fun registerDevice(userId: String, token: String) {
         require(token.isNotBlank())
-        val saved = registrations.data.first()
-        val previous = saved[tokenKey]
-        if (previous == token && saved[ownerKey] != userId) throw DeviceRepository.TokenBelongsToAnotherAccount()
+        lock.withLock {
+            val saved = registrations.data.first()
+            val sameOwner = saved[ownerKey] == userId
+            if (!sameOwner && saved[tokenKey] == token) {
+                throw DeviceRepository.TokenBelongsToAnotherAccount()
+            }
+            val previous = saved[tokenKey]?.takeIf { sameOwner && it != token }
+            registerToken(userId, token, previous)
+            registrations.edit {
+                it[ownerKey] = userId
+                it[tokenKey] = token
+            }
+        }
+    }
+
+    override suspend fun unregisterDevice(userId: String) {
+        lock.withLock {
+            val saved = registrations.data.first()
+            if (saved[ownerKey] != userId) return
+            val token = saved[tokenKey] ?: return
+            val body = buildJsonObject { put("token", token) }
+            api.request(HttpMethod.Delete, "devices", body.toString(), userId)
+            registrations.edit { it.clear() }
+        }
+    }
+
+    private suspend fun registerToken(userId: String, token: String, previous: String?) {
         val body = buildJsonObject {
             put("token", token)
-            if (previous != null && previous != token && saved[ownerKey] == userId) put("previousToken", previous)
+            if (previous != null) put("previousToken", previous)
         }
         try {
             api.request(HttpMethod.Put, "devices", body.toString(), userId)
@@ -39,19 +63,5 @@ class BackendDeviceRepository(
             }
             throw failure
         }
-        registrations.edit {
-            it[ownerKey] = userId
-            it[tokenKey] = token
-        }
-        Unit
-    }
-
-    override suspend fun unregisterDevice(userId: String) = lock.withLock {
-        val saved = registrations.data.first()
-        val token = saved[tokenKey]?.takeIf { saved[ownerKey] == userId } ?: return@withLock
-        val body = buildJsonObject { put("token", token) }
-        api.request(HttpMethod.Delete, "devices", body.toString(), userId)
-        registrations.edit { it.clear() }
-        Unit
     }
 }

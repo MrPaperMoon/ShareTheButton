@@ -15,6 +15,7 @@ import kotlinx.serialization.json.Json
 import mrpapermoon.customebutton.FakeAuth
 import mrpapermoon.customebutton.data.MemoryPreferences
 import mrpapermoon.customebutton.data.database.toEntity
+import mrpapermoon.customebutton.entity.ButtonIcon
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.repository.DeliveryReport
@@ -32,8 +33,21 @@ import kotlin.test.assertTrue
 class BackendRepositoriesTest {
     private val config = BackendConfig("https://example.test")
     private val auth = FakeAuth()
-    private val button = SharedButton("123e4567-e89b-42d3-a456-426614174000", -1, "Hello", "Tap", "Hi")
+    private val button = SharedButton("123e4567-e89b-42d3-a456-426614174000", -1, "Hello", "Tap", "Hi", ButtonIcon.Work)
     private val profile = Contact("public-id", "Alice")
+
+    @Test
+    fun includesTheServerCodeButNotTheResponseBodyInDiagnostics() = runTest {
+        auth.signInAnonymously()
+        val engine = MockEngine {
+            respond("private body", HttpStatusCode.Conflict, headersOf("Button-Error", "device_token_in_use"))
+        }
+        HttpClient(engine).use { client ->
+            val api = BackendApiClient(config, auth, client)
+            val error = assertFailsWith<ApiFailure> { BackendContactRepository(api, auth).contacts() }
+            assertEquals("API returned HTTP 409 (device_token_in_use)", error.message)
+        }
+    }
 
     @Test
     fun failedRegistrationReusesAuthAndPublishesOnlyConfirmedAccount() = runTest {
@@ -202,6 +216,7 @@ class BackendRepositoriesTest {
     fun buttonsAndContactsUseAuthenticatedRoutesAndCacheIsScopedToAccount() = runTest {
         auth.signInAnonymously()
         val card = Json.encodeToString(button)
+        assertTrue("\"icon\":\"work\"" in card)
         val engine = MockEngine { request ->
             assertEquals("Bearer test-guest", request.headers[HttpHeaders.Authorization])
             when (request.method.value + " " + request.url.encodedPath) {

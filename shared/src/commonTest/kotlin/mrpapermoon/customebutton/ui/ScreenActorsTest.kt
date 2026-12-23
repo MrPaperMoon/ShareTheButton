@@ -29,6 +29,7 @@ import mrpapermoon.customebutton.STBState
 import mrpapermoon.customebutton.data.RemoteDataException
 import mrpapermoon.customebutton.data.database.ButtonEntity
 import mrpapermoon.customebutton.data.database.toEntity
+import mrpapermoon.customebutton.entity.ButtonIcon
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.qr.QrImage
 import mrpapermoon.customebutton.repository.ButtonRepository
@@ -124,11 +125,12 @@ class ScreenActorsTest {
             backgroundScope,
         )
         fill(reducer)
+        reducer(DraftButtonEvent.IconChanged(ButtonIcon.Work))
         reducer(CreateButtonEvent.Save)
         reducer(CreateButtonEvent.Save)
         reducer(DraftButtonEvent.TitleChanged("Too late"))
         runCurrent()
-        assertEquals(validDraft(), draft.value)
+        assertEquals(validDraft().copy(icon = ButtonIcon.Work), draft.value)
         assertFalse(state.value.enabled)
         assertNull(state.value.createdButtonId)
         assertEquals(1, repository.calls)
@@ -136,6 +138,7 @@ class ScreenActorsTest {
         runCurrent()
         assertNotNull(state.value.createdButtonId)
         assertEquals("_Miss_you_", repository.buttons.value.single().title)
+        assertEquals(ButtonIcon.Work, repository.buttons.value.single().icon)
     }
 
     @Test

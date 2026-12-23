@@ -8,17 +8,17 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
+import io.ktor.util.AttributeKey
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import mrpapermoon.customebutton.data.RemoteDataException
 import mrpapermoon.customebutton.repository.AuthRepository
 import mrpapermoon.customebutton.util.runCatchingExceptions
 
-/** @property origin API base URL without a path or trailing slash. */
-data class BackendConfig(val origin: String)
+/** Only the operation's owner knows whether a lost response permits another attempt. */
+internal val ReplaySafe = AttributeKey<Unit>("ReplaySafe")
 
-/** Machine-readable error without the request URL, response body or credentials. */
-internal class ApiFailure(val status: Int, val code: String? = null) : RemoteDataException("API returned HTTP $status")
+private val serverCode = Regex("[a-z0-9_]{1,64}")
 
 class BackendApiClient internal constructor(
     private val config: BackendConfig,
@@ -33,10 +33,14 @@ class BackendApiClient internal constructor(
         method: HttpMethod,
         path: String,
         body: String? = null,
-    ): T = try {
-        json.decodeFromString(request(method, path, body, uid))
-    } catch (error: SerializationException) {
-        throw RemoteDataException("Invalid API response", error)
+        replaySafe: Boolean = false,
+    ): T {
+        val response = request(method, path, body, uid, replaySafe)
+        return try {
+            json.decodeFromString(response)
+        } catch (error: SerializationException) {
+            throw RemoteDataException("Invalid API response", error)
+        }
     }
 
     @Throws(ApiFailure::class, RemoteDataException::class, IllegalStateException::class)
@@ -45,6 +49,7 @@ class BackendApiClient internal constructor(
         path: String,
         body: String?,
         uid: String = auth.requireUser().id,
+        replaySafe: Boolean = false,
     ): String {
         val origin = config.origin
         check(origin.isNotBlank()) { "Configure buttonApiOrigin" }
@@ -53,6 +58,7 @@ class BackendApiClient internal constructor(
             check(auth.currentUser?.id == uid) { "Account changed" }
             val response = http.request("$origin/v1/$path") {
                 this.method = method
+                if (replaySafe) attributes.put(ReplaySafe, Unit)
                 bearerAuth(token)
                 if (body != null) {
                     contentType(ContentType.Application.Json)
@@ -60,7 +66,8 @@ class BackendApiClient internal constructor(
                 }
             }
             if (response.status.value !in 200..299) {
-                throw ApiFailure(response.status.value, response.headers["Button-Error"])
+                val code = response.headers["Button-Error"]?.takeIf(serverCode::matches)
+                throw ApiFailure(response.status.value, code)
             }
             val text = response.bodyAsText()
             check(auth.currentUser?.id == uid) { "Account changed" }

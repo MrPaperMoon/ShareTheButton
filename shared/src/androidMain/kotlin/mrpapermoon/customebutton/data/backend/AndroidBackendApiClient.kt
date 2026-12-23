@@ -2,8 +2,11 @@ package mrpapermoon.customebutton.data.backend
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpTimeout
 import mrpapermoon.customebutton.repository.AuthRepository
+import java.io.EOFException
+import java.net.SocketException
 
 fun createAndroidBackendApiClient(config: BackendConfig, auth: AuthRepository): BackendApiClient {
     val http = HttpClient(OkHttp) {
@@ -12,12 +15,17 @@ fun createAndroidBackendApiClient(config: BackendConfig, auth: AuthRepository): 
             config {
                 followRedirects(false)
                 followSslRedirects(false)
-                // Recover stale pooled connections for reads without replaying a button press.
-                addInterceptor { chain ->
-                    val request = chain.request()
-                    chain.withRetryOnConnectionFailure(request.method == "GET").proceed(request)
+                retryOnConnectionFailure(false)
+            }
+        }
+        install(HttpRequestRetry) {
+            noRetry()
+            retryOnExceptionIf(maxRetries = 1) { request, error ->
+                request.attributes.contains(ReplaySafe) && generateSequence(error) { it.cause }.any {
+                    it is SocketException || it is EOFException
                 }
             }
+            delayMillis { 0L }
         }
         install(HttpTimeout) { requestTimeoutMillis = 20_000 }
     }

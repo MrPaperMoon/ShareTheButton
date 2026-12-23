@@ -10,6 +10,7 @@ class DraftButtonEventReducer(private val state: StateAccess<ButtonUiState>) {
             when (event) {
                 is DraftButtonEvent.ActionChanged -> current.copy(actionText = event.text.trimButtonText())
                 is DraftButtonEvent.ColorChanged -> current.copy(color = event.color)
+                is DraftButtonEvent.IconChanged -> current.copy(icon = event.icon)
                 is DraftButtonEvent.NotificationChanged -> current.copy(notificationText = event.text.trimButtonText())
                 is DraftButtonEvent.TitleChanged -> current.copy(title = event.text.trimButtonText())
             }

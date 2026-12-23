@@ -1,8 +1,10 @@
 package mrpapermoon.customebutton.domain
 
+import mrpapermoon.customebutton.entity.ButtonIcon
 import mrpapermoon.customebutton.repository.Contact
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 internal fun testPressData(index: Int = 1) = mapOf(
@@ -21,6 +23,22 @@ class ButtonPressTest {
     private val payload = testPressData()
 
     @Test
+    fun snapshotKeepsTheIconAndTimeAndRejectsMalformedMetadata() {
+        val work = payload + mapOf("icon" to "work", "sentAt" to "1797881384656")
+        val press = checkNotNull(ButtonPress.parse(work))
+        val restored = checkNotNull(ButtonPress.decode(press.encode()))
+        assertEquals(ButtonIcon.Work, restored.icon)
+        assertEquals(1797881384656L, restored.sentAt)
+        assertEquals(press, restored)
+        assertEquals(press.hashCode(), restored.hashCode())
+        assertNotEquals(press, ButtonPress.parse(work + ("icon" to "heart")))
+        assertNotEquals(press, ButtonPress.parse(work + ("sentAt" to "1797881384657")))
+        assertNull(ButtonPress.parse(work + ("sentAt" to "-1")))
+        assertNull(ButtonPress.parse(work + ("sentAt" to "today")))
+        assertNull(ButtonPress.parse(work + ("icon" to "http://example.test")))
+    }
+
+    @Test
     fun preservesTheOriginalTextColorAndPublicIds() {
         val press = checkNotNull(ButtonPress.parse(payload + ("extra" to "ignored")))
         assertEquals(payload.getValue("pressId"), press.id)
@@ -30,6 +48,8 @@ class ButtonPressTest {
         assertEquals("Привет / 100%", press.title)
         assertEquals("Обнимаю тебя! 💜 ?#&", press.message)
         assertEquals(-142, press.color)
+        assertEquals(ButtonIcon.Message, press.icon)
+        assertNull(press.sentAt)
         assertEquals(press, ButtonPress.decode(press.encode()))
     }
 

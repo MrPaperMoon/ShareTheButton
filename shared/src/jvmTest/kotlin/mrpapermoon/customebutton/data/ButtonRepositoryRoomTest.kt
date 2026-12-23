@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import mrpapermoon.customebutton.data.database.ButtonDatabase
 import mrpapermoon.customebutton.data.database.buildButtonDatabase
 import mrpapermoon.customebutton.data.database.toEntity
+import mrpapermoon.customebutton.entity.ButtonIcon
 import mrpapermoon.customebutton.entity.SharedButton
 import java.nio.file.Files
 import kotlin.test.Test
@@ -46,7 +47,8 @@ class ButtonRepositoryRoomTest {
         try {
             var repository = ButtonRepositoryImpl(db.buttons(), FakeRemote())
             assertTrue(repository.buttons.first().isEmpty())
-            repository.add(button("new").copy(notificationText = "Line\n\"Quote\" \\ в™Ў").toEntity())
+            val saved = button("new").copy(notificationText = "Line\n\"Quote\" \\ ♡", icon = ButtonIcon.Heart)
+            repository.add(saved.toEntity())
             val expected = repository.buttons.first()
             assertEquals(0xFF9DE0C3.toInt(), db.buttons().find("new")?.color)
             assertEquals(0xFF9DE0C3.toInt(), expected.single().color)
@@ -54,6 +56,7 @@ class ButtonRepositoryRoomTest {
             db = database()
             repository = ButtonRepositoryImpl(db.buttons(), FakeRemote())
             assertEquals(expected, repository.buttons.first())
+            assertEquals(ButtonIcon.Heart, repository.buttons.first().single().icon)
             assertEquals(1, repository.buttons.first().size)
         } finally {
             db.close()
