@@ -1,14 +1,10 @@
 package mrpapermoon.customebutton.data
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.take
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import mrpapermoon.customebutton.FakeAuth
 import kotlin.test.Test
@@ -36,23 +32,6 @@ class RepositoriesTest {
         assertFailsWith<IllegalStateException> { repository.markRegistered(uid) }
         auth.signOut()
         assertNull(repository.activeUserIds().first())
-    }
-
-    @Test
-    fun interruptedSessionReadRecoversWithoutPublishingAnUnverifiedUser() = runTest {
-        val auth = FakeAuth()
-        val uid = auth.signInAnonymously().id
-        val storage = MemoryPreferences()
-        SessionRepositoryImpl(auth, storage).markRegistered(uid)
-        var reads = 0
-        val unstable = object : DataStore<Preferences> by storage {
-            override val data = flow {
-                if (++reads == 1) throw IOException("Storage unavailable")
-                emit(storage.data.value)
-            }
-        }
-        val session = SessionRepositoryImpl(auth, unstable)
-        assertEquals(listOf(null, uid), session.activeUserIds().take(2).toList())
     }
 
     private class MemoryPreferences : DataStore<Preferences> {

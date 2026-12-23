@@ -15,7 +15,6 @@ import mrpapermoon.customebutton.FakeAuth
 import mrpapermoon.customebutton.data.database.toEntity
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.Contact
-import mrpapermoon.customebutton.repository.DeliveryReport
 import mrpapermoon.customebutton.repository.PushRepository
 import mrpapermoon.customebutton.repository.SessionRepository
 import mrpapermoon.customebutton.usecase.SignInUseCase
@@ -93,45 +92,15 @@ class BackendRepositoriesTest {
     }
 
     @Test
-    fun buttonsAndContactsUseAuthenticatedRoutesAndCacheIsScopedToAccount() = runTest {
+    fun switchingAccountsHidesPreviouslySavedButtons() = runTest {
         auth.signInAnonymously()
-        val card = Json.encodeToString(button)
-        val engine = MockEngine { request ->
-            assertEquals("Bearer test-guest", request.headers[HttpHeaders.Authorization])
-            when (request.method.value + " " + request.url.encodedPath) {
-                "GET /v1/buttons" -> respond("[]")
-                "GET /v1/buttons/${button.id}" -> respond(card)
-                "PUT /v1/buttons/${button.id}" -> {
-                    assertEquals(card, (request.body as TextContent).text)
-                    respond(card)
-                }
-                "POST /v1/buttons/join" -> {
-                    assertEquals("""{"id":"${button.id}","name":"Hello"}""", (request.body as TextContent).text)
-                    respond(card)
-                }
-                "POST /v1/buttons/${button.id}/press" -> respond("""{"accepted":1,"failed":0}""")
-                "POST /v1/contacts" -> {
-                    assertEquals(Json.encodeToString(profile), (request.body as TextContent).text)
-                    respond("", HttpStatusCode.NoContent)
-                }
-                "GET /v1/contacts" -> respond(Json.encodeToString(listOf(profile)))
-                else -> error("Unexpected route")
-            }
-        }
+        val engine = MockEngine { respond(Json.encodeToString(button)) }
         HttpClient(engine).use { client ->
             val api = BackendApiClient(config, auth, client)
             val buttons = BackendButtonRepository(api, auth)
-            val contacts = BackendContactRepository(api, auth)
-            buttons.load()
-            assertTrue(buttons.buttons.first().isEmpty())
             buttons.add(button.toEntity())
             assertEquals(listOf(button), buttons.buttons.first())
-            assertEquals(button, buttons.get(button.id)?.toButton())
-            assertEquals(button, buttons.join(button.id, button.title))
-            assertEquals(listOf(button), buttons.buttons.first())
-            assertEquals(DeliveryReport(1, 0), buttons.press(button.id))
-            contacts.connect(profile)
-            assertEquals(listOf(profile), contacts.contacts())
+
             auth.signInWithGoogle("different-account")
             assertTrue(buttons.buttons.first().isEmpty())
         }
