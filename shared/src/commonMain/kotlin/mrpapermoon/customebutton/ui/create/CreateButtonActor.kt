@@ -15,8 +15,8 @@ import mrpapermoon.customebutton.ui.reportFailure
 import mrpapermoon.customebutton.util.runCatchingExceptions
 
 /**
- * Validates and saves drafts for one creation wizard. Each platform ViewModel needs its own
- * actor so retries reuse the same button ID and a new wizard gets a fresh ID.
+ * Validates the reviewed text before saving. One actor belongs to one creation flow,
+ * so a retry uses the same ID while a new form gets a fresh ID.
  */
 @Inject
 class CreateButtonActor(private val repository: ButtonRepository) : Actor {

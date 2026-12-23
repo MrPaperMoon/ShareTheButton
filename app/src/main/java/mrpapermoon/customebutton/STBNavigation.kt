@@ -22,12 +22,14 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.navigation.NavigationDispatcher
 import mrpapermoon.customebutton.ui.contacts.ContactInviteViewModel
 import mrpapermoon.customebutton.ui.contacts.ShareContactScreen
+import mrpapermoon.customebutton.ui.create.ButtonReviewScreen
 import mrpapermoon.customebutton.ui.create.CreateButtonScreen
 import mrpapermoon.customebutton.ui.create.CreateButtonViewModel
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
@@ -38,6 +40,7 @@ import mrpapermoon.customebutton.ui.welcome.WelcomeViewModel
 
 private const val MAIN_GRAPH = "buttons"
 private const val TABS = "tabs"
+private const val BUTTON_FORM = "create/form"
 internal const val TRANSITION_MS = 300
 
 /** Keeps the tab bar inside the page revealed by Back, so it never resizes an outgoing screen. */
@@ -72,9 +75,16 @@ fun STBNavigation(
                     }
                 }
             }
-            composable(Screen.Create.path) { entry ->
-                host.Destination(entry, tabs) {
-                    CreateButtonScreen(viewModel<CreateButtonViewModel>(factory = factory))
+            navigation(startDestination = BUTTON_FORM, route = Screen.Create.path) {
+                composable(BUTTON_FORM) { entry ->
+                    host.Destination(entry, tabs) {
+                        CreateButtonScreen(host.creatorViewModel(entry, factory))
+                    }
+                }
+                composable(Screen.Review.path) { entry ->
+                    host.Destination(entry, tabs) {
+                        ButtonReviewScreen(host.creatorViewModel(entry, factory))
+                    }
                 }
             }
             composable(
@@ -92,6 +102,15 @@ fun STBNavigation(
             }
         }
     }
+}
+
+@Composable
+private fun NavHostController.creatorViewModel(
+    entry: NavBackStackEntry,
+    factory: ViewModelProvider.Factory,
+): CreateButtonViewModel {
+    val owner = remember(entry) { getBackStackEntry(Screen.Create.path) }
+    return viewModel(viewModelStoreOwner = owner, factory = factory)
 }
 
 @Composable
@@ -113,14 +132,12 @@ private fun NavHostController.dispatch(event: NavigationEvent, tabs: NavHostCont
     when (event) {
         NavigationEvent.FinishGraph -> popBackStack(MAIN_GRAPH, inclusive = true)
         NavigationEvent.PopBackStack -> if (previousBackStackEntry != null) popBackStack()
+        is NavigationEvent.ButtonCreated -> navigate(Screen.Share(event.buttonId).path) {
+            popUpTo(Screen.Create.path) { inclusive = true }
+        }
         is NavigationEvent.NavigateTo -> when (val screen = event.screen) {
             Screen.Home, Screen.Contacts -> tabs.selectTab(screen)
-            else -> navigate(screen.path) {
-                if (event.replaceCurrent) {
-                    currentDestination?.let { popUpTo(it.id) { inclusive = true } }
-                }
-                launchSingleTop = screen.singleInstance
-            }
+            else -> navigate(screen.path) { launchSingleTop = screen.singleInstance }
         }
     }
 }
