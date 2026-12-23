@@ -34,6 +34,7 @@ android {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".debug"
             buildConfigField("String", "BUTTON_API_ORIGIN", "\"" + (apiOrigin ?: "http://10.0.2.2:8080") + "\"")
         }
         release {

@@ -8,6 +8,8 @@ build/
 
 # Local configuration and logs
 local.properties
+/app/src/*/google-services.json
+/.codex-agents/
 *.log
 .DS_Store
 
