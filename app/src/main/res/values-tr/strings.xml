@@ -43,7 +43,6 @@
     <string name="share_button_copy">Bağlantıyı kopyala</string>
     <string name="share_button_copied">Bağlantı kopyalandı</string>
     <string name="share_button_qr">Düğme davetinin QR kodu</string>
-    <string name="scan_qr">QR kodunu tara</string>
     <string name="select_button_color">Düğme rengini seçin</string>
     <string name="join_success">Düğme eklendi</string>
     <string name="join_invalid">Bağlantı veya düğme adı geçersiz</string>

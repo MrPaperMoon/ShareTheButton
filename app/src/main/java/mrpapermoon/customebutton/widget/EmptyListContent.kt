@@ -21,13 +21,15 @@ internal fun EmptyListContent(
     @StringRes title: Int,
     modifier: Modifier = Modifier,
     @StringRes description: Int? = null,
-    illustration: @Composable () -> Unit,
+    action: @Composable () -> Unit = {},
+    illustration: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
+            .padding(ListContentPadding)
+            .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -46,5 +48,6 @@ internal fun EmptyListContent(
                 textAlign = TextAlign.Center,
             )
         }
+        action()
     }
 }

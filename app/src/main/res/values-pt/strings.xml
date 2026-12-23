@@ -43,7 +43,6 @@
     <string name="share_button_copy">Copiar link</string>
     <string name="share_button_copied">Link copiado</string>
     <string name="share_button_qr">Código QR do convite para o botão</string>
-    <string name="scan_qr">Ler código QR</string>
     <string name="select_button_color">Escolha a cor do botão</string>
     <string name="join_success">Botão adicionado</string>
     <string name="join_invalid">Link ou nome inválido</string>

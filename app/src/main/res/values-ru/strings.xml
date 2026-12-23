@@ -43,7 +43,6 @@
     <string name="share_button_copy">Копировать ссылку</string>
     <string name="share_button_copied">Ссылка скопирована</string>
     <string name="share_button_qr">QR-код приглашения к кнопке</string>
-    <string name="scan_qr">Сканировать QR-код</string>
     <string name="select_button_color">Выберите цвет кнопки</string>
     <string name="join_success">Кнопка добавлена</string>
     <string name="join_invalid">Неверная ссылка или название кнопки</string>
