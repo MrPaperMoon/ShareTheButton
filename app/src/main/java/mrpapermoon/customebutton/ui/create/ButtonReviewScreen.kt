@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -55,6 +56,7 @@ private fun ButtonReview(
         navigationIcon = R.drawable.baseline_chevron_left_24,
         navigationLabel = R.string.back,
         action = R.string.create,
+        actionColor = Color(draft.color),
         enabled = state.enabled,
         saving = state.isSaving,
         onNavigateUp = onBack,

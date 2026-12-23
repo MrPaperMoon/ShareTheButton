@@ -2,7 +2,6 @@ package mrpapermoon.customebutton.widget
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -47,10 +45,10 @@ internal fun CreatorScaffold(
     @DrawableRes navigationIcon: Int,
     @StringRes navigationLabel: Int,
     @StringRes action: Int,
+    actionColor: Color,
     onNavigateUp: () -> Unit,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
-    actionColor: Color? = null,
     enabled: Boolean = true,
     saving: Boolean = false,
     snackbarHost: @Composable () -> Unit = {},
@@ -71,17 +69,10 @@ internal fun CreatorScaffold(
             Button(
                 onClick = dropUnlessResumed(block = onAction),
                 enabled = enabled,
-                colors = if (actionColor != null) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = actionColor,
-                        contentColor = actionColor.contentColor,
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                },
-                border = actionColor?.let {
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = actionColor,
+                    contentColor = actionColor.contentColor,
+                ),
                 modifier = Modifier
                     .widthIn(max = CreatorMaxWidth)
                     .fillMaxWidth()
