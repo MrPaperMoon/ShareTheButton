@@ -32,6 +32,7 @@
 
         <activity
             android:name=".STBActivity"
+            android:launchMode="singleTop"
             android:exported="true"
             android:theme="@style/Theme.STB.Starting"
             android:windowSoftInputMode="adjustResize">
