@@ -29,7 +29,6 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -73,12 +72,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.savedstate)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.test.runner)
     testImplementation(libs.junit)
-    testImplementation(libs.androidx.datastore.core.okio)
     testImplementation(libs.kotlinx.coroutines.test)
     implementation(project(":shared"))
     implementation(platform(libs.androidx.compose.bom))
@@ -96,6 +90,5 @@ dependencies {
         exclude(group = "org.jetbrains.compose.ui")
     }
     implementation(libs.zxing.core)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
