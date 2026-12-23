@@ -37,7 +37,6 @@
     <string name="creator_notification_header">%1$s  ·  şimdi</string>
     <string name="creator_complete_text">Onaylamadan önce üç metni de doldurun.</string>
     <string name="share_button">Düğmeyi paylaş</string>
-    <string name="share_button_success">Harika! Yeni bir düğme oluşturdunuz. Şimdi paylaşma zamanı</string>
     <string name="share_button_loading">Davet hazırlanıyor…</string>
     <string name="share_button_link">Davet bağlantısı</string>
     <string name="share_button_copy">Bağlantıyı kopyala</string>
