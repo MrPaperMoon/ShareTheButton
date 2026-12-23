@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="button_channel">Düğme bildirimleri</string>
-    <string name="button_sender">Gönderen</string>
+    <string name="button_notification">Düğme bildirimi</string>
+    <string name="notification_icon">Bildirim simgesi</string>
+    <string name="icon_message">Mesaj</string>
+    <string name="icon_heart">Kalp</string>
+    <string name="icon_work">İş</string>
+    <string name="notifications_title">Düğmeye basıldığında bildirim almak ister misiniz?</string>
+    <string name="notifications_description">Paylaşılan düğmeye kimin bastığını ve ne gönderdiğini görebilirsiniz. Mesajı ve animasyonu açmak için bildirime dokunun. Bildirimleri daha sonra ayarlardan açabilirsiniz.</string>
+    <string name="notifications_continue">Devam et</string>
+    <string name="notifications_skip">Atla</string>
 </resources>

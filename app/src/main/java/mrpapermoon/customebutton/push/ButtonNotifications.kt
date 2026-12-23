@@ -1,6 +1,7 @@
 package mrpapermoon.customebutton.push
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -17,6 +18,7 @@ import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.STBEvent
 import mrpapermoon.customebutton.domain.ButtonPress
 import mrpapermoon.customebutton.repository.SessionRepository
+import mrpapermoon.customebutton.ui.theme.drawableRes
 
 private const val CHANNEL = "button_presses"
 private const val NOTIFICATION_ID = 1
@@ -32,12 +34,19 @@ internal fun Intent.buttonNotificationTap(): STBEvent.NotificationOpened? {
 
 @Inject
 @SingleIn(AppScope::class)
-class ButtonNotifications(private val context: Context, private val session: SessionRepository) {
+class ButtonNotifications(
+    private val context: Context,
+    private val session: SessionRepository,
+) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     init {
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.button_channel), NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(
+                CHANNEL,
+                context.getString(R.string.button_channel),
+                NotificationManager.IMPORTANCE_HIGH,
+            ),
         )
     }
 
@@ -48,20 +57,34 @@ class ButtonNotifications(private val context: Context, private val session: Ses
     internal suspend fun receive(data: Map<String, String>) {
         val press = ButtonPress.parse(data) ?: return
         if (!enabled || session.activeAccounts().first()?.contactId != press.recipientId) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
+        ) {
+            return
+        }
+        val tag = "$TAG_PREFIX${press.recipientId}:${press.id}"
+        manager.notify(tag, NOTIFICATION_ID, buildNotification(press))
+    }
+
+    private fun contentIntent(press: ButtonPress): PendingIntent {
         val intent = Intent().apply {
             setClassName(context, TAP_ALIAS)
             identifier = press.id
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(PAYLOAD, press.encode())
         }
-        val tap = PendingIntent.getActivity(
-            context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT,
+        return PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT,
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_button_notification)
+    }
+
+    private fun buildNotification(press: ButtonPress): Notification {
+        val builder = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(press.icon.drawableRes)
             .setColor(press.color)
             .setContentTitle(press.sender.name)
             .setSubText(press.title)
@@ -71,9 +94,9 @@ class ButtonNotifications(private val context: Context, private val session: Ses
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
-            .setContentIntent(tap)
-            .build()
-        manager.notify("$TAG_PREFIX${press.recipientId}:${press.id}", NOTIFICATION_ID, notification)
+            .setContentIntent(contentIntent(press))
+        press.sentAt?.let(builder::setWhen)
+        return builder.build()
     }
 
     internal fun clearOtherAccounts(recipientId: String?) {

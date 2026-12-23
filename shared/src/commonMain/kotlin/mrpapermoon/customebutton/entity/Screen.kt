@@ -1,9 +1,11 @@
 package mrpapermoon.customebutton.entity
 
+import mrpapermoon.customebutton.domain.ButtonPress
+
 /**
  * Identifies a destination and supplies its concrete navigation path.
  *
- * [Share] and [Sender] encode a public ID in the path and expose a separate route
+ * [Share] and [ButtonNotification] encode a public ID in the path and expose a separate route
  * pattern for registration. The home destination requests single-top navigation.
  *
  * @property path Concrete destination path.
@@ -31,9 +33,12 @@ sealed class Screen(val path: String) {
     data object Contacts : Screen("contacts")
     data object ContactInvite : Screen("contactInvite")
 
-    data class Sender(val senderId: String) : Screen("sender/$senderId") {
+    /** Expanded notification. The host keeps the private [press] snapshot out of the route. */
+    data class ButtonNotification(val press: ButtonPress) : Screen("buttonNotification/${press.id}") {
+        override fun toString() = path
+
         companion object {
-            const val route = "sender/{senderId}"
+            const val route = "buttonNotification/{pressId}"
         }
     }
 

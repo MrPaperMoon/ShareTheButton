@@ -18,6 +18,7 @@ import mrpapermoon.customebutton.STBInternalEvent
 import mrpapermoon.customebutton.STBState
 import mrpapermoon.customebutton.domain.ButtonPress
 import mrpapermoon.customebutton.domain.testPressData
+import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.repository.RegisteredAccount
 import mrpapermoon.customebutton.ui.contacts.ContactListEvent
@@ -28,6 +29,7 @@ import mrpapermoon.customebutton.ui.home.HomeEvent
 import mrpapermoon.customebutton.ui.home.HomeEventReducer
 import mrpapermoon.customebutton.ui.home.HomeInternalEvent
 import mrpapermoon.customebutton.ui.home.HomeViewState
+import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.welcome.WelcomeEnterMode
 import mrpapermoon.customebutton.ui.welcome.WelcomeEvent
 import mrpapermoon.customebutton.ui.welcome.WelcomeEventReducer
@@ -102,20 +104,25 @@ class ScreenEventReducersTest {
         val reducer = STBEventReducer(state.access, actor, backgroundScope)
         val first = press(1)
         val second = press(2)
+        val openFirst = NavigationEvent.NavigateTo(Screen.ButtonNotification(first))
+        val openSecond = NavigationEvent.NavigateTo(Screen.ButtonNotification(second))
         reducer(STBEvent.Started)
         reducer(STBEvent.NotificationOpened(first.encode()))
         runCurrent()
         assertNull(state.value.isLoggedIn)
+        assertNull(state.value.pendingNavigation)
         actor.reply(STBInternalEvent.SessionChanged(RegisteredAccount("guest", first.recipientId)))
         runCurrent()
-        assertEquals(first, state.value.pendingPress)
+        assertEquals(openFirst, state.value.pendingNavigation)
+        assertEquals("buttonNotification/${first.id}", openFirst.screen.path)
         reducer(STBEvent.NotificationOpened(second.encode()))
-        reducer(STBEvent.SenderShown(first.id))
+        reducer(STBEvent.NavigationHandled(openFirst))
         reducer(STBEvent.NotificationOpened("malformed"))
         runCurrent()
-        assertEquals(second, state.value.pendingPress)
-        reducer(STBEvent.SenderShown(second.id))
+        assertEquals(openSecond, state.value.pendingNavigation)
+        reducer(STBEvent.NavigationHandled(openSecond))
         runCurrent()
+        assertNull(state.value.pendingNavigation)
         assertNull(state.value.pendingPress)
         assertEquals(listOf<Event>(STBEvent.Started), actor.requests)
     }

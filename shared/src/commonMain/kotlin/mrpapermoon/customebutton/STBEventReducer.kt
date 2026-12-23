@@ -41,7 +41,7 @@ class STBEventReducer(
                     it.copy(pendingPress = press)
                 }
             }
-            is STBEvent.SenderShown -> state.updateIf({ it.pendingPress?.id == event.pressId }) {
+            is STBEvent.NavigationHandled -> state.updateIf({ it.pendingNavigation == event.navigation }) {
                 it.copy(pendingPress = null)
             }
             is DeepLinkReceived -> {

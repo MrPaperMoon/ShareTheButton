@@ -66,7 +66,7 @@ class IncomingButtonTest {
     }
 
     @Test
-    fun notificationStartsTheActivityAndOpensTheSenderAfterSessionRestoration() = runBlocking<Unit> {
+    fun notificationStartsTheActivityAndOpensTheMessageAfterSessionRestoration() = runBlocking<Unit> {
         val notifications = ButtonNotifications(context, session)
         val data = testPressData()
         val monitor = ActivityLifecycleMonitorRegistry.getInstance()
@@ -118,7 +118,7 @@ class IncomingButtonTest {
 
     @Test
     fun notificationsArePrivateDistinctAndOpenTheOriginalPayloadInTheRunningActivity() = runBlocking {
-        val first = testPressData()
+        val first = testPressData() + mapOf("icon" to "work", "sentAt" to "1800000000123")
         val second = testPressData(2, "Bob", "Hey!")
         val notifications = ButtonNotifications(context, session)
         ActivityScenario.launch(STBActivity::class.java).use { scenario ->
@@ -135,6 +135,9 @@ class IncomingButtonTest {
                 val alice = posted.single { it.extras.getString(Notification.EXTRA_TITLE) == "Alice" }
                 val bob = posted.single { it.extras.getString(Notification.EXTRA_TITLE) == "Bob" }
                 assertEquals(Notification.VISIBILITY_PRIVATE, alice.visibility)
+                assertEquals(R.drawable.ic_button_work, alice.smallIcon.resId)
+                assertEquals(1_800_000_000_123L, alice.`when`)
+                assertEquals(R.drawable.ic_button_message, bob.smallIcon.resId)
                 assertEquals(first["notificationText"], alice.extras.getString(Notification.EXTRA_TEXT))
                 assertNotEquals(alice.contentIntent, bob.contentIntent)
                 for ((notification, data) in listOf(alice to first, bob to second)) {

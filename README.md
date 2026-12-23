@@ -5,20 +5,21 @@
 ## Что работает
 
 - Гостевой вход и локальный список кнопок сохраняются между запусками.
-- Мастер создания позволяет выбрать цвет, заполнить тексты и посмотреть результат перед сохранением.
+- В мастере создания можно задать цвет, значок уведомления и текст кнопки, затем проверить результат перед сохранением.
 - После сохранения открывается экран приглашения. Готовую ссылку можно скопировать или отправить через системное меню Android. Тот же URI отображается как QR-код.
 - «My People» показывает контакты. Когда получатель открывает ссылку или QR-приглашение, оба пользователя появляются в списках друг друга.
+- Контакты с общей кнопкой получают [уведомления о нажатиях](PUSH.md). Нажмите на уведомление, чтобы увидеть отправителя, сообщение и анимацию.
 
-Android открывает входящие ссылки и добавляет кнопку после сверки названия. QR можно открыть внешним сканером. Google и Apple на экране входа показаны как недоступные опции. Push-уведомления ещё не подключены.
+Android открывает входящие ссылки и добавляет кнопку после сверки названия. QR можно открыть внешним сканером. Google и Apple на экране входа показаны как недоступные опции.
 
 ## Запуск
 
 Откройте проект в Android Studio с Android SDK API 37. Gradle использует JDK 25 согласно конфигурации daemon toolchain, целевая версия JVM-кода — 17. Для запуска нужен эмулятор или устройство с Android API 30 и выше. Gradle Wrapper входит в репозиторий.
 
-Плагин Google Services обрабатывает `app/google-services.json` при сборке. Для разработки с локальным backend используйте вариант **debug**. Установите приложение, выберите «Пропустить» → «+», заполните форму и подтвердите создание.
+Для своей установки зарегистрируйте `mrpapermoon.customebutton` в Firebase, включите Anonymous Authentication и Cloud Messaging, поместите клиентский `google-services.json` в `app/`. Приложение и сервер должны использовать один проект Firebase. Установите приложение, выберите «Пропустить» → «+», заполните форму и подтвердите создание.
 
 ```bash
-./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:jvmTest :app:lintDebug
+./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:jvmTest :shared:testAndroidHostTest :app:lintDebug
 ```
 
 В Windows используйте `gradlew.bat` с теми же задачами. Тест сохранения приглашений в настоящей Room-базе запускается на подключённом устройстве или эмуляторе:
@@ -27,31 +28,33 @@ Android открывает входящие ссылки и добавляет �
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-## Варианты сборки
+## Сервер
 
-| Вариант | Хранилище приглашений | Для чего подходит |
-| --- | --- | --- |
-| `debug` | Таблица `remote_buttons` в локальной Room-базе `button_remote_stub.db` | Проверка публикации без сети. Приглашение доступно только в пределах этой установки. |
-| `release` | Cloud Firestore через официальный Android Firebase SDK | Публикация в настроенном Firebase-проекте. |
+Обе сборки Android используют Ktor API из [gradle.properties](gradle.properties). Чтобы сменить сервер для сборки, передайте `-PbuttonApiOrigin=https://your-host` без пути и завершающего слеша. Контакты, кнопки, связи между пользователями и регистрации устройств хранятся на сервере в SQLite.
 
-В обоих вариантах список берётся из Room (`buttons.db`), а гостевая сессия хранится в Preferences DataStore. Цвет хранится как упакованный ARGB `Int` в Room и записывается в Firestore как знаковое целое число. Ссылка содержит UUID кнопки и её название.
+Для запуска [сервера](backend/src/main/kotlin/backend/Server.kt) задайте `FIREBASE_PROJECT_ID` и настройте Google Application Default Credentials. Если используется JSON-ключ, укажите путь к нему в `GOOGLE_APPLICATION_CREDENTIALS` только в окружении сервера. Храните файл вне репозитория. Сервис слушает `127.0.0.1`, порт задаёт `PORT` (по умолчанию 8080). Для внешнего доступа нужен HTTPS-прокси. Путь к базе задаёт `BUTTON_DB` (по умолчанию `data/buttons.db`).
 
-Приглашения в контакты используют Firestore в обоих вариантах сборки. Для контактов и публикации кнопок в release зарегистрируйте Android-приложение `mrpapermoon.customebutton` в своём Firebase-проекте, положите его `google-services.json` в `app/`, включите Cloud Firestore и Anonymous Authentication. Разверните [правила Firestore](firestore.rules) в том же проекте.
+```bash
+./gradlew -p backend test
+./gradlew -p backend run
+```
+
+Для [обновления формата уведомлений](PUSH.md#совместимость) сначала сделайте резервную копию SQLite и обновите сервер. Старая версия API отклоняет новые значения поля `icon`.
 
 ## Структура
 
-- [`app/`](app/) — экраны Jetpack Compose, навигация Android, строки и иконки в `res`, системное меню отправки, ZXing и выбор источника приглашений для каждой сборки.
-- [`shared/src/commonMain/`](shared/src/commonMain/) — общие модели, ViewModel, граф Metro, репозитории и доступ к данным.
-- [`shared/src/androidMain/`](shared/src/androidMain/) — официальные Firebase Auth и Firestore SDK, Crashlytics и системный буфер обмена.
+- [`app/`](app/) — Jetpack Compose, Android ViewModel, навигация, уведомления, ресурсы и ZXing.
+- [`shared/src/commonMain/`](shared/src/commonMain/) — общие модели, акторы, редьюсеры, граф Metro, репозитории и доступ к данным.
+- [`shared/src/androidMain/`](shared/src/androidMain/) — Firebase Auth, FCM, Crashlytics, сетевой клиент и системный буфер обмена.
+- [`backend/`](backend/) — API, проверка Firebase ID-токенов, SQLite и рассылка FCM.
 - [`shared/schemas/`](shared/schemas/) — экспорт схем Room для локальной базы.
-- [`SHARING.md`](SHARING.md) — детали публикации и структура документов Firestore.
+- [`SHARING.md`](SHARING.md) — описание прежней реализации приглашений через Firestore.
 
 Модуль `shared` настроен для Android, JVM, iOS ARM64 и iOS Simulator ARM64. Готовый хост приложения есть для Android. Контракты, параметры и ошибки публичного API описаны в KDoc рядом с исходным кодом.
 
 ## Архитектура и диагностика
 
-Контракты репозиториев связывают presentation с data-слоем. Room хранит кнопки, Preferences DataStore — гостевую сессию.
-Общий `FirestoreButtonDataSource` использует `AuthFacade` и `FirestoreFacade`. Android-адаптеры обращаются к официальным Firebase SDK.
+Android получает кнопки и контакты через [репозитории API](shared/src/commonMain/kotlin/mrpapermoon/customebutton/data/backend/). Preferences DataStore хранит гостевую сессию и сведения о регистрации устройства.
 
 ViewModel принимают `Event` через `EventHandler`. Мастер создания разделяет состояние шагов и черновик кнопки, изменения применяются через reducers.
 `NavigationDispatcher` передаёт события хосту с `NavController`. Зависимости собирает Metro.
@@ -61,7 +64,7 @@ Log4j подключён на Android и JVM. Crashlytics собирает Andro
 
 ## Проверки и ограничения итерации
 
-Общие и JVM-тесты проверяют сохранение данных, формат документов Firestore и состояния экранов.
+Общие и JVM-тесты проверяют сохранение данных, формат уведомлений, обработку ответов API и состояния экранов.
 Android unit-тесты проверяют жизненный цикл ViewModel и публикацию, копирование, отправку и QR одного deeplink.
 Сценарий восстановления черновика после ошибки сохранения помечен `Ignore`.
 

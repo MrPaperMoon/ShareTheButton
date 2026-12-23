@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,6 +27,7 @@ import mrpapermoon.customebutton.ui.theme.contentColor
  * @param textColor Label color.
  * @param shape Outline of the preview.
  * @param containerColor Background color of the preview.
+ * @param onTextLayout Allows the caller to provide a larger layout if the label cannot fit.
  */
 @Composable
 fun RoundedButton(
@@ -33,7 +35,8 @@ fun RoundedButton(
     modifier: Modifier = Modifier,
     textColor: Color = containerColor.contentColor,
     shape: Shape = CircleShape,
-    containerColor: Color = Color(0xFFF4A7C1)
+    containerColor: Color = Color(0xFFF4A7C1),
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     Box(
         modifier = modifier
@@ -53,6 +56,7 @@ fun RoundedButton(
             fontWeight = FontWeight.Bold,
             softWrap = false,
             maxLines = 1,
+            onTextLayout = onTextLayout,
         )
     }
 }

@@ -7,12 +7,9 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 
-internal fun enqueuePushTokenSync(
-    context: Context,
-    policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
-) {
+internal fun enqueuePushTokenSync(context: Context) {
     val work = OneTimeWorkRequestBuilder<SyncPushTokenWorker>()
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
         .build()
-    WorkManager.getInstance(context).enqueueUniqueWork("sync-push-token", policy, work)
+    WorkManager.getInstance(context).enqueueUniqueWork("sync-push-token", ExistingWorkPolicy.REPLACE, work)
 }

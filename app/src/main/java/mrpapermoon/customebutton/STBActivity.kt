@@ -52,10 +52,10 @@ class STBActivity : ComponentActivity() {
             val host = remember { SnackbarHostState() }
             STBTheme {
                 CompositionLocalProvider(LocalSnackbarHostState provides host) {
-                    if (state.account != null) NotificationPermission(STBApplication.graph(this).pushSyncScheduler)
                     if (state.restored) {
-                        STBNavigation(state.account, screenViewModelFactory, state.pendingPress) { id ->
-                            stbViewModel.onEvent(STBEvent.SenderShown(id))
+                        NotificationPermission(state.account, STBApplication.graph(this).buttonNotifications)
+                        STBNavigation(state.account, screenViewModelFactory, state.pendingNavigation) { navigation ->
+                            stbViewModel.onEvent(STBEvent.NavigationHandled(navigation))
                         }
                     }
                 }

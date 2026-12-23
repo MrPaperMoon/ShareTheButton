@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="button_channel">Нажатия кнопок</string>
-    <string name="button_sender">Отправитель</string>
+    <string name="button_notification">Уведомление о кнопке</string>
+    <string name="notification_icon">Значок уведомления</string>
+    <string name="icon_message">Сообщение</string>
+    <string name="icon_heart">Сердце</string>
+    <string name="icon_work">Работа</string>
+    <string name="notifications_title">Сообщать о нажатиях?</string>
+    <string name="notifications_description">Вы увидите, кто нажал на общую кнопку и что отправил. Коснитесь уведомления, чтобы открыть сообщение с анимацией. Уведомления можно включить позже в настройках.</string>
+    <string name="notifications_continue">Продолжить</string>
+    <string name="notifications_skip">Пропустить</string>
 </resources>

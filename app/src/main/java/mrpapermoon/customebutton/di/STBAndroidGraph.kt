@@ -23,7 +23,6 @@ import mrpapermoon.customebutton.data.backend.BackendContactRepository
 import mrpapermoon.customebutton.data.backend.BackendDeviceRepository
 import mrpapermoon.customebutton.data.backend.createAndroidBackendApiClient
 import mrpapermoon.customebutton.push.ButtonNotifications
-import mrpapermoon.customebutton.push.PushSyncScheduler
 import mrpapermoon.customebutton.push.SyncPushTokenWorker
 import mrpapermoon.customebutton.qr.QrGenerator
 import mrpapermoon.customebutton.qr.ZxingQrGenerator
@@ -44,7 +43,6 @@ private val Context.sessionStore by preferencesDataStore(name = "backend_session
 @DependencyGraph(AppScope::class)
 interface STBAndroidGraph : STBGraph {
     val buttonNotifications: ButtonNotifications
-    val pushSyncScheduler: PushSyncScheduler
     val workerFactory: WorkerFactory
 
     @Binds
