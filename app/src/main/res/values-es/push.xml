@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="button_press_sent">Notificación enviada</string>
     <string name="button_channel">Pulsaciones de botón</string>
     <string name="button_notification">Mensaje</string>
     <string name="notifications_title">¿Recibir avisos cuando alguien pulse un botón?</string>

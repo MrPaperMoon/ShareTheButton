@@ -146,7 +146,7 @@ private fun ButtonNotificationScreenPreview() {
     }
 }
 
-@Preview(name = "Guest · large text", widthDp = 320, heightDp = 480, fontScale = 1.6f)
+@Preview(name = "Guest", widthDp = 390, heightDp = 844, showBackground = true)
 @Preview(name = "Guest · tablet", widthDp = 960, heightDp = 720, showBackground = true)
 @Composable
 private fun WorkNotificationPreview() {

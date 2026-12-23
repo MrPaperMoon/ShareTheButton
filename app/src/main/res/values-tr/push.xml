@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="button_press_sent">Bildirim gönderildi</string>
     <string name="button_channel">Düğme bildirimleri</string>
     <string name="button_notification">Mesaj</string>
     <string name="notifications_title">Düğmeye basıldığında bildirim almak ister misiniz?</string>

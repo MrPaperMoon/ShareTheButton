@@ -1,5 +1,6 @@
 package mrpapermoon.customebutton.ui.share
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,15 +63,22 @@ internal fun InvitationScreen(
 ) {
     val navigation = LocalNavigationEventHandler.current
     val shareTitle = stringResource(shareLabel)
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val spacing = if (landscape) 8.dp else 24.dp
     Scaffold(
-        snackbarHost = {
+        bottomBar = {
             val feedback = when (effect) {
                 InvitationEffect.OnCopyLink -> R.string.share_button_copied
                 is InvitationEffect.Failure -> effect.error.messageResource()
                 null -> null
             }
-            ScreenSnackbarHost(feedback, effect) {
-                eventHandler.onEvent(InvitationEvent.MessageShown)
+            Box(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+                contentAlignment = Alignment.Center,
+            ) {
+                ScreenSnackbarHost(feedback, effect) {
+                    eventHandler.onEvent(InvitationEvent.MessageShown)
+                }
             }
         },
         topBar = {
@@ -92,14 +102,14 @@ internal fun InvitationScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = spacing),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(spacing)
         ) {
             preview()
             Text(
                 stringResource(message),
-                style = MaterialTheme.typography.headlineSmall,
+                style = if (landscape) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center
             )
             when (linkState) {

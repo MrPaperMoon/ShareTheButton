@@ -1,6 +1,8 @@
 package mrpapermoon.customebutton.ui.share
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import mrpapermoon.customebutton.ui.Actor
 import mrpapermoon.customebutton.ui.Event
 import mrpapermoon.customebutton.ui.EventReducer
@@ -13,10 +15,18 @@ class ShareButtonEventReducer(
     actor: Actor,
     scope: CoroutineScope,
 ) : EventReducer<ShareButtonViewState>(state, actor, scope) {
+    private val sent = Channel<Unit>(Channel.CONFLATED)
+
+    /**
+     * One-shot confirmation for the sender. Only a nonempty, fully accepted report qualifies.
+     * A pending confirmation survives a collector change, but a consumed one never replays.
+     */
+    val pressConfirmations = sent.receiveAsFlow()
+
     override fun reduce(event: Event) {
         when (event) {
             ShareButtonEvent.Press -> {
-                val accepted = state.updateIf({ it.canPress }) { it.copy(isSending = true) }
+                val accepted = state.updateIf({ it.canPress }) { it.copy(isSending = true, effect = null) }
                 if (accepted) act(event)
             }
 
@@ -47,11 +57,16 @@ class ShareButtonEventReducer(
     private fun onPress(result: InternalEvent) {
         state.update { current ->
             when (result) {
+                ShareButtonInternalEvent.PressSent,
                 ShareButtonInternalEvent.PressFinished -> current.copy(isSending = false)
-                is InvitationInternalEvent.ActionFailed -> current.copy(effect = InvitationEffect.Failure(result.error))
+                is InvitationInternalEvent.ActionFailed -> current.copy(
+                    isSending = false,
+                    effect = InvitationEffect.Failure(result.error),
+                )
                 else -> current
             }
         }
+        if (result == ShareButtonInternalEvent.PressSent) sent.trySend(Unit)
     }
 
     private fun onPrepared(result: InternalEvent) {

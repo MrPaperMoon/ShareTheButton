@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="button_press_sent">Пуш отправлен</string>
     <string name="button_channel">Нажатия кнопок</string>
     <string name="button_notification">Сообщение</string>
     <string name="notifications_title">Сообщать о нажатиях?</string>

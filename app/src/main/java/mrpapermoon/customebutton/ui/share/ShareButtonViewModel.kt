@@ -19,6 +19,9 @@ class ShareButtonViewModel(actor: ShareButtonActor) : ViewModel(), EventHandler 
 
     private val reducer = ShareButtonEventReducer(viewState.asStateAccess(), actor, viewModelScope)
 
+    /** Acknowledged sends for this screen, consumed once by its snackbar host. */
+    internal val pressConfirmations = reducer.pressConfirmations
+
     init {
         onEvent(InvitationEvent.Started)
     }

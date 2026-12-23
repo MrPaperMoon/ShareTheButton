@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="button_press_sent">通知已发送</string>
     <string name="button_channel">按钮通知</string>
     <string name="button_notification">消息</string>
     <string name="notifications_title">有人按下按钮时接收通知吗？</string>
