@@ -18,8 +18,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,12 +35,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.entity.Screen
-import mrpapermoon.customebutton.navigation.NavigationDispatcher
 import mrpapermoon.customebutton.ui.EventHandler
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.RoundedButton
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
@@ -144,8 +138,6 @@ private fun GuestEnterButton(
     val state = state.value
     val showShimmer = state.progress || (state.entered && !firstCycleCompleted)
 
-    val navigation = LocalNavigationEventHandler.current
-
     Button(
         onClick = { eventHandler.onEvent(WelcomeEvent.SignIn(WelcomeEnterMode.GUEST)) },
         enabled = !showShimmer && !state.entered && state.enabledEnterModes.contains(WelcomeEnterMode.GUEST),
@@ -167,15 +159,6 @@ private fun GuestEnterButton(
     ) {
         Text(stringResource(R.string.skip))
     }
-
-    LaunchedEffect(
-        state.entered,
-        firstCycleCompleted
-    ) {
-        if (state.entered && firstCycleCompleted) {
-            navigation.onNavigationEvent(NavigationEvent.NavigateTo(Screen.Home))
-        }
-    }
 }
 
 @Preview(
@@ -195,12 +178,8 @@ private fun WelcomePreviewDark() = WelcomePreviewContent(darkTheme = true)
 @Composable
 private fun WelcomePreviewContent(darkTheme: Boolean) {
     STBTheme(darkTheme = darkTheme) {
-        CompositionLocalProvider(
-            LocalNavigationEventHandler provides NavigationDispatcher {},
-        ) {
-            Surface(Modifier.fillMaxSize()) {
-                WelcomeScreen(rememberUpdatedState(WelcomeViewState()), EventHandler)
-            }
+        Surface(Modifier.fillMaxSize()) {
+            WelcomeScreen(rememberUpdatedState(WelcomeViewState()), EventHandler)
         }
     }
 }
@@ -222,12 +201,8 @@ private fun WelcomeProgressPreviewDark() = WelcomeProgressPreviewContent(darkThe
 @Composable
 private fun WelcomeProgressPreviewContent(darkTheme: Boolean) {
     STBTheme(darkTheme = darkTheme) {
-        CompositionLocalProvider(
-            LocalNavigationEventHandler provides NavigationDispatcher {},
-        ) {
-            Surface(Modifier.fillMaxSize()) {
-                WelcomeScreen(rememberUpdatedState(WelcomeViewState(progress = true)), EventHandler)
-            }
+        Surface(Modifier.fillMaxSize()) {
+            WelcomeScreen(rememberUpdatedState(WelcomeViewState(progress = true)), EventHandler)
         }
     }
 }
