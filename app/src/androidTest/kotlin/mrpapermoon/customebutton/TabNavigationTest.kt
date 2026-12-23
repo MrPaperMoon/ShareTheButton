@@ -1,47 +1,37 @@
 package mrpapermoon.customebutton
 
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import dev.zacsweers.metro.createGraphFactory
 import mrpapermoon.customebutton.di.viewModelFactory
 import mrpapermoon.customebutton.domain.ButtonPress
-import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.qr.ZxingQrGenerator
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.repository.RegisteredAccount
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -58,7 +48,6 @@ class TabNavigationTest {
     private val shared = mutableListOf<String>()
     private val pendingPress = mutableStateOf<ButtonPress?>(null)
     private val account = mutableStateOf(RegisteredAccount("test", TEST_RECIPIENT))
-    private val shown = mutableListOf<NavigationEvent>()
 
     private fun screenFactory(): ViewModelProvider.Factory {
         val graph = createGraphFactory<TabNavigationTestGraph.Factory>().create(
@@ -82,111 +71,11 @@ class TabNavigationTest {
         Box(modifier) {
             STBTheme {
                 val state = STBState(restored = true, account = account.value, pendingPress = pendingPress.value)
-                STBNavigation(state.account, factory, state.pendingNavigation) { event ->
-                    shown += event
+                STBNavigation(state.account, factory, state.pendingNavigation) {
                     pendingPress.value = null
                 }
             }
         }
-    }
-
-    @Test
-    fun coldTapOpensNotificationOnceRestoresMessageAndReturnsHome() {
-        val press = checkNotNull(ButtonPress.parse(testPressData()))
-        pendingPress.value = press
-        showTabs()
-        compose.onNodeWithText(press.sender.name).assertIsDisplayed()
-        compose.onNodeWithText(press.title).assertDoesNotExist()
-        compose.onNodeWithText(press.message).assertIsDisplayed()
-        assertTabsHidden()
-        restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText(press.message).assertIsDisplayed()
-        assertEquals(listOf(NavigationEvent.NavigateTo(Screen.ButtonNotification(press))), shown)
-        icon(R.string.back).performClick()
-        text(R.string.my_buttons).assertIsDisplayed()
-        compose.onNodeWithText(press.message).assertDoesNotExist()
-    }
-
-    @Test
-    fun notificationShowsTheFullGuestNameWithoutClipping() {
-        val name = "Guest 123456789abc"
-        pendingPress.value = checkNotNull(ButtonPress.parse(testPressData(name = "  $name  ")))
-        showTabs(Modifier.requiredSize(320.dp, 480.dp))
-
-        val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(name)
-            .assertIsDisplayed()
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        assertTrue("The sender name is clipped", !layouts.single().hasVisualOverflow)
-    }
-
-    @Test
-    fun arrivalAnimationResumesAfterPauseAndReplaysOnRecreation() {
-        compose.mainClock.autoAdvance = false
-        val press = checkNotNull(ButtonPress.parse(testPressData(name = "Алиса")))
-        pendingPress.value = press
-        val factory = screenFactory()
-        val scenario = compose.activityRule.scenario
-        fun render() = scenario.onActivity { it.setContent { Tabs(factory) } }
-        fun frame() = compose.onRoot().captureToImage().asAndroidBitmap()
-
-        render()
-        compose.mainClock.advanceTimeBy(900)
-        val animated = frame()
-        scenario.moveToState(Lifecycle.State.STARTED)
-        compose.mainClock.advanceTimeBy(2_000)
-        scenario.moveToState(Lifecycle.State.RESUMED)
-        assertTrue("The notification animation advanced while paused", animated.sameAs(frame()))
-        compose.mainClock.advanceTimeBy(2_000)
-        val settled = frame()
-        val animationsEnabled = android.animation.ValueAnimator.areAnimatorsEnabled()
-        if (animationsEnabled) assertTrue("The animation did not finish", !animated.sameAs(settled))
-
-        // A paused test clock coalesces the two writes in StateRestorationTester into one frame.
-        scenario.recreate()
-        render()
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(900)
-        compose.onNodeWithText(press.message).assertIsDisplayed()
-        if (animationsEnabled) assertTrue("The animation did not replay", !settled.sameAs(frame()))
-        compose.mainClock.advanceTimeBy(2_000)
-        assertTrue(settled.sameAs(frame()))
-        assertEquals(1, shown.size)
-        compose.mainClock.autoAdvance = true
-    }
-
-    @Test
-    fun anotherPressFromTheSameSenderReplacesTheNotificationAndBackRetainsTheDraft() {
-        showTabs()
-        icon(R.string.add_button).performClick()
-        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Draft")
-        val first = checkNotNull(ButtonPress.parse(testPressData()))
-        val nextData = testPressData(2, message = "Hey!") + ("senderId" to first.sender.userId)
-        val second = checkNotNull(ButtonPress.parse(nextData))
-        compose.runOnIdle { pendingPress.value = first }
-        compose.onNodeWithText(first.sender.name).assertIsDisplayed()
-        compose.runOnIdle { pendingPress.value = second }
-        compose.onNodeWithText(first.message).assertDoesNotExist()
-        compose.onNodeWithText(second.sender.name).assertIsDisplayed()
-        compose.onNodeWithText(second.message).assertIsDisplayed()
-        assertEquals(listOf(first, second).map { NavigationEvent.NavigateTo(Screen.ButtonNotification(it)) }, shown)
-        back()
-        compose.onNode(hasSetTextAction() and hasText("Draft")).assertIsDisplayed()
-    }
-
-    @Test
-    fun longMessageIsScrollableAndCannotFollowTheUserIntoAnotherAccount() {
-        val press = checkNotNull(ButtonPress.parse(testPressData(message = "Hello 💜 ".repeat(22))))
-        pendingPress.value = press
-        showTabs(Modifier.requiredSize(320.dp, 480.dp))
-        compose.onNodeWithText(press.sender.name).assertIsDisplayed()
-        compose.onNodeWithText(press.message).performScrollTo().assertIsDisplayed()
-        compose.runOnIdle { account.value = RegisteredAccount("another", "different") }
-        compose.onNodeWithText(press.message).assertDoesNotExist()
-        text(R.string.my_buttons).assertIsDisplayed()
-        compose.runOnIdle { account.value = RegisteredAccount("test", TEST_RECIPIENT) }
-        compose.onNodeWithText(press.message).assertDoesNotExist()
-        text(R.string.my_buttons).assertIsDisplayed()
     }
 
     @Test

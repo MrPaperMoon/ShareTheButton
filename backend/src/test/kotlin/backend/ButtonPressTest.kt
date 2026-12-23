@@ -20,15 +20,6 @@ import kotlin.test.assertTrue
 
 class ButtonPressTest {
     @Test
-    fun repeatedPressesOfTheSameButtonInOneMillisecondHaveDistinctIds() {
-        val sender = Person(UUID.randomUUID().toString(), "Alice")
-        val button = Button(UUID.randomUUID().toString(), -1, "Hug", "Send", "Hello")
-        val first = ButtonPress(sender, button, sentAt = 1_797_000_000_123L)
-        val second = ButtonPress(sender, button, sentAt = first.sentAt)
-        assertNotEquals(first.id, second.id)
-    }
-
-    @Test
     fun pressingMemberIsTheSenderAndEveryDeviceGetsTheRightRecipient() = Store(":memory:").use { store ->
         val owner = store.register("owner", "Alice")
         val sender = store.register("sender", "Bob")

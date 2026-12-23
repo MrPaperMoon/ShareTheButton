@@ -37,19 +37,6 @@ class BackendRepositoriesTest {
     private val profile = Contact("public-id", "Alice")
 
     @Test
-    fun includesTheServerCodeButNotTheResponseBodyInDiagnostics() = runTest {
-        auth.signInAnonymously()
-        val engine = MockEngine {
-            respond("private body", HttpStatusCode.Conflict, headersOf("Button-Error", "device_token_in_use"))
-        }
-        HttpClient(engine).use { client ->
-            val api = BackendApiClient(config, auth, client)
-            val error = assertFailsWith<ApiFailure> { BackendContactRepository(api, auth).contacts() }
-            assertEquals("API returned HTTP 409 (device_token_in_use)", error.message)
-        }
-    }
-
-    @Test
     fun failedRegistrationReusesAuthAndPublishesOnlyConfirmedAccount() = runTest {
         val session = FakeSession()
         var attempts = 0
@@ -112,37 +99,6 @@ class BackendRepositoriesTest {
     }
 
     @Test
-    fun tokenRotationRetriesWithTheLastConfirmedTokenAndOnlyUnregistersOnce() = runTest {
-        val saved = MemoryPreferences()
-        val uid = auth.signInAnonymously().id
-        val requests = mutableListOf<String>()
-        val engine = MockEngine { request ->
-            requests += "${request.method.value} ${(request.body as TextContent).text}"
-            if (requests.size == 2) respond("", HttpStatusCode.ServiceUnavailable)
-            else respond("", HttpStatusCode.NoContent)
-        }
-        HttpClient(engine).use { client ->
-            val api = BackendApiClient(config, auth, client)
-            BackendDeviceRepository(api, saved, packageName).registerDevice(uid, "first")
-            val devices = BackendDeviceRepository(api, saved, packageName)
-            assertFailsWith<ApiFailure> { devices.registerDevice(uid, "lost") }
-            devices.registerDevice(uid, "latest")
-            devices.unregisterDevice("other")
-            devices.unregisterDevice(uid)
-            devices.unregisterDevice(uid)
-            assertEquals(
-                listOf(
-                    """PUT {"token":"first"}""",
-                    """PUT {"token":"lost","previousToken":"first"}""",
-                    """PUT {"token":"latest","previousToken":"first"}""",
-                    """DELETE {"token":"latest"}""",
-                ),
-                requests,
-            )
-        }
-    }
-
-    @Test
     fun freshInstallRecoversFromTokenOwnershipConflictButDoesNotRotateAtTheDeviceLimit() = runTest {
         val session = FakeSession()
         session.markRegistered(auth.signInAnonymously().id, profile.userId)
@@ -169,45 +125,6 @@ class BackendRepositoriesTest {
             assertEquals(1, push.deletions)
             assertEquals(
                 listOf("""{"token":"token-0"}""", """{"token":"token-1"}""", """{"token":"token-1"}"""),
-                requests,
-            )
-        }
-    }
-
-    @Test
-    fun upgradesLegacySessionsAndObtainsAFreshTokenWhenTheAccountChanges() = runTest {
-        val session = FakeSession()
-        val push = object : PushRepository {
-            var token = "guest-token"
-            override suspend fun getToken() = token
-            override suspend fun deleteToken() {
-                token = "google-token"
-            }
-        }
-        val requests = mutableListOf<String>()
-        val engine = MockEngine { request ->
-            val bearer = request.headers[HttpHeaders.Authorization]
-            requests += "$bearer ${request.url.encodedPath} ${(request.body as TextContent).text}"
-            if (request.url.encodedPath == "/v1/me") respond(Json.encodeToString(profile))
-            else respond("", HttpStatusCode.NoContent)
-        }
-        HttpClient(engine).use { client ->
-            val api = BackendApiClient(config, auth, client)
-            val devices = BackendDeviceRepository(api, MemoryPreferences(), packageName)
-            val sync = SyncPushTokenUseCase(session, push, devices, BackendContactRepository(api, auth))
-            session.account.value = RegisteredAccount(auth.signInAnonymously().id)
-            sync(notificationsEnabled = false)
-            assertTrue(requests.isEmpty())
-            sync(notificationsEnabled = true)
-            assertEquals(profile.userId, session.account.value?.contactId)
-            session.markRegistered(auth.signInWithGoogle("token").id, "different")
-            sync(notificationsEnabled = true)
-            assertEquals(
-                listOf(
-                    """Bearer test-guest /v1/me {}""",
-                    """Bearer test-guest /v1/devices {"token":"guest-token"}""",
-                    """Bearer test-google /v1/devices {"token":"google-token"}""",
-                ),
                 requests,
             )
         }

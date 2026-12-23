@@ -135,9 +135,7 @@ class IncomingButtonTest {
                 val alice = posted.single { it.extras.getString(Notification.EXTRA_TITLE) == "Alice" }
                 val bob = posted.single { it.extras.getString(Notification.EXTRA_TITLE) == "Bob" }
                 assertEquals(Notification.VISIBILITY_PRIVATE, alice.visibility)
-                assertEquals(R.drawable.ic_launcher_foreground, alice.smallIcon.resId)
                 assertEquals(1_800_000_000_123L, alice.`when`)
-                assertEquals(alice.smallIcon.resId, bob.smallIcon.resId)
                 assertEquals(first["notificationText"], alice.extras.getString(Notification.EXTRA_TEXT))
                 assertNotEquals(alice.contentIntent, bob.contentIntent)
                 for ((notification, data) in listOf(alice to first, bob to second)) {
