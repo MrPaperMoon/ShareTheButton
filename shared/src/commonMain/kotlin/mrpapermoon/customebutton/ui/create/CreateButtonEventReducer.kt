@@ -49,7 +49,7 @@ class CreateButtonEventReducer(
     }
 
     private fun submit() {
-        val snapshot = draft()
+        val snapshot = draft().forReview()
         if (snapshot.hasEmptyFields) {
             state.updateIf({ it.enabled }) { it.copy(error = UiError.Input) }
             return

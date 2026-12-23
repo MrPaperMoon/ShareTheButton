@@ -39,15 +39,21 @@ class ButtonSaveTest {
             CreateButtonActor(repository),
             backgroundScope,
         )
+        val prefix = "A".repeat(22)
+        reducer(DraftButtonEvent.TitleChanged("  $prefix  B "))
+        reducer(DraftButtonEvent.ActionChanged(" \tSend  now\u00A0"))
+        reducer(DraftButtonEvent.NotificationChanged(" Miss\t\n\u00A0you!\u0085"))
         reducer(CreateButtonEvent.Save)
         reducer(CreateButtonEvent.Save)
         reducer(DraftButtonEvent.TitleChanged("Too late"))
         runCurrent()
 
-        assertEquals(initialDraft, draft.value)
         assertNull(state.value.createdButtonId)
+        assertEquals(1, repository.attempts.size)
         val saved = repository.attempts.single()
-        assertEquals(initialDraft.title, saved.title)
+        assertEquals("$prefix B", saved.title)
+        assertEquals("Send now", saved.actionText)
+        assertEquals("Miss you!", saved.notificationText)
 
         gate.complete(Unit)
         runCurrent()
