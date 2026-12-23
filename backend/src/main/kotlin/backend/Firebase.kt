@@ -137,7 +137,7 @@ internal class FcmSender(
             putJsonObject("android") {
                 put("priority", "HIGH")
                 put("ttl", "0s")
-                put("restricted_package_name", "mrpapermoon.customebutton")
+                put("restricted_package_name", device.packageName)
             }
             putJsonObject("data") {
                 put("type", "button_press")
@@ -150,7 +150,6 @@ internal class FcmSender(
                 put("title", press.button.title)
                 put("notificationText", press.button.notificationText)
                 put("color", press.button.color.toString())
-                put("icon", press.button.icon)
             }
         }
     }

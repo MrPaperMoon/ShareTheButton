@@ -2,9 +2,12 @@ package backend
 
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import java.util.UUID
@@ -31,7 +34,7 @@ class ButtonPressTest {
         val sender = store.register("sender", "Bob")
         val peer = store.register("peer", "Carol")
         val outsider = store.register("outsider", "Dave")
-        val button = Button(UUID.randomUUID().toString(), -1, "Hug", "Send", "Thinking of you 💜", "heart")
+        val button = Button(UUID.randomUUID().toString(), -1, "Hug", "Send", "Thinking of you 💜")
         store.putButton(owner.userId, button)
         store.joinButton(sender.userId, button.id, button.title)
         store.joinButton(peer.userId, button.id, button.title)
@@ -45,10 +48,10 @@ class ButtonPressTest {
         store.registerDevice(sender.userId, "self")
         store.registerDevice(outsider.userId, "not-a-member")
         val sent = ConcurrentHashMap<PushDevice, ButtonPress>()
-        val first = PushDevice(owner.userId, "first")
-        val second = PushDevice(owner.userId, "second")
-        val expired = PushDevice(peer.userId, "expired")
-        val temporary = PushDevice(peer.userId, "temporary")
+        val first = PushDevice(owner.userId, "first", "mrpapermoon.customebutton")
+        val second = PushDevice(owner.userId, "second", "mrpapermoon.customebutton.debug")
+        val expired = PushDevice(peer.userId, "expired", "mrpapermoon.customebutton")
+        val temporary = PushDevice(peer.userId, "temporary", "mrpapermoon.customebutton")
 
         testApplication {
             application {
@@ -61,6 +64,16 @@ class ButtonPressTest {
                     }
                 }
             }
+            suspend fun updatePackage(query: String) = client.put("/v1/devices?$query") {
+                bearerAuth("owner")
+                contentType(ContentType.Application.Json)
+                setBody(Json.encodeToString(Device("second")))
+            }.status
+            val debug = "packageName=${second.packageName}"
+            assertEquals(HttpStatusCode.NoContent, updatePackage(debug))
+            assertEquals(HttpStatusCode.BadRequest, updatePackage("packageName=other.app"))
+            assertEquals(HttpStatusCode.BadRequest, updatePackage("$debug&packageName=${first.packageName}"))
+
             suspend fun tap(subject: String) = client.post("/v1/buttons/${button.id}/press") {
                 bearerAuth(subject)
                 setBody("""{"senderId":"fake","senderName":"Impostor","notificationText":"fake"}""")

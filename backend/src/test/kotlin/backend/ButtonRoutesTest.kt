@@ -13,21 +13,24 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ButtonRoutesTest {
     @Test
-    fun legacyButtonsGetANeutralIconAndNewIconsSurviveSharingAndEdits() = Store(":memory:").use { store ->
+    fun membersSeeTheLastValidButtonAfterSharingAndEdits() = Store(":memory:").use { store ->
         store.register("alice", null)
         store.register("bob", null)
         val id = UUID.randomUUID().toString()
         val path = "/v1/buttons/$id"
-        val fields = """"id":"$id","color":-1,"title":"Hug","actionText":"Send","notificationText":"Hello""""
+        val fields = """"id":"$id","color":-1,"title":"Hug","actionText":"Send""""
+        val original = Json.parseToJsonElement("""{$fields,"notificationText":"Hello"}""").jsonObject
+        val shared = Json.parseToJsonElement("""{$fields,"notificationText":"See you soon"}""").jsonObject
+        val edited = Json.parseToJsonElement("""{$fields,"notificationText":"I am here"}""").jsonObject
         testApplication {
             application { buttonApi(store, { it }, { _, _ -> PushResult.SENT }) }
             suspend fun save(body: String) = client.put(path) {
@@ -36,21 +39,21 @@ class ButtonRoutesTest {
                 setBody(body)
             }
 
-            assertEquals("message", save("{$fields}").icon())
-            assertEquals("heart", save("""{$fields,"icon":"heart"}""").icon())
+            assertEquals(original, save(original.toString()).button())
+            assertEquals(shared, save(shared.toString()).button())
             val joined = client.post("/v1/buttons/join") {
                 bearerAuth("bob")
                 contentType(ContentType.Application.Json)
                 setBody("""{"id":"$id","name":"Hug"}""")
             }
-            assertEquals("heart", joined.icon())
-            assertEquals("work", save("""{$fields,"icon":"work"}""").icon())
-            assertEquals(HttpStatusCode.BadRequest, save("""{$fields,"icon":"unknown"}""").status)
-            assertEquals(HttpStatusCode.BadRequest, save("""{$fields,"icon":null}""").status)
-            assertEquals("work", client.get(path) { bearerAuth("bob") }.icon())
+            assertEquals(shared, joined.button())
+            assertEquals(edited, save(edited.toString()).button())
+            assertEquals(HttpStatusCode.BadRequest, save("""{$fields,"notificationText":""}""").status)
+            assertEquals(HttpStatusCode.BadRequest, save("""{$fields,"notificationText":null}""").status)
+            assertEquals(edited, client.get(path) { bearerAuth("bob") }.button())
             val list = client.get("/v1/buttons") { bearerAuth("bob") }
             val onlyButton = Json.parseToJsonElement(list.bodyAsText()).jsonArray.single().jsonObject
-            assertEquals("work", onlyButton.getValue("icon").jsonPrimitive.content)
+            assertEquals(edited, onlyButton)
         }
     }
 
@@ -85,7 +88,7 @@ class ButtonRoutesTest {
     fun theBodyLimitIsCheckedBeforeDeliveryEvenWhenThePressNeedsNoBody() = Store(":memory:").use { store ->
         val sender = store.register("alice", null)
         val recipient = store.register("bob", null)
-        val button = Button(UUID.randomUUID().toString(), -1, "Call", "Send", "Hello", "work")
+        val button = Button(UUID.randomUUID().toString(), -1, "Call", "Send", "Hello")
         store.putButton(sender.userId, button)
         store.joinButton(recipient.userId, button.id, button.title)
         store.connect(sender.userId, recipient)
@@ -117,8 +120,8 @@ class ButtonRoutesTest {
         }
     }
 
-    private suspend fun HttpResponse.icon(): String {
+    private suspend fun HttpResponse.button(): JsonObject {
         assertEquals(HttpStatusCode.OK, status)
-        return Json.parseToJsonElement(bodyAsText()).jsonObject.getValue("icon").jsonPrimitive.content
+        return Json.parseToJsonElement(bodyAsText()).jsonObject
     }
 }

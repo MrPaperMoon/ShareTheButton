@@ -10,7 +10,6 @@ import kotlinx.serialization.Serializable
  * @property title Name checked when joining the button.
  * @property actionText Label shown on the button.
  * @property notificationText Message sent on each press.
- * @property icon Stable name (`message`, `heart` or `work`). Older requests omit it and default to `message`.
  */
 @Serializable
 data class Button(
@@ -19,5 +18,4 @@ data class Button(
     val title: String,
     val actionText: String,
     val notificationText: String,
-    val icon: String = "message",
 )

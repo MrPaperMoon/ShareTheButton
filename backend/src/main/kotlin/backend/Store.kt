@@ -7,7 +7,9 @@ import java.sql.DriverManager
 import java.sql.ResultSet
 import java.util.UUID
 
-private val supportedIcons = setOf("message", "heart", "work")
+private const val BUTTON_COLUMNS = "b.id, b.color, b.title, b.action_text, b.notification_text"
+internal const val RELEASE_PACKAGE = "mrpapermoon.customebutton"
+private const val DEBUG_PACKAGE = "$RELEASE_PACKAGE.debug"
 
 /** Single-node transactional store. Its blocking methods run on the server's I/O dispatcher. */
 class Store(path: String) : AutoCloseable {
@@ -29,9 +31,9 @@ class Store(path: String) : AutoCloseable {
             }
             write {
                 val version = checkNotNull(one("PRAGMA user_version") { getInt(1) })
-                check(version in 0..2) { "Unsupported database schema version" }
+                check(version in 0..3) { "Unsupported database schema version" }
                 if (version == 0) createSchema()
-                if (version < 2) addButtonIcon()
+                if (version < 3) addDevicePackage()
             }
         } catch (failure: Throwable) {
             db.close()
@@ -39,13 +41,14 @@ class Store(path: String) : AutoCloseable {
         }
     }
 
-    private fun addButtonIcon() {
+    // Both earlier schemas restricted all deliveries to the release package.
+    private fun addDevicePackage() {
         db.createStatement().use { sql ->
             sql.execute(
-                """ALTER TABLE buttons ADD COLUMN icon TEXT NOT NULL DEFAULT 'message'
-                   CHECK(icon IN ('message', 'heart', 'work'))"""
+                """ALTER TABLE devices ADD COLUMN package_name TEXT NOT NULL DEFAULT '$RELEASE_PACKAGE'
+                   CHECK(package_name IN ('$RELEASE_PACKAGE', '$DEBUG_PACKAGE'))"""
             )
-            sql.execute("PRAGMA user_version = 2")
+            sql.execute("PRAGMA user_version = 3")
         }
     }
 
@@ -143,7 +146,7 @@ class Store(path: String) : AutoCloseable {
 
     fun buttons(uid: String): List<Button> = synchronized(db) {
         rows(
-            """SELECT b.* FROM buttons b JOIN memberships m ON m.button_id = b.id
+            """SELECT $BUTTON_COLUMNS FROM buttons b JOIN memberships m ON m.button_id = b.id
                WHERE m.uid = ? ORDER BY b.title COLLATE NOCASE, b.id""", uid
         ) { asButton() }
     }
@@ -154,13 +157,13 @@ class Store(path: String) : AutoCloseable {
 
     private fun memberButton(uid: String, id: String): Button =
         one(
-            """SELECT b.* FROM buttons b JOIN memberships m ON m.button_id = b.id
+            """SELECT $BUTTON_COLUMNS FROM buttons b JOIN memberships m ON m.button_id = b.id
                WHERE m.uid = ? AND b.id = ?""", uid, id
         ) { asButton() } ?: throw ApiError(404)
 
     /**
      * Create a button and its owner's membership, or replace the owner's existing button.
-     * Edits keep all memberships. Unknown icons leave the stored button unchanged.
+     * Edits keep all memberships. Invalid fields leave the stored button unchanged.
      *
      * @throws ApiError for invalid fields (400), a different owner (404) or a full button list (409).
      */
@@ -169,22 +172,21 @@ class Store(path: String) : AutoCloseable {
         checkText(button.title, 40)
         checkText(button.actionText, 24)
         checkText(button.notificationText, 200)
-        if (button.icon !in supportedIcons) throw ApiError(400)
         val owner = one("SELECT owner FROM buttons WHERE id = ?", button.id) { getString(1) }
         if (owner == null) {
             checkButtonCapacity(uid)
             update(
-                """INSERT INTO buttons(id, owner, color, title, action_text, notification_text, icon)
-                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                button.id, uid, button.color, button.title, button.actionText, button.notificationText, button.icon
+                """INSERT INTO buttons(id, owner, color, title, action_text, notification_text)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                button.id, uid, button.color, button.title, button.actionText, button.notificationText
             )
             update("INSERT INTO memberships(uid, button_id) VALUES (?, ?)", uid, button.id)
         } else {
             if (owner != uid) throw ApiError(404)
             update(
-                """UPDATE buttons SET color = ?, title = ?, action_text = ?, notification_text = ?, icon = ?
+                """UPDATE buttons SET color = ?, title = ?, action_text = ?, notification_text = ?
                    WHERE id = ? AND owner = ?""",
-                button.color, button.title, button.actionText, button.notificationText, button.icon, button.id, uid
+                button.color, button.title, button.actionText, button.notificationText, button.id, uid
             )
         }
         button
@@ -193,8 +195,9 @@ class Store(path: String) : AutoCloseable {
     fun joinButton(uid: String, id: String, name: String): Button {
         write { consumeBudget(uid, "join", 20) }
         return write {
-            val button = one("SELECT * FROM buttons WHERE id = ? AND title = ?", id, name) { asButton() }
-                ?: throw ApiError(404)
+            val button = one(
+                "SELECT $BUTTON_COLUMNS FROM buttons b WHERE b.id = ? AND b.title = ?", id, name
+            ) { asButton() } ?: throw ApiError(404)
             if (!exists("SELECT 1 FROM memberships WHERE uid = ? AND button_id = ?", uid, id)) {
                 checkButtonCapacity(uid)
                 update("INSERT INTO memberships(uid, button_id) VALUES (?, ?)", uid, id)
@@ -212,18 +215,36 @@ class Store(path: String) : AutoCloseable {
         if (update("DELETE FROM buttons WHERE id = ? AND owner = ?", id, uid) == 0) throw ApiError(404)
     }
 
-    fun registerDevice(uid: String, token: String, previousToken: String? = null) = write {
+    /**
+     * Bind [token] to [uid] and the Android application that obtained it.
+     * Repeating a token refreshes its package without using another slot. A rotation releases
+     * only this owner's [previousToken] in the same transaction. Failures leave all bindings intact.
+     *
+     * @param packageName Either `mrpapermoon.customebutton` (default) or `mrpapermoon.customebutton.debug`.
+     * @throws ApiError for an invalid token or package (400), a token owned by another user
+     * (409, device_token_in_use), or more than eight installations after rotation (409).
+     */
+    fun registerDevice(
+        uid: String,
+        token: String,
+        previousToken: String? = null,
+        packageName: String = RELEASE_PACKAGE,
+    ) = write {
+        if (packageName != RELEASE_PACKAGE && packageName != DEBUG_PACKAGE) throw ApiError(400)
         checkToken(token)
+        val existing = one("SELECT uid FROM devices WHERE token = ?", token) { getString(1) }
+        if (existing != null && existing != uid) throw ApiError(409, "device_token_in_use")
         if (previousToken != null && previousToken != token) {
             checkToken(previousToken)
             update("DELETE FROM devices WHERE uid = ? AND token = ?", uid, previousToken)
         }
-        val existing = one("SELECT uid FROM devices WHERE token = ?", token) { getString(1) }
-        if (existing == uid) return@write
-        if (existing != null) throw ApiError(409, "device_token_in_use")
+        if (existing == uid) {
+            update("UPDATE devices SET package_name = ? WHERE token = ?", packageName, token)
+            return@write
+        }
         val count = one("SELECT count(*) FROM devices WHERE uid = ?", uid) { getInt(1) }!!
         if (count >= 8) throw ApiError(409)
-        update("INSERT INTO devices(uid, token) VALUES (?, ?)", uid, token)
+        update("INSERT INTO devices(uid, token, package_name) VALUES (?, ?, ?)", uid, token, packageName)
         Unit
     }
 
@@ -236,7 +257,8 @@ class Store(path: String) : AutoCloseable {
     }
 
     /**
-     * Read the member's button and the devices of contacts who also joined it in one transaction.
+     * Read the member's button and each eligible contact's token and package in one transaction.
+     * Only contacts who also joined the button qualify.
      * Each accepted press spends one unit of the sender's quota, even when no device qualifies.
      * The caller sends the snapshot after this transaction commits.
      *
@@ -246,13 +268,13 @@ class Store(path: String) : AutoCloseable {
         val button = memberButton(uid, id)
         consumeBudget(uid, "tap", 10)
         val devices = rows(
-            """SELECT d.uid, d.token FROM devices d
+            """SELECT d.uid, d.token, d.package_name FROM devices d
                JOIN memberships m ON m.uid = d.uid
                WHERE m.button_id = ? AND d.uid IN (
                    SELECT second FROM contacts WHERE first = ?
                    UNION ALL SELECT first FROM contacts WHERE second = ?
                ) LIMIT 65""", id, uid, uid
-        ) { PushDevice(getString(1), getString(2)) }
+        ) { PushDevice(getString(1), getString(2), getString(3)) }
         if (devices.size > 64) throw ApiError(409)
         PushDelivery(button, devices)
     }
@@ -280,7 +302,6 @@ class Store(path: String) : AutoCloseable {
         title = getString("title"),
         actionText = getString("action_text"),
         notificationText = getString("notification_text"),
-        icon = getString("icon"),
     )
 
     private fun update(sql: String, vararg args: Any) = db.prepareStatement(sql).use { stmt ->

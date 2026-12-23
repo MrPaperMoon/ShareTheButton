@@ -18,9 +18,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FirebaseTest {
-    private val button = Button("button-id", -142, "Есть минутка?", "Ping", "Посмотри на кнопку 💜", "heart")
+    private val button = Button("button-id", -142, "Есть минутка?", "Ping", "Посмотри на кнопку 💜")
     private val press = ButtonPress(Person("sender-id", "Алиса"), button, sentAt = 1_797_000_000_123L)
-    private val device = PushDevice("recipient-id", "installation")
+    private val device = PushDevice("recipient-id", "installation", "mrpapermoon.customebutton.debug")
 
     @Test
     fun usesVerifiedDefaultTenantSubjectAcrossGuestAndGoogleProviders() {
@@ -47,7 +47,7 @@ class FirebaseTest {
             val android = message.getValue("android").jsonObject
             assertEquals("HIGH", android.getValue("priority").jsonPrimitive.content)
             assertEquals("0s", android.getValue("ttl").jsonPrimitive.content)
-            assertEquals("mrpapermoon.customebutton", android.getValue("restricted_package_name").jsonPrimitive.content)
+            assertEquals(device.packageName, android.getValue("restricted_package_name").jsonPrimitive.content)
             val data = message.getValue("data").jsonObject
             assertTrue(data.values.all { it.jsonPrimitive.isString })
             assertEquals(
@@ -55,7 +55,6 @@ class FirebaseTest {
                     "type" to "button_press",
                     "pressId" to press.id,
                     "sentAt" to "1797000000123",
-                    "icon" to "heart",
                     "senderId" to press.sender.userId,
                     "senderName" to press.sender.name,
                     "recipientId" to device.userId,

@@ -27,6 +27,7 @@ class StoreTest {
                        )"""
                 )
                 sql.execute("CREATE TABLE memberships (uid TEXT NOT NULL, button_id TEXT NOT NULL)")
+                sql.execute("CREATE TABLE devices (token TEXT PRIMARY KEY NOT NULL, uid TEXT NOT NULL)")
                 sql.execute(
                     """INSERT INTO buttons VALUES ('${card.id}', '$owner', -1, 'Hug', 'Send', 'Thinking of you')"""
                 )
@@ -34,7 +35,7 @@ class StoreTest {
                 sql.execute("PRAGMA user_version = 1")
             }
         }
-        val edited = card.copy(icon = "heart")
+        val edited = card.copy(notificationText = "See you soon")
         Store(path).use { store ->
             assertEquals(card, store.button(owner, card.id))
             assertEquals(listOf(card), store.buttons(member))
@@ -44,7 +45,7 @@ class StoreTest {
             db.createStatement().use { sql ->
                 sql.executeQuery("PRAGMA user_version").use { rows ->
                     assertTrue(rows.next())
-                    assertEquals(2, rows.getInt(1))
+                    assertEquals(3, rows.getInt(1))
                 }
             }
         }
@@ -135,7 +136,7 @@ class StoreTest {
         listOf(sender, recipient, outsider, friend).forEach { store.registerDevice(it.userId, it.userId) }
         assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(outsider.userId, recipient.userId) }.status)
         store.unregisterDevice(outsider.userId, recipient.userId)
-        val target = PushDevice(recipient.userId, recipient.userId)
+        val target = PushDevice(recipient.userId, recipient.userId, "mrpapermoon.customebutton")
         assertEquals(PushDelivery(card, listOf(target)), store.preparePush(sender.userId, card.id))
         assertEquals(404, assertFailsWith<ApiError> { store.preparePush(friend.userId, card.id) }.status)
         store.unregisterDevice(recipient.userId, recipient.userId)

@@ -133,7 +133,8 @@ internal fun Application.buttonApi(store: Store, identity: IdentityVerifier, pus
                     put("/devices") {
                         val device = call.receive<Device>()
                         validateText(device.token, 4096)
-                        call.asUser(store) { store.registerDevice(it, device.token, device.previousToken) }
+                        val packageName = call.devicePackage()
+                        call.asUser(store) { store.registerDevice(it, device.token, device.previousToken, packageName) }
                         call.respond(HttpStatusCode.NoContent)
                     }
                     delete("/devices") {
@@ -181,6 +182,11 @@ private val uuid = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 
 private fun validateText(text: String, max: Int) {
     if (text.isBlank() || text.length > max || text.any { it.isISOControl() }) throw ApiError(400)
+}
+
+private fun ApplicationCall.devicePackage(): String {
+    val values = request.queryParameters.getAll("packageName") ?: return RELEASE_PACKAGE
+    return values.singleOrNull() ?: throw ApiError(400)
 }
 
 private fun ApplicationCall.subject(): String = principal<String>() ?: throw ApiError(401)
