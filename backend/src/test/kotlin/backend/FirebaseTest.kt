@@ -18,8 +18,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FirebaseTest {
-    private val button = Button("button-id", -142, "Есть минутка?", "Ping", "Посмотри на кнопку 💜")
-    private val press = ButtonPress("press-id", Person("sender-id", "Алиса"), "recipient-id", button)
+    private val button = Button("button-id", -142, "Есть минутка?", "Ping", "Посмотри на кнопку 💜", "heart")
+    private val press = ButtonPress(Person("sender-id", "Алиса"), button, sentAt = 1_797_000_000_123L)
+    private val device = PushDevice("recipient-id", "installation")
 
     @Test
     fun usesVerifiedDefaultTenantSubjectAcrossGuestAndGoogleProviders() {
@@ -29,7 +30,8 @@ class FirebaseTest {
         assertNull(acceptedSubject("", claims("google.com")))
         assertNull(acceptedSubject("uid", claims("custom")))
         assertNull(acceptedSubject("uid", mapOf("email" to "test@example.org")))
-        assertNull(acceptedSubject("uid", mapOf("firebase" to mapOf("sign_in_provider" to "google.com", "tenant" to "other"))))
+        val tenant = mapOf("sign_in_provider" to "google.com", "tenant" to "other")
+        assertNull(acceptedSubject("uid", mapOf("firebase" to tenant)))
     }
 
     @Test
@@ -44,6 +46,7 @@ class FirebaseTest {
             assertFalse("notification" in message)
             val android = message.getValue("android").jsonObject
             assertEquals("HIGH", android.getValue("priority").jsonPrimitive.content)
+            assertEquals("0s", android.getValue("ttl").jsonPrimitive.content)
             assertEquals("mrpapermoon.customebutton", android.getValue("restricted_package_name").jsonPrimitive.content)
             val data = message.getValue("data").jsonObject
             assertTrue(data.values.all { it.jsonPrimitive.isString })
@@ -51,9 +54,11 @@ class FirebaseTest {
                 mapOf(
                     "type" to "button_press",
                     "pressId" to press.id,
+                    "sentAt" to "1797000000123",
+                    "icon" to "heart",
                     "senderId" to press.sender.userId,
                     "senderName" to press.sender.name,
-                    "recipientId" to press.recipientId,
+                    "recipientId" to device.userId,
                     "buttonId" to button.id,
                     "title" to button.title,
                     "notificationText" to button.notificationText,
@@ -65,16 +70,21 @@ class FirebaseTest {
         }
         HttpClient(engine).use { client ->
             val sender = FcmSender(client, "demo-button") { "test-credential" }
-            assertEquals(PushResult.SENT, sender.send("installation", press))
+            assertEquals(PushResult.SENT, sender.send(device, press))
         }
     }
 
     @Test
     fun onlyPermanentFcmTokenFailureUnregistersAnInstallation() = runBlocking {
-        val unregistered = """{"error":{"details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"UNREGISTERED"}]}}"""
+        val unregistered = """
+            {"error":{"details":[{
+                "@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError",
+                "errorCode":"UNREGISTERED"
+            }]}}
+        """.trimIndent()
         suspend fun outcome(status: HttpStatusCode, body: String): PushResult =
             HttpClient(MockEngine { respond(body, status) }).use { client ->
-                FcmSender(client, "demo-button") { "test-credential" }.send("token", press)
+                FcmSender(client, "demo-button") { "test-credential" }.send(device, press)
             }
         assertEquals(PushResult.UNREGISTERED, outcome(HttpStatusCode.NotFound, unregistered))
         assertEquals(PushResult.FAILED, outcome(HttpStatusCode.NotFound, "{}"))

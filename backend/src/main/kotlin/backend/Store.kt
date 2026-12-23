@@ -7,11 +7,7 @@ import java.sql.DriverManager
 import java.sql.ResultSet
 import java.util.UUID
 
-data class PushDevice(val userId: String, val token: String) {
-    override fun toString() = "PushDevice(userId=$userId)"
-}
-
-data class PushDelivery(val button: Button, val devices: List<PushDevice>)
+private val supportedIcons = setOf("message", "heart", "work")
 
 /** Single-node transactional store. Its blocking methods run on the server's I/O dispatcher. */
 class Store(path: String) : AutoCloseable {
@@ -32,15 +28,24 @@ class Store(path: String) : AutoCloseable {
                 sql.execute("PRAGMA journal_mode = WAL")
             }
             write {
-                when (one("PRAGMA user_version") { getInt(1) }) {
-                    0 -> createSchema()
-                    1 -> Unit
-                    else -> error("Unsupported database schema version")
-                }
+                val version = checkNotNull(one("PRAGMA user_version") { getInt(1) })
+                check(version in 0..2) { "Unsupported database schema version" }
+                if (version == 0) createSchema()
+                if (version < 2) addButtonIcon()
             }
         } catch (failure: Throwable) {
             db.close()
             throw failure
+        }
+    }
+
+    private fun addButtonIcon() {
+        db.createStatement().use { sql ->
+            sql.execute(
+                """ALTER TABLE buttons ADD COLUMN icon TEXT NOT NULL DEFAULT 'message'
+                   CHECK(icon IN ('message', 'heart', 'work'))"""
+            )
+            sql.execute("PRAGMA user_version = 2")
         }
     }
 
@@ -153,26 +158,33 @@ class Store(path: String) : AutoCloseable {
                WHERE m.uid = ? AND b.id = ?""", uid, id
         ) { asButton() } ?: throw ApiError(404)
 
+    /**
+     * Create a button and its owner's membership, or replace the owner's existing button.
+     * Edits keep all memberships. Unknown icons leave the stored button unchanged.
+     *
+     * @throws ApiError for invalid fields (400), a different owner (404) or a full button list (409).
+     */
     fun putButton(uid: String, button: Button): Button = write {
         if (runCatching { UUID.fromString(button.id).toString() }.getOrNull() != button.id) throw ApiError(400)
         checkText(button.title, 40)
         checkText(button.actionText, 24)
         checkText(button.notificationText, 200)
+        if (button.icon !in supportedIcons) throw ApiError(400)
         val owner = one("SELECT owner FROM buttons WHERE id = ?", button.id) { getString(1) }
         if (owner == null) {
             checkButtonCapacity(uid)
             update(
-                """INSERT INTO buttons(id, owner, color, title, action_text, notification_text)
-                   VALUES (?, ?, ?, ?, ?, ?)""",
-                button.id, uid, button.color, button.title, button.actionText, button.notificationText
+                """INSERT INTO buttons(id, owner, color, title, action_text, notification_text, icon)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                button.id, uid, button.color, button.title, button.actionText, button.notificationText, button.icon
             )
             update("INSERT INTO memberships(uid, button_id) VALUES (?, ?)", uid, button.id)
         } else {
             if (owner != uid) throw ApiError(404)
             update(
-                """UPDATE buttons SET color = ?, title = ?, action_text = ?, notification_text = ?
+                """UPDATE buttons SET color = ?, title = ?, action_text = ?, notification_text = ?, icon = ?
                    WHERE id = ? AND owner = ?""",
-                button.color, button.title, button.actionText, button.notificationText, button.id, uid
+                button.color, button.title, button.actionText, button.notificationText, button.icon, button.id, uid
             )
         }
         button
@@ -223,7 +235,13 @@ class Store(path: String) : AutoCloseable {
         if (token.length !in 1..4096 || token.any { it !in '!'..'~' }) throw ApiError(400)
     }
 
-    /** Resolve everything server-side before making network calls outside this transaction. */
+    /**
+     * Read the member's button and the devices of contacts who also joined it in one transaction.
+     * Each accepted press spends one unit of the sender's quota, even when no device qualifies.
+     * The caller sends the snapshot after this transaction commits.
+     *
+     * @throws ApiError for a missing membership (404), over 64 target devices (409) or exhausted quota (429).
+     */
     fun preparePush(uid: String, id: String): PushDelivery = write {
         val button = memberButton(uid, id)
         consumeBudget(uid, "tap", 10)
@@ -257,7 +275,12 @@ class Store(path: String) : AutoCloseable {
     }
 
     private fun ResultSet.asButton() = Button(
-        getString("id"), getInt("color"), getString("title"), getString("action_text"), getString("notification_text")
+        id = getString("id"),
+        color = getInt("color"),
+        title = getString("title"),
+        actionText = getString("action_text"),
+        notificationText = getString("notification_text"),
+        icon = getString("icon"),
     )
 
     private fun update(sql: String, vararg args: Any) = db.prepareStatement(sql).use { stmt ->

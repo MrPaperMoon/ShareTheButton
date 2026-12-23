@@ -12,15 +12,26 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class ButtonPressTest {
+    @Test
+    fun repeatedPressesOfTheSameButtonInOneMillisecondHaveDistinctIds() {
+        val sender = Person(UUID.randomUUID().toString(), "Alice")
+        val button = Button(UUID.randomUUID().toString(), -1, "Hug", "Send", "Hello")
+        val first = ButtonPress(sender, button, sentAt = 1_797_000_000_123L)
+        val second = ButtonPress(sender, button, sentAt = first.sentAt)
+        assertNotEquals(first.id, second.id)
+    }
+
     @Test
     fun pressingMemberIsTheSenderAndEveryDeviceGetsTheRightRecipient() = Store(":memory:").use { store ->
         val owner = store.register("owner", "Alice")
         val sender = store.register("sender", "Bob")
         val peer = store.register("peer", "Carol")
         val outsider = store.register("outsider", "Dave")
-        val button = Button(UUID.randomUUID().toString(), -1, "Hug", "Send", "Thinking of you 💜")
+        val button = Button(UUID.randomUUID().toString(), -1, "Hug", "Send", "Thinking of you 💜", "heart")
         store.putButton(owner.userId, button)
         store.joinButton(sender.userId, button.id, button.title)
         store.joinButton(peer.userId, button.id, button.title)
@@ -33,13 +44,17 @@ class ButtonPressTest {
         store.registerDevice(peer.userId, "temporary")
         store.registerDevice(sender.userId, "self")
         store.registerDevice(outsider.userId, "not-a-member")
-        val sent = ConcurrentHashMap<String, ButtonPress>()
+        val sent = ConcurrentHashMap<PushDevice, ButtonPress>()
+        val first = PushDevice(owner.userId, "first")
+        val second = PushDevice(owner.userId, "second")
+        val expired = PushDevice(peer.userId, "expired")
+        val temporary = PushDevice(peer.userId, "temporary")
 
         testApplication {
             application {
-                buttonApi(store, { it }) { token, press ->
-                    sent[token] = press
-                    when (token) {
+                buttonApi(store, { it }) { device, press ->
+                    sent[device] = press
+                    when (device.token) {
                         "expired" -> PushResult.UNREGISTERED
                         "temporary" -> PushResult.FAILED
                         else -> PushResult.SENT
@@ -51,20 +66,25 @@ class ButtonPressTest {
                 setBody("""{"senderId":"fake","senderName":"Impostor","notificationText":"fake"}""")
             }
             assertEquals(HttpStatusCode.NotFound, tap("outsider").status)
+            val before = System.currentTimeMillis()
             val response = tap("sender")
+            val after = System.currentTimeMillis()
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals(DeliveryReport(2, 2), Json.decodeFromString<DeliveryReport>(response.bodyAsText()))
-            assertEquals(setOf("first", "second", "expired", "temporary"), sent.keys)
-            val id = UUID.fromString(sent.getValue("first").id).toString()
-            val expected = ButtonPress(id, sender, owner.userId, button)
-            assertEquals(expected, sent["first"])
-            assertEquals(expected, sent["second"])
-            assertEquals(expected.copy(recipientId = peer.userId), sent["temporary"])
-            assertEquals(sent["temporary"], sent["expired"])
+            assertEquals(setOf(first, second, expired, temporary), sent.keys)
+            val press = sent.getValue(first)
+            val id = UUID.fromString(press.id)
+            assertEquals(press.id, id.toString())
+            assertEquals(8, id.version())
+            assertEquals(2, id.variant())
+            assertEquals(sender, press.sender)
+            assertEquals(button, press.button)
+            assertTrue(press.sentAt in before..after)
+            sent.values.forEach { assertSame(press, it) }
             sent.clear()
             assertEquals(HttpStatusCode.OK, tap("sender").status)
-            assertEquals(setOf("first", "second", "temporary"), sent.keys)
-            assertNotEquals(id, sent.getValue("first").id)
+            assertEquals(setOf(first, second, temporary), sent.keys)
+            assertNotEquals(press.id, sent.getValue(first).id)
         }
     }
 }

@@ -1,6 +1,7 @@
 package backend
 
 import java.nio.file.Files
+import java.sql.DriverManager
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -13,6 +14,46 @@ import kotlin.test.assertTrue
 
 class StoreTest {
     @Test
+    fun migratingVersionOnePreservesTheButtonAndItsMembersAcrossRestarts() = withDatabase { path ->
+        val card = button()
+        val owner = randomId()
+        val member = randomId()
+        DriverManager.getConnection("jdbc:sqlite:$path").use { db ->
+            db.createStatement().use { sql ->
+                sql.execute(
+                    """CREATE TABLE buttons (
+                           id TEXT PRIMARY KEY NOT NULL, owner TEXT NOT NULL, color INTEGER NOT NULL,
+                           title TEXT NOT NULL, action_text TEXT NOT NULL, notification_text TEXT NOT NULL
+                       )"""
+                )
+                sql.execute("CREATE TABLE memberships (uid TEXT NOT NULL, button_id TEXT NOT NULL)")
+                sql.execute(
+                    """INSERT INTO buttons VALUES ('${card.id}', '$owner', -1, 'Hug', 'Send', 'Thinking of you')"""
+                )
+                sql.execute("INSERT INTO memberships VALUES ('$owner', '${card.id}'), ('$member', '${card.id}')")
+                sql.execute("PRAGMA user_version = 1")
+            }
+        }
+        val edited = card.copy(icon = "heart")
+        Store(path).use { store ->
+            assertEquals(card, store.button(owner, card.id))
+            assertEquals(listOf(card), store.buttons(member))
+            store.putButton(owner, edited)
+        }
+        DriverManager.getConnection("jdbc:sqlite:$path").use { db ->
+            db.createStatement().use { sql ->
+                sql.executeQuery("PRAGMA user_version").use { rows ->
+                    assertTrue(rows.next())
+                    assertEquals(2, rows.getInt(1))
+                }
+            }
+        }
+        Store(path).use { store ->
+            assertEquals(edited, store.button(member, card.id))
+        }
+    }
+
+    @Test
     fun exactInviteCreatesOneMutualContactAndRemainsValidAfterRestart() = withDatabase { path ->
         val person = Store(path).use { store ->
             val me = store.register("alice-auth", "Alice")
@@ -20,8 +61,10 @@ class StoreTest {
             assertNotEquals("alice-auth", me.userId)
             assertEquals(me, store.register("alice-auth", "Other name"))
             assertEquals(401, assertFailsWith<ApiError> { store.userForSubject("unknown") }.status)
-            assertEquals(404, assertFailsWith<ApiError> { store.connect(me.userId, peer.copy(name = "bob & co")) }.status)
-            assertEquals(404, assertFailsWith<ApiError> { store.connect(me.userId, peer.copy(userId = randomId())) }.status)
+            val wrongName = peer.copy(name = "bob & co")
+            val wrongId = peer.copy(userId = randomId())
+            assertEquals(404, assertFailsWith<ApiError> { store.connect(me.userId, wrongName) }.status)
+            assertEquals(404, assertFailsWith<ApiError> { store.connect(me.userId, wrongId) }.status)
             assertTrue(store.contacts(me.userId).isEmpty())
             assertTrue(store.contacts(peer.userId).isEmpty())
             store.connect(me.userId, peer)
