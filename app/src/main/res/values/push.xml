@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="button_channel">Button presses</string>
-    <string name="button_notification">Button notification</string>
-    <string name="notification_icon">Notification icon</string>
-    <string name="icon_message">Message</string>
-    <string name="icon_heart">Heart</string>
-    <string name="icon_work">Work</string>
+    <string name="button_notification">Message</string>
     <string name="notifications_title">Get notified when someone presses a button?</string>
     <string name="notifications_description">You’ll see who pressed a shared button and what they sent. Tap the notification to open the message and animation. You can turn notifications on later in Settings.</string>
     <string name="notifications_continue">Continue</string>

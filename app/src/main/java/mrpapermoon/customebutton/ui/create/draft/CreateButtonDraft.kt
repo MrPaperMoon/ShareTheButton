@@ -86,8 +86,6 @@ fun CreateButtonDraft(
                     Text(stringResource(R.string.select_button_color), color = color.contentColor)
                 }
 
-                ButtonIconPicker(draft.icon, enabled, eventHandler)
-
                 HsvColorPicker(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)

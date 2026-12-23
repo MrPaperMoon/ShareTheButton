@@ -38,7 +38,6 @@ class CreateButtonActor(private val repository: ButtonRepository) : Actor {
                 title = draft.title,
                 actionText = draft.actionText,
                 notificationText = draft.notificationText,
-                icon = draft.icon,
             )
             repository.add(button)
             CreateButtonInternalEvent.Saved(buttonId)

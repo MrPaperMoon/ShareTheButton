@@ -63,13 +63,14 @@ interface STBAndroidGraph : STBGraph {
     @Binds
     fun bindContacts(repository: BackendContactRepository): ContactRepository
 
+    /** Registers FCM tokens for the installed application ID, including any build variant suffix. */
     @Provides
     @SingleIn(AppScope::class)
     fun provideDevices(context: Context, api: BackendApiClient): DeviceRepository {
         val registrations = PreferenceDataStoreFactory.create {
             context.noBackupFilesDir.resolve("push_device.preferences_pb")
         }
-        return BackendDeviceRepository(api, registrations)
+        return BackendDeviceRepository(api, registrations, context.packageName)
     }
 
     @Provides

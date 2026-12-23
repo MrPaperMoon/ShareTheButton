@@ -17,7 +17,7 @@ import mrpapermoon.customebutton.ui.theme.contentColor
 internal val ButtonTileShape = RoundedCornerShape(28.dp)
 
 /**
- * Displays a card in a button or contact list.
+ * Displays a button or a contact, including the sender of a notification.
  *
  * @param title Main text in the card.
  * @param color Card background used to choose a contrasting foreground.
@@ -40,14 +40,15 @@ fun ButtonTile(
         Column(Modifier.padding(24.dp)) {
             Text(
                 title,
+                modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
             if (subtitle != null) {
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp)
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
         }

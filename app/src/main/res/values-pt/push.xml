@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="button_channel">Toques no botão</string>
-    <string name="button_notification">Notificação do botão</string>
-    <string name="notification_icon">Ícone da notificação</string>
-    <string name="icon_message">Mensagem</string>
-    <string name="icon_heart">Coração</string>
-    <string name="icon_work">Trabalho</string>
+    <string name="button_notification">Mensagem</string>
     <string name="notifications_title">Receber avisos quando alguém tocar em um botão?</string>
     <string name="notifications_description">Você verá quem tocou em um botão compartilhado e o que enviou. Toque na notificação para ver a mensagem e a animação. Você pode ativar os avisos depois nas configurações.</string>
     <string name="notifications_continue">Continuar</string>

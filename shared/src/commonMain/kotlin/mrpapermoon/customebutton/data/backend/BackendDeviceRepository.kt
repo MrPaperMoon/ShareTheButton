@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.ktor.http.HttpMethod
+import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -12,15 +13,28 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import mrpapermoon.customebutton.repository.DeviceRepository
 
-/** The registration belongs to this installation. The local store must be excluded from backup. */
+/**
+ * Registers the current installation's token and package together on every sync.
+ *
+ * @param registrations Last confirmed owner and token. Exclude this store from device backups.
+ * @param packageName Android application ID of the installation that obtained the FCM token.
+ */
 class BackendDeviceRepository(
     private val api: BackendApiClient,
     private val registrations: DataStore<Preferences>,
+    packageName: String,
 ) : DeviceRepository {
+    private val registrationPath = "devices?packageName=${packageName.encodeURLParameter()}"
     private val ownerKey = stringPreferencesKey("owner")
     private val tokenKey = stringPreferencesKey("token")
     private val lock = Mutex()
 
+    /**
+     * Refresh the package even if [token] has not changed. A failed rotation keeps the last
+     * confirmed token for [userId] so the next attempt can replace it.
+     *
+     * @throws DeviceRepository.TokenBelongsToAnotherAccount if another account owns [token].
+     */
     override suspend fun registerDevice(userId: String, token: String) {
         require(token.isNotBlank())
         lock.withLock {
@@ -55,9 +69,9 @@ class BackendDeviceRepository(
             if (previous != null) put("previousToken", previous)
         }
         try {
-            api.request(HttpMethod.Put, "devices", body.toString(), userId)
+            api.request(HttpMethod.Put, registrationPath, body.toString(), userId)
         } catch (failure: ApiFailure) {
-            // Older installations can have a server registration without a local record.
+            // The server may have accepted a registration before the local record was saved.
             if (failure.status == 409 && failure.code == "device_token_in_use") {
                 throw DeviceRepository.TokenBelongsToAnotherAccount()
             }

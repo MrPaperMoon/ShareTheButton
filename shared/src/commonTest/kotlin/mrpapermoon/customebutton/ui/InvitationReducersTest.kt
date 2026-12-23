@@ -67,7 +67,7 @@ class InvitationReducersTest {
     }
 
     @Test
-    fun qrFailureDisablesTheLinkAndAllowsOneRetry() = runTest {
+    fun qrFailureKeepsTheButtonPressableAndAllowsOneLinkRetry() = runTest {
         val reducer = ShareButtonEventReducer(state.access, actor, backgroundScope)
         reducer(InvitationEvent.Started)
         runCurrent()
@@ -75,7 +75,7 @@ class InvitationReducersTest {
         runCurrent()
         actor.reply(InvitationInternalEvent.PreparationFailed(UiError.State))
         runCurrent()
-        assertFalse(state.value.canPress)
+        assertTrue(state.value.canPress)
         assertNull(state.value.linkState.link)
         reducer(InvitationEvent.Retry)
         runCurrent()

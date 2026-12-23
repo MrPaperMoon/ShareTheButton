@@ -1,10 +1,8 @@
 package mrpapermoon.customebutton.data.database
 
 import androidx.annotation.ColorInt
-import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import mrpapermoon.customebutton.entity.ButtonIcon
 import mrpapermoon.customebutton.entity.SharedButton
 
 /**
@@ -19,7 +17,6 @@ import mrpapermoon.customebutton.entity.SharedButton
  * @property actionText Action label.
  * @property notificationText Preview message.
  * @property isOwned Local ownership.
- * @property icon Notification symbol selected by the creator.
  */
 @Entity(tableName = "buttons")
 data class ButtonEntity(
@@ -28,11 +25,10 @@ data class ButtonEntity(
     val title: String,
     val actionText: String,
     val notificationText: String,
-    val isOwned: Boolean = true,
-    @ColumnInfo(defaultValue = "'Message'") val icon: ButtonIcon = ButtonIcon.Message,
+    val isOwned: Boolean = true
 ) {
     /** Returns the shared button model. */
-    fun toButton(): SharedButton = SharedButton(id, color, title, actionText, notificationText, icon)
+    fun toButton(): SharedButton = SharedButton(id, color, title, actionText, notificationText)
 }
 
 /**
@@ -43,4 +39,4 @@ data class ButtonEntity(
  * @return The corresponding Room row.
  */
 fun SharedButton.toEntity(isOwned: Boolean = true): ButtonEntity =
-    ButtonEntity(id, color, title, actionText, notificationText, isOwned, icon)
+    ButtonEntity(id, color, title, actionText, notificationText, isOwned)

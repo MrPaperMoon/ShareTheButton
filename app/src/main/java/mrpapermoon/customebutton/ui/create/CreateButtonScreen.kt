@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
@@ -29,6 +30,7 @@ import mrpapermoon.customebutton.ButtonUiState
 import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.Screen
+import mrpapermoon.customebutton.navigation.NavigationDispatcher
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.ui.create.draft.CreateButtonDraft
@@ -195,10 +197,12 @@ private fun CreatorPreview(step: CreateButtonStep, darkTheme: Boolean = false) {
     )
     val initial = CreateButtonViewState(step = step)
     STBTheme(darkTheme = darkTheme) {
-        CreateButtonScreen(
-            viewState = rememberUpdatedState(initial),
-            draftState = rememberUpdatedState(buttonUiState),
-            eventHandler = EventHandler,
-        )
+        CompositionLocalProvider(LocalNavigationEventHandler provides NavigationDispatcher {}) {
+            CreateButtonScreen(
+                viewState = rememberUpdatedState(initial),
+                draftState = rememberUpdatedState(buttonUiState),
+                eventHandler = EventHandler,
+            )
+        }
     }
 }

@@ -1,6 +1,9 @@
 package mrpapermoon.customebutton.domain
 
-import mrpapermoon.customebutton.entity.ButtonIcon
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import mrpapermoon.customebutton.repository.Contact
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,19 +26,20 @@ class ButtonPressTest {
     private val payload = testPressData()
 
     @Test
-    fun snapshotKeepsTheIconAndTimeAndRejectsMalformedMetadata() {
-        val work = payload + mapOf("icon" to "work", "sentAt" to "1797881384656")
-        val press = checkNotNull(ButtonPress.parse(work))
-        val restored = checkNotNull(ButtonPress.decode(press.encode()))
-        assertEquals(ButtonIcon.Work, restored.icon)
-        assertEquals(1797881384656L, restored.sentAt)
+    fun snapshotPreservesTimeAndIgnoresObsoleteFields() {
+        val timed = payload + ("sentAt" to "1797881384656")
+        val press = checkNotNull(ButtonPress.parse(timed))
+        val snapshot = Json.parseToJsonElement(press.encode()).jsonObject
+        assertNull(snapshot["icon"])
+        val legacy = JsonObject(snapshot + ("icon" to JsonPrimitive("work")))
+        val restored = checkNotNull(ButtonPress.decode(legacy.toString()))
+        assertEquals(1_797_881_384_656L, restored.sentAt)
         assertEquals(press, restored)
         assertEquals(press.hashCode(), restored.hashCode())
-        assertNotEquals(press, ButtonPress.parse(work + ("icon" to "heart")))
-        assertNotEquals(press, ButtonPress.parse(work + ("sentAt" to "1797881384657")))
-        assertNull(ButtonPress.parse(work + ("sentAt" to "-1")))
-        assertNull(ButtonPress.parse(work + ("sentAt" to "today")))
-        assertNull(ButtonPress.parse(work + ("icon" to "http://example.test")))
+        assertEquals(press, ButtonPress.parse(timed + ("icon" to "work")))
+        assertNotEquals(press, ButtonPress.parse(timed + ("sentAt" to "1797881384657")))
+        assertNull(ButtonPress.parse(timed + ("sentAt" to "-1")))
+        assertNull(ButtonPress.parse(timed + ("sentAt" to "today")))
     }
 
     @Test
@@ -48,7 +52,6 @@ class ButtonPressTest {
         assertEquals("Привет / 100%", press.title)
         assertEquals("Обнимаю тебя! 💜 ?#&", press.message)
         assertEquals(-142, press.color)
-        assertEquals(ButtonIcon.Message, press.icon)
         assertNull(press.sentAt)
         assertEquals(press, ButtonPress.decode(press.encode()))
     }

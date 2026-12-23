@@ -18,7 +18,6 @@ import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.STBEvent
 import mrpapermoon.customebutton.domain.ButtonPress
 import mrpapermoon.customebutton.repository.SessionRepository
-import mrpapermoon.customebutton.ui.theme.drawableRes
 
 private const val CHANNEL = "button_presses"
 private const val NOTIFICATION_ID = 1
@@ -84,10 +83,8 @@ class ButtonNotifications(
 
     private fun buildNotification(press: ButtonPress): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(press.icon.drawableRes)
-            .setColor(press.color)
-            .setContentTitle(press.sender.name)
-            .setSubText(press.title)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(press.sender.name.trim())
             .setContentText(press.message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(press.message))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

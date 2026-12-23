@@ -15,14 +15,11 @@ import kotlinx.coroutines.IO
 @DeleteColumn(tableName = "buttons", columnName = "shareToken")
 class RemoveInvitationColumn : AutoMigrationSpec
 
-/** Local buttons. Rows created before version 3 use the neutral message icon. */
+/** Local buttons stored by the Room repository. */
 @Database(
     entities = [ButtonEntity::class],
-    version = 3,
-    autoMigrations = [
-        AutoMigration(from = 1, to = 2, spec = RemoveInvitationColumn::class),
-        AutoMigration(from = 2, to = 3),
-    ],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2, spec = RemoveInvitationColumn::class)],
 )
 @ConstructedBy(ButtonDatabaseConstructor::class)
 abstract class ButtonDatabase : RoomDatabase() {

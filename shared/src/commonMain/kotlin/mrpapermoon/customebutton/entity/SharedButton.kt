@@ -15,7 +15,6 @@ import kotlinx.serialization.Serializable
  * @property title List label.
  * @property actionText Action label.
  * @property notificationText Preview message.
- * @property icon Notification symbol, neutral for buttons created before icon selection.
  */
 @Serializable
 data class SharedButton(
@@ -24,7 +23,6 @@ data class SharedButton(
     val title: String,
     val actionText: String,
     val notificationText: String,
-    val icon: ButtonIcon = ButtonIcon.Message,
 ) {
     val isStub: Boolean
         get() = id == NO_ID

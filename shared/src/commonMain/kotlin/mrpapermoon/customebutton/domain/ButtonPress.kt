@@ -2,7 +2,6 @@ package mrpapermoon.customebutton.domain
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import mrpapermoon.customebutton.entity.ButtonIcon
 import mrpapermoon.customebutton.repository.Contact
 import kotlin.uuid.Uuid
 
@@ -16,7 +15,6 @@ import kotlin.uuid.Uuid
  * @property title Button title at send time.
  * @property message Text to show in the notification and its expanded view.
  * @property color Packed ARGB accent.
- * @property icon Symbol selected by the button creator.
  * @property sentAt Server time in Unix milliseconds, absent on legacy notifications.
  */
 @Serializable
@@ -28,7 +26,6 @@ class ButtonPress private constructor(
     val title: String,
     val message: String,
     val color: Int,
-    val icon: ButtonIcon = ButtonIcon.Message,
     val sentAt: Long? = null,
 ) {
     init {
@@ -38,7 +35,8 @@ class ButtonPress private constructor(
         require(sentAt == null || sentAt > 0)
     }
 
-    fun encode(): String = Json.encodeToString(this)
+    /** Stores the validated fields for a notification tap or restored navigation entry. */
+    fun encode(): String = snapshotJson.encodeToString(this)
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -50,7 +48,6 @@ class ButtonPress private constructor(
             title == other.title &&
             message == other.message &&
             color == other.color &&
-            icon == other.icon &&
             sentAt == other.sentAt
     }
 
@@ -62,17 +59,31 @@ class ButtonPress private constructor(
         result = 31 * result + title.hashCode()
         result = 31 * result + message.hashCode()
         result = 31 * result + color
-        result = 31 * result + icon.hashCode()
         return 31 * result + sentAt.hashCode()
     }
 
     companion object {
-        /** Returns null for a malformed payload or another type of FCM event. */
+        private val snapshotJson = Json { ignoreUnknownKeys = true }
+
+        /**
+         * Reads a button press without applying presentation options supplied by the sender.
+         *
+         * Unknown fields are ignored. Missing [sentAt] is allowed, but a supplied time must be a
+         * positive Unix timestamp in milliseconds. The caller must match [recipientId] against the
+         * active account before displaying the message.
+         *
+         * ```kotlin
+         * val press = ButtonPress.parse(data)
+         * val message = press?.takeIf { it.recipientId == activeContactId }?.message
+         * ```
+         *
+         * @param data String fields received from FCM.
+         * @return The original message snapshot, or null for a different event or invalid fields.
+         */
         fun parse(data: Map<String, String>): ButtonPress? {
             if (data["type"] != "button_press") return null
             val senderId = data["senderId"] ?: return null
             val senderName = data["senderName"] ?: return null
-            val icon = ButtonIcon.fromWire(data["icon"]) ?: return null
             val sentAt = data["sentAt"]?.let { it.toLongOrNull() ?: return null }
             return validated {
                 ButtonPress(
@@ -83,14 +94,18 @@ class ButtonPress private constructor(
                     title = data["title"] ?: return null,
                     message = data["notificationText"] ?: return null,
                     color = data["color"]?.toIntOrNull() ?: return null,
-                    icon = icon,
                     sentAt = sentAt,
                 )
             }
         }
 
-        /** Returns null if the stored snapshot cannot safely be restored. */
-        fun decode(encoded: String): ButtonPress? = validated { Json.decodeFromString<ButtonPress>(encoded) }
+        /**
+         * Restores a saved press and checks its fields again. Extra fields from earlier releases
+         * are ignored. Invalid snapshots return null and must not open a destination.
+         */
+        fun decode(encoded: String): ButtonPress? = validated {
+            snapshotJson.decodeFromString<ButtonPress>(encoded)
+        }
 
         private inline fun validated(block: () -> ButtonPress): ButtonPress? {
             return try {

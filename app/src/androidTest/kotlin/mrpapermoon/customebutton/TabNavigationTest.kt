@@ -12,8 +12,6 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -98,7 +96,7 @@ class TabNavigationTest {
         pendingPress.value = press
         showTabs()
         compose.onNodeWithText(press.sender.name).assertIsDisplayed()
-        compose.onNodeWithText(press.title).assertIsDisplayed()
+        compose.onNodeWithText(press.title).assertDoesNotExist()
         compose.onNodeWithText(press.message).assertIsDisplayed()
         assertTabsHidden()
         restoration.emulateSavedInstanceStateRestore()
@@ -138,7 +136,7 @@ class TabNavigationTest {
         scenario.moveToState(Lifecycle.State.STARTED)
         compose.mainClock.advanceTimeBy(2_000)
         scenario.moveToState(Lifecycle.State.RESUMED)
-        assertTrue("The background animation advanced", animated.sameAs(frame()))
+        assertTrue("The notification animation advanced while paused", animated.sameAs(frame()))
         compose.mainClock.advanceTimeBy(2_000)
         val settled = frame()
         val animationsEnabled = android.animation.ValueAnimator.areAnimatorsEnabled()
@@ -226,15 +224,12 @@ class TabNavigationTest {
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("Hello")
         text(R.string.creator_next).performClick()
         text(R.string.select_button_color).assertIsDisplayed()
-        icon(R.string.icon_message).assertIsOn()
-        icon(R.string.icon_work).performClick().assertIsOn()
-        icon(R.string.icon_message).assertIsOff()
         compose.onNodeWithText("Hello").assertIsDisplayed()
         assertTabsHidden()
         back()
         text(R.string.button_name).assertIsDisplayed()
         text(R.string.creator_next).performClick()
-        icon(R.string.icon_work).assertIsOn()
+        text(R.string.select_button_color).assertIsDisplayed()
         back()
         assertTabsHidden()
         back()
