@@ -1,10 +1,13 @@
 package mrpapermoon.customebutton
 
 /**
- * @property isLoggedIn Null during session restoration and true for an active session.
+ * @property accountId Registered account whose profile and navigation belong to this session.
  * @property notice Latest feedback awaiting [InvitationMessageShown].
  */
 data class STBState(
-    val isLoggedIn: Boolean? = null,
+    val restored: Boolean = false,
+    val accountId: String? = null,
     val notice: InvitationNotice? = null,
-)
+) {
+    val isLoggedIn: Boolean? get() = if (restored) accountId != null else null
+}

@@ -5,7 +5,7 @@ import mrpapermoon.customebutton.ui.InternalEvent
 import mrpapermoon.customebutton.ui.UiError
 
 internal sealed interface STBInternalEvent : InternalEvent {
-    data class SessionChanged(val signedIn: Boolean) : STBInternalEvent
+    data class SessionChanged(val accountId: String?) : STBInternalEvent
     data class SessionFailed(val error: UiError) : STBInternalEvent
     data class InvitationFinished(val invitation: InvitationLink, val error: UiError? = null) : STBInternalEvent
 }

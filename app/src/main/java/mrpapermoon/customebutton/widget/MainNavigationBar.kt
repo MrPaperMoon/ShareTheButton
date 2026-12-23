@@ -26,9 +26,8 @@ internal fun MainNavigationBar(selected: Screen, onSelect: (Screen) -> Unit) {
             label = { Text(stringResource(R.string.nav_people)) },
         )
         NavigationBarItem(
-            selected = false,
-            enabled = false,
-            onClick = {},
+            selected = selected == Screen.Profile,
+            onClick = { onSelect(Screen.Profile) },
             icon = { Icon(painterResource(R.drawable.profile_24), contentDescription = null) },
             label = { Text(stringResource(R.string.nav_profile)) },
         )

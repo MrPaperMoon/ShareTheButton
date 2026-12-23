@@ -48,7 +48,7 @@ class STBActor(
                     delay(5_000.milliseconds)
                     true
                 }
-                .collect { emit(STBInternalEvent.SessionChanged(it != null)) }
+                .collect { emit(STBInternalEvent.SessionChanged(it)) }
         }
     }
 

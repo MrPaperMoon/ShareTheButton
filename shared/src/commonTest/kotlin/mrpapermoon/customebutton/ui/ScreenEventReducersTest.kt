@@ -81,7 +81,7 @@ class ScreenEventReducersTest {
         val reducer = STBEventReducer(state.access, actor, backgroundScope)
         reducer(STBEvent.Started)
         runCurrent()
-        actor.reply(STBInternalEvent.SessionChanged(true))
+        actor.reply(STBInternalEvent.SessionChanged("guest"))
         runCurrent()
         assertEquals(true, state.value.isLoggedIn)
         actor.reply(STBInternalEvent.SessionFailed(UiError.Input))

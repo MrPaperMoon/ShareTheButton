@@ -2,7 +2,9 @@ package mrpapermoon.customebutton.ui.home
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -29,12 +31,16 @@ fun HomeScreenContent(state: State<HomeViewState>, modifier: Modifier = Modifier
 
     val buttons = state.value.buttons
     if (buttons.isEmpty()) {
-        EmptyListContent(
-            title = R.string.empty_title,
-            modifier = modifier,
-            description = R.string.empty_description,
-        ) {
-            RoundedButton(stringResource(R.string.heart_mark), textColor = ButtonContent)
+        BoxWithConstraints(modifier) {
+            // Reserve room for the heading, a three-line hint and the floating button on short screens.
+            val previewSize = (maxHeight - 240.dp).coerceIn(72.dp, 144.dp)
+            EmptyListContent(title = R.string.empty_title, description = R.string.empty_description) {
+                RoundedButton(
+                    stringResource(R.string.heart_mark),
+                    modifier = Modifier.size(previewSize),
+                    textColor = ButtonContent,
+                )
+            }
         }
     } else {
         LazyColumn(

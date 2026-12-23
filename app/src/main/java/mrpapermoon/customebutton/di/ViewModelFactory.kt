@@ -3,6 +3,7 @@ package mrpapermoon.customebutton.di
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import mrpapermoon.customebutton.ui.profile.ProfileViewModel
 import mrpapermoon.customebutton.ui.share.ShareButtonViewModel
 
 /**
@@ -14,6 +15,9 @@ import mrpapermoon.customebutton.ui.share.ShareButtonViewModel
 fun STBGraph.viewModelFactory() = viewModelFactory {
     initializer { stbViewModel }
     initializer { homeViewModel }
+    initializer {
+        ProfileViewModel(checkNotNull(this[ProfileViewModel.AccountId]), profileActor, notificationHistoryActor)
+    }
     initializer { contactListViewModel }
     initializer { contactInviteViewModel }
     initializer { welcomeViewModel }

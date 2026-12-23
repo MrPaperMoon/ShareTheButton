@@ -31,12 +31,17 @@ class Store(path: String) : AutoCloseable {
                 sql.execute("PRAGMA foreign_keys = ON")
                 sql.execute("PRAGMA journal_mode = WAL")
             }
+            val profilePath = if (filename == ":memory:") filename else "$filename.profiles.db"
+            db.prepareStatement("ATTACH DATABASE ? AS profiles").use {
+                it.setString(1, profilePath)
+                it.execute()
+            }
             write {
-                when (one("PRAGMA user_version") { getInt(1) }) {
-                    0 -> createSchema()
-                    1 -> Unit
-                    else -> error("Unsupported database schema version")
-                }
+                val version = checkNotNull(one("PRAGMA main.user_version") { getInt(1) })
+                check(version in 0..2) { "Unsupported database schema version" }
+                if (version == 0) createSchema()
+                if (version < 2) createNotificationHistory()
+                initializeProfiles()
             }
         } catch (failure: Throwable) {
             db.close()
@@ -86,16 +91,91 @@ class Store(path: String) : AutoCloseable {
         db.createStatement().use { statement -> schema.forEach(statement::execute) }
     }
 
+    private fun createNotificationHistory() {
+        db.createStatement().use { sql ->
+            sql.execute(
+                """CREATE TABLE notification_history (
+                       id INTEGER PRIMARY KEY,
+                       sender TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                       recipient TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                       sender_name TEXT NOT NULL, recipient_name TEXT NOT NULL,
+                       title TEXT NOT NULL, message TEXT NOT NULL,
+                       sent_at_ms INTEGER NOT NULL,
+                       CHECK(sender <> recipient)
+                   )"""
+            )
+            sql.execute("CREATE INDEX outgoing_notifications ON notification_history(sender, id DESC)")
+            sql.execute("CREATE INDEX incoming_notifications ON notification_history(recipient, id DESC)")
+            sql.execute("PRAGMA main.user_version = 2")
+        }
+    }
+
     /** Subject comes exclusively from the verified identity provider. */
     fun register(subject: String, name: String?): Person = write {
         if (subject.isBlank() || subject.length > 512) throw ApiError(400)
         findUser(subject)?.let { return@write it }
         // Generate the fallback name independently from both the public and provider IDs.
-        val label = name ?: "Guest ${UUID.randomUUID().toString().takeLast(12)}"
-        checkText(label, 80)
+        val label = name ?: "Guest ${UUID.randomUUID().toString().takeLast(10)}"
+        checkProfileName(label)
         val person = Person(UUID.randomUUID().toString(), label)
         update("INSERT INTO users(id, subject, name) VALUES (?, ?, ?)", person.userId, subject, label)
+        insertProfile(person.userId)
         person
+    }
+
+    private fun initializeProfiles() {
+        db.createStatement().use { sql ->
+            sql.execute(
+                """CREATE TABLE IF NOT EXISTS profiles.details (
+                       uid TEXT PRIMARY KEY NOT NULL,
+                       setup_completed INTEGER NOT NULL DEFAULT 0,
+                       name_changed INTEGER NOT NULL DEFAULT 0,
+                       status TEXT NOT NULL DEFAULT '',
+                       background INTEGER NOT NULL,
+                       foreground INTEGER NOT NULL,
+                       avatar_text TEXT NOT NULL
+                   )"""
+            )
+        }
+        rows("SELECT id FROM users WHERE id NOT IN (SELECT uid FROM profiles.details)") {
+            getString(1)
+        }.forEach(::insertProfile)
+    }
+
+    private fun insertProfile(uid: String) {
+        val avatar = Avatar.random()
+        update(
+            "INSERT INTO profiles.details(uid, background, foreground, avatar_text) VALUES (?, ?, ?, ?)",
+            uid, avatar.background, avatar.foreground, avatar.text
+        )
+    }
+
+    internal fun profile(uid: String): Profile = synchronized(db) {
+        one(
+            """SELECT u.name, p.* FROM users u JOIN profiles.details p ON p.uid = u.id
+               WHERE u.id = ?""", uid
+        ) {
+            Profile(
+                getString("name"), getString("status"),
+                Avatar(getInt("background"), getInt("foreground"), getString("avatar_text")),
+                getBoolean("setup_completed"),
+            )
+        } ?: throw ApiError(404)
+    }
+
+    internal fun updateProfile(uid: String, patch: ProfilePatch): Profile = write {
+        val current = profile(uid)
+        patch.validate(current)
+        val newName = patch.name?.takeIf { it != current.name }
+        if (newName != null) update("UPDATE users SET name = ? WHERE id = ?", newName, uid)
+        val avatar = patch.avatar ?: current.avatar
+        update(
+            """UPDATE profiles.details SET setup_completed = 1, name_changed = name_changed OR ?,
+               status = ?, background = ?, foreground = ?, avatar_text = ? WHERE uid = ?""",
+            if (newName != null) 1 else 0, patch.status ?: current.status,
+            avatar.background, avatar.foreground, avatar.text, uid
+        )
+        profile(uid)
     }
 
     fun userForSubject(subject: String): Person = synchronized(db) {
@@ -229,6 +309,41 @@ class Store(path: String) : AutoCloseable {
         ) { PushDevice(getString(1), getString(2)) }
         if (devices.size > 64) throw ApiError(409)
         PushDelivery(button, devices)
+    }
+
+    /** Snapshot the content at send time so later renames or button removal cannot rewrite history. */
+    internal fun recordNotifications(sender: String, button: Button, recipients: Set<String>) = write {
+        val now = System.currentTimeMillis()
+        for (recipient in recipients) {
+            update(
+                """INSERT INTO notification_history
+                   (sender, recipient, sender_name, recipient_name, title, message, sent_at_ms)
+                   SELECT s.id, r.id, s.name, r.name, ?, ?, ? FROM users s, users r
+                   WHERE s.id = ? AND r.id = ?""",
+                button.title, button.notificationText, now, sender, recipient
+            )
+        }
+    }
+
+    internal fun notifications(uid: String, before: Long?): NotificationPage = synchronized(db) {
+        val pageSize = 30
+        val cursor = before ?: Long.MAX_VALUE
+        val entries = rows(
+            """SELECT id, 1 AS incoming, sender_name AS peer, title, message, sent_at_ms
+               FROM notification_history WHERE recipient = ? AND id < ?
+               UNION ALL
+               SELECT id, 0, recipient_name, title, message, sent_at_ms
+               FROM notification_history WHERE sender = ? AND id < ?
+               ORDER BY id DESC LIMIT ?""",
+            uid, cursor, uid, cursor, pageSize + 1
+        ) {
+            NotificationEntry(
+                getLong("id"), getBoolean("incoming"), getString("peer"),
+                getString("title"), getString("message"), getLong("sent_at_ms"),
+            )
+        }
+        val items = entries.take(pageSize)
+        NotificationPage(items, if (entries.size > pageSize) items.last().id else null)
     }
 
     /** Atomic per-account, per-operation 60-second budget, shared by processes and restarts. */

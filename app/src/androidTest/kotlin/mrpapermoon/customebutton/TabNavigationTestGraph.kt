@@ -4,27 +4,28 @@ import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import mrpapermoon.customebutton.di.STBGraph
 import mrpapermoon.customebutton.qr.QrGenerator
+import mrpapermoon.customebutton.repository.AuthRepository
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.repository.ClipboardRepository
 import mrpapermoon.customebutton.repository.ContactRepository
 import mrpapermoon.customebutton.repository.PressButton
-import mrpapermoon.customebutton.ui.welcome.WelcomeViewModel
+import mrpapermoon.customebutton.repository.NotificationHistoryRepository
+import mrpapermoon.customebutton.repository.ProfileRepository
+import mrpapermoon.customebutton.repository.SessionRepository
 import mrpapermoon.customebutton.usecase.ShareInvitationUseCase
 
-/** Exercises the production destination factory from the signed-in navigation root. */
+/** Exercises the production session, sign-in and destination reducers against test repositories. */
 @DependencyGraph
 internal interface TabNavigationTestGraph : STBGraph {
-    override val stbViewModel: STBViewModel
-        get() = error("The test controls the session")
-
-    override val welcomeViewModel: WelcomeViewModel
-        get() = error("Unexpected sign-in")
-
     @DependencyGraph.Factory
     fun interface Factory {
         fun create(
+            @Provides auth: AuthRepository,
+            @Provides session: SessionRepository,
             @Provides buttons: ButtonRepository,
             @Provides contacts: ContactRepository,
+            @Provides history: NotificationHistoryRepository,
+            @Provides profiles: ProfileRepository,
             @Provides qrGenerator: QrGenerator,
             @Provides clipboard: ClipboardRepository,
             @Provides shareInvitation: ShareInvitationUseCase,

@@ -138,6 +138,7 @@ class StoreTest {
             block(db.toString())
         } finally {
             Files.deleteIfExists(db)
+            Files.deleteIfExists(java.nio.file.Path.of("$db.profiles.db"))
         }
     }
 
