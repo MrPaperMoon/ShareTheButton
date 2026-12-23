@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="button_press_sent">Notificación enviada</string>
+    <string name="button_channel">Pulsaciones de botón</string>
+    <string name="button_notification">Mensaje</string>
+    <string name="notifications_title">¿Recibir avisos cuando alguien pulse un botón?</string>
+    <string name="notifications_description">Verás quién ha pulsado un botón compartido y qué ha enviado. Toca la notificación para ver el mensaje y la animación. Puedes activar los avisos más tarde en Ajustes.</string>
+    <string name="notifications_continue">Continuar</string>
+    <string name="notifications_skip">Omitir</string>
+</resources>

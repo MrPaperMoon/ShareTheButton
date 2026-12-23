@@ -2,6 +2,7 @@ package mrpapermoon.customebutton.di
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.work.WorkerFactory
@@ -21,7 +22,7 @@ import mrpapermoon.customebutton.data.backend.BackendConfig
 import mrpapermoon.customebutton.data.backend.BackendContactRepository
 import mrpapermoon.customebutton.data.backend.BackendDeviceRepository
 import mrpapermoon.customebutton.data.backend.createAndroidBackendApiClient
-import mrpapermoon.customebutton.push.PushSyncScheduler
+import mrpapermoon.customebutton.push.ButtonNotifications
 import mrpapermoon.customebutton.push.SyncPushTokenWorker
 import mrpapermoon.customebutton.qr.QrGenerator
 import mrpapermoon.customebutton.qr.ZxingQrGenerator
@@ -41,7 +42,7 @@ private val Context.sessionStore by preferencesDataStore(name = "backend_session
 
 @DependencyGraph(AppScope::class)
 interface STBAndroidGraph : STBGraph {
-    val pushSyncScheduler: PushSyncScheduler
+    val buttonNotifications: ButtonNotifications
     val workerFactory: WorkerFactory
 
     @Binds
@@ -62,8 +63,15 @@ interface STBAndroidGraph : STBGraph {
     @Binds
     fun bindContacts(repository: BackendContactRepository): ContactRepository
 
-    @Binds
-    fun bindDevices(repository: BackendDeviceRepository): DeviceRepository
+    /** Registers FCM tokens for the installed application ID, including any build variant suffix. */
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideDevices(context: Context, api: BackendApiClient): DeviceRepository {
+        val registrations = PreferenceDataStoreFactory.create {
+            context.noBackupFilesDir.resolve("push_device.preferences_pb")
+        }
+        return BackendDeviceRepository(api, registrations, context.packageName)
+    }
 
     @Provides
     @SingleIn(AppScope::class)

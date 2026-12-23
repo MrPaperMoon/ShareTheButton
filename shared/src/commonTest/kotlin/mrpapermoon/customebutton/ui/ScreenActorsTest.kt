@@ -34,6 +34,7 @@ import mrpapermoon.customebutton.qr.QrImage
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.repository.ContactRepository
+import mrpapermoon.customebutton.repository.RegisteredAccount
 import mrpapermoon.customebutton.repository.SessionRepository
 import mrpapermoon.customebutton.ui.contacts.ContactInviteActor
 import mrpapermoon.customebutton.ui.contacts.ContactInviteEventReducer
@@ -253,7 +254,7 @@ class ScreenActorsTest {
         runCurrent()
         reducer(WelcomeEvent.SignIn(WelcomeEnterMode.GUEST))
         runCurrent()
-        assertEquals("guest", session.activeUserIds().value)
+        assertEquals(RegisteredAccount("guest", "public-id"), session.activeAccounts().value)
         assertTrue(state.value.entered)
     }
 
@@ -291,9 +292,9 @@ class ScreenActorsTest {
     fun startupFailureReleasesSplashAndReportsStateError() = runTest {
         var attempts = 0
         val session = object : SessionRepository by FakeSession() {
-            override fun activeUserIds() = flow {
+            override fun activeAccounts() = flow {
                 if (++attempts == 1) error("Unavailable")
-                emit("guest")
+                emit(RegisteredAccount("guest"))
             }
         }
         val state = TestState(STBState())
@@ -335,8 +336,8 @@ class ScreenActorsTest {
     fun startupWaitsForSessionAndSelectsReturningUser() = runTest {
         val gate = CompletableDeferred<Boolean>()
         val session = object : SessionRepository {
-            override fun activeUserIds() = flow { emit(if (gate.await()) "guest" else null) }
-            override suspend fun markRegistered(userId: String) = Unit
+            override fun activeAccounts() = flow { emit(if (gate.await()) RegisteredAccount("guest") else null) }
+            override suspend fun markRegistered(userId: String, contactId: String) = Unit
         }
         val state = TestState(STBState())
         val reducer = STBEventReducer(
@@ -368,8 +369,8 @@ class ScreenActorsTest {
     @Test
     fun welcomeDoesNotReadSession() = runTest {
         val session = object : SessionRepository {
-            override fun activeUserIds() = error("Welcome must not read session")
-            override suspend fun markRegistered(userId: String) = Unit
+            override fun activeAccounts() = error("Welcome must not read session")
+            override suspend fun markRegistered(userId: String, contactId: String) = Unit
         }
         val state = TestState(WelcomeViewState())
         val reducer = WelcomeEventReducer(
@@ -388,7 +389,7 @@ class ScreenActorsTest {
     fun cancellingScopeStopsSessionObservation() = runTest {
         var cancelled = false
         val session = object : SessionRepository {
-            override fun activeUserIds() = flow<String?> {
+            override fun activeAccounts() = flow<RegisteredAccount?> {
                 try {
                     awaitCancellation()
                 } finally {
@@ -396,7 +397,7 @@ class ScreenActorsTest {
                 }
             }
 
-            override suspend fun markRegistered(userId: String) = Unit
+            override suspend fun markRegistered(userId: String, contactId: String) = Unit
         }
         val state = TestState(STBState())
         val reducer = STBEventReducer(
@@ -428,7 +429,7 @@ class ScreenActorsTest {
         reducer(DeepLinkReceived("customebutton://connect/uid?name=%41lice"))
         runCurrent()
         assertTrue(contacts.connected.isEmpty())
-        session.markRegistered("guest")
+        session.markRegistered("guest", "public-id")
         runCurrent()
         assertEquals(listOf(peer), contacts.connected)
         assertEquals(InvitationMessage.ContactAdded, state.value.notice?.message)
@@ -447,19 +448,19 @@ class ScreenActorsTest {
         reducer(DeepLinkReceived("customebutton://connect/first?name=Alice"))
         runCurrent()
         assertEquals(false, state.value.isLoggedIn)
-        assertEquals(2, session.activeUserIds().subscriptionCount.value)
+        assertEquals(2, session.activeAccounts().subscriptionCount.value)
 
         reducer(DeepLinkReceived("customebutton://connect/second?name=Bob"))
         runCurrent()
         assertTrue(contacts.connected.isEmpty())
-        assertEquals(2, session.activeUserIds().subscriptionCount.value)
-        session.markRegistered("guest")
+        assertEquals(2, session.activeAccounts().subscriptionCount.value)
+        session.markRegistered("guest", "public-id")
         runCurrent()
 
         assertEquals(listOf(Contact("second", "Bob")), contacts.connected)
         assertEquals(InvitationMessage.ContactAdded, state.value.notice?.message)
         assertEquals(true, state.value.isLoggedIn)
-        assertEquals(1, session.activeUserIds().subscriptionCount.value)
+        assertEquals(1, session.activeAccounts().subscriptionCount.value)
         reducer(InvitationMessageShown)
         runCurrent()
         assertNull(state.value.notice)
@@ -468,7 +469,7 @@ class ScreenActorsTest {
 
     @Test
     fun aJoinIntentCancelsAnInFlightContactRequest() = runTest {
-        val session = FakeSession().apply { markRegistered("guest") }
+        val session = FakeSession().apply { markRegistered("guest", "public-id") }
         val buttons = FakeButtons()
         var connecting: Contact? = null
         val contacts = object : ContactRepository by FakeContacts() {
@@ -496,12 +497,12 @@ class ScreenActorsTest {
         assertNull(connecting)
         assertEquals(listOf(id to "Hello"), buttons.joined)
         assertEquals(InvitationMessage.ButtonAdded, state.value.notice?.message)
-        assertEquals(1, session.activeUserIds().subscriptionCount.value)
+        assertEquals(1, session.activeAccounts().subscriptionCount.value)
     }
 
     @Test
     fun aNewInvitationDoesNotWaitForThePreviousSnackbar() = runTest {
-        val session = FakeSession().apply { markRegistered("guest") }
+        val session = FakeSession().apply { markRegistered("guest", "public-id") }
         val contacts = FakeContacts()
         val state = TestState(STBState())
         val reducer = STBEventReducer(state.access, STBActor(session, FakeButtons(), contacts), backgroundScope)
@@ -519,7 +520,7 @@ class ScreenActorsTest {
 
     @Test
     fun joinUsesDecodedNameAndButtonId() = runTest {
-        val session = FakeSession().apply { markRegistered("guest") }
+        val session = FakeSession().apply { markRegistered("guest", "public-id") }
         val buttons = FakeButtons()
         val state = TestState(STBState())
         val reducer = STBEventReducer(
@@ -652,8 +653,8 @@ class ScreenActorsTest {
         var attempts = 0
         val gate = CompletableDeferred<Unit>()
         val session = object : SessionRepository {
-            override fun activeUserIds() = MutableStateFlow<String?>(null)
-            override suspend fun markRegistered(userId: String) {
+            override fun activeAccounts() = MutableStateFlow<RegisteredAccount?>(null)
+            override suspend fun markRegistered(userId: String, contactId: String) {
                 if (++attempts == 1) {
                     gate.await()
                     error("Offline")
@@ -687,7 +688,7 @@ class ScreenActorsTest {
     }
 
     private fun validDraft() =
-        ButtonUiState(0xFFF4A7C1.toInt(), "_Miss_you_", "SOS", "I_miss_you!")
+        ButtonUiState(0xFFF4A7C1.toInt(), "_Miss_you_", "SOS", "I miss you!")
 
     private class FakeButtons : ButtonRepository {
         override val buttons = MutableStateFlow<List<SharedButton>>(emptyList())
@@ -719,10 +720,10 @@ class ScreenActorsTest {
     }
 
     private class FakeSession : SessionRepository {
-        private val signedIn = MutableStateFlow<String?>(null)
-        override fun activeUserIds() = signedIn
-        override suspend fun markRegistered(userId: String) {
-            signedIn.value = userId
+        private val signedIn = MutableStateFlow<RegisteredAccount?>(null)
+        override fun activeAccounts() = signedIn
+        override suspend fun markRegistered(userId: String, contactId: String) {
+            signedIn.value = RegisteredAccount(userId, contactId)
         }
     }
 }

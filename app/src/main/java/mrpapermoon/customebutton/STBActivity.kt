@@ -14,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.di.viewModelFactory
+import mrpapermoon.customebutton.push.NotificationPermission
+import mrpapermoon.customebutton.push.buttonNotificationTap
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.LocalSnackbarHostState
 
@@ -30,6 +32,10 @@ class STBActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
+        intent.buttonNotificationTap()?.let {
+            stbViewModel.onEvent(it)
+            return
+        }
         if (intent.action != Intent.ACTION_VIEW) return
         val link = intent.dataString ?: return
         stbViewModel.onEvent(DeepLinkReceived(link))
@@ -46,7 +52,12 @@ class STBActivity : ComponentActivity() {
             val host = remember { SnackbarHostState() }
             STBTheme {
                 CompositionLocalProvider(LocalSnackbarHostState provides host) {
-                    state.isLoggedIn?.let { STBNavigation(it, screenViewModelFactory) }
+                    if (state.restored) {
+                        NotificationPermission(state.account, STBApplication.graph(this).buttonNotifications)
+                        STBNavigation(state.account, screenViewModelFactory, state.pendingNavigation) { navigation ->
+                            stbViewModel.onEvent(STBEvent.NavigationHandled(navigation))
+                        }
+                    }
                 }
             }
             LaunchedEffect(state.notice) {

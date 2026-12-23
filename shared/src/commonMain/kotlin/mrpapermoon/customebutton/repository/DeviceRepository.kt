@@ -1,6 +1,11 @@
 package mrpapermoon.customebutton.repository
 
 interface DeviceRepository {
-    suspend fun registerDevice(token: String)
-    suspend fun unregisterDevice(token: String)
+    /** Replaces this installation's last confirmed token for [userId] in one request. */
+    suspend fun registerDevice(userId: String, token: String)
+
+    /** Releases only this installation's registration for [userId]. */
+    suspend fun unregisterDevice(userId: String)
+
+    class TokenBelongsToAnotherAccount : IllegalStateException()
 }

@@ -34,14 +34,15 @@ class BackendButtonRepository(
 
     override suspend fun load() = buttonLock.withLock {
         val current = auth.requireUser().id
-        val rows = api.call<List<SharedButton>>(current, HttpMethod.Get, "buttons")
+        val rows = api.call<List<SharedButton>>(current, HttpMethod.Get, "buttons", replaySafe = true)
         snapshot.value = current to rows
     }
 
     override suspend fun get(id: String): ButtonEntity? {
         val path = buttonPath(id)
         return try {
-            api.call<SharedButton>(auth.requireUser().id, HttpMethod.Get, path).toEntity(isOwned = false)
+            val button = api.call<SharedButton>(auth.requireUser().id, HttpMethod.Get, path, replaySafe = true)
+            button.toEntity(isOwned = false)
         } catch (error: ApiFailure) {
             if (error.status == 404) null else throw error
         }

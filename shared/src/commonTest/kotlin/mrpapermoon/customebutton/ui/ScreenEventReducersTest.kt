@@ -16,7 +16,10 @@ import mrpapermoon.customebutton.STBEvent
 import mrpapermoon.customebutton.STBEventReducer
 import mrpapermoon.customebutton.STBInternalEvent
 import mrpapermoon.customebutton.STBState
+import mrpapermoon.customebutton.domain.ButtonPress
+import mrpapermoon.customebutton.domain.testPressData
 import mrpapermoon.customebutton.repository.Contact
+import mrpapermoon.customebutton.repository.RegisteredAccount
 import mrpapermoon.customebutton.ui.contacts.ContactListEvent
 import mrpapermoon.customebutton.ui.contacts.ContactListEventReducer
 import mrpapermoon.customebutton.ui.contacts.ContactListInternalEvent
@@ -81,7 +84,7 @@ class ScreenEventReducersTest {
         val reducer = STBEventReducer(state.access, actor, backgroundScope)
         reducer(STBEvent.Started)
         runCurrent()
-        actor.reply(STBInternalEvent.SessionChanged(true))
+        actor.reply(STBInternalEvent.SessionChanged(RegisteredAccount("guest")))
         runCurrent()
         assertEquals(true, state.value.isLoggedIn)
         actor.reply(STBInternalEvent.SessionFailed(UiError.Input))
@@ -91,6 +94,31 @@ class ScreenEventReducersTest {
         runCurrent()
         assertNull(state.value.notice)
         assertSame(STBEvent.Started, actor.requests.single())
+    }
+
+    @Test
+    fun wrongRecipientOrLogoutDiscardsTheTapEvenWhenItArrivedBeforeRestoration() = runTest {
+        val state = TestState(STBState())
+        val reducer = STBEventReducer(state.access, actor, backgroundScope)
+        val press = checkNotNull(ButtonPress.parse(testPressData))
+        reducer(STBEvent.Started)
+        reducer(STBEvent.NotificationOpened(press.encode()))
+        runCurrent()
+        actor.reply(STBInternalEvent.SessionChanged(RegisteredAccount("guest", "wrong")))
+        runCurrent()
+        assertNull(state.value.pendingPress)
+        reducer(STBEvent.NotificationOpened(press.encode()))
+        runCurrent()
+        assertNull(state.value.pendingPress)
+        actor.reply(STBInternalEvent.SessionChanged(RegisteredAccount("another", press.recipientId)))
+        runCurrent()
+        assertNull(state.value.pendingPress)
+        reducer(STBEvent.NotificationOpened(press.encode()))
+        runCurrent()
+        assertEquals(press, state.value.pendingPress)
+        actor.reply(STBInternalEvent.SessionChanged(null))
+        runCurrent()
+        assertNull(state.value.pendingPress)
     }
 
     @Test

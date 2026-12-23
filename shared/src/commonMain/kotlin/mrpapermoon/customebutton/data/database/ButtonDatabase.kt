@@ -1,28 +1,26 @@
 package mrpapermoon.customebutton.data.database
 
 import androidx.room.AutoMigration
-import androidx.room.DeleteColumn
-import androidx.room.migration.AutoMigrationSpec
 import androidx.room.ConstructedBy
 import androidx.room.Database
+import androidx.room.DeleteColumn
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
+import androidx.room.migration.AutoMigrationSpec
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
-/**
- * Room infrastructure defining the local database schema and its DAO entry point.
- *
- * The platform supplies the storage location to [buildButtonDatabase]. The shared
- * builder configures the bundled SQLite driver. The debug invitation backend uses its
- * own database so publishing a button does not change the contents of this table.
- */
+/** Removes the obsolete invitation token from version 1. */
 @DeleteColumn(tableName = "buttons", columnName = "shareToken")
 class RemoveInvitationColumn : AutoMigrationSpec
 
-@Database(entities = [ButtonEntity::class], version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2, spec = RemoveInvitationColumn::class)])
+/** Local buttons stored by the Room repository. */
+@Database(
+    entities = [ButtonEntity::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2, spec = RemoveInvitationColumn::class)],
+)
 @ConstructedBy(ButtonDatabaseConstructor::class)
 abstract class ButtonDatabase : RoomDatabase() {
     /** Returns the DAO for the local buttons table. */

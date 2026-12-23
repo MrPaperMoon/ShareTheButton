@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.retryWhen
 import mrpapermoon.customebutton.repository.AuthRepository
+import mrpapermoon.customebutton.repository.RegisteredAccount
 import mrpapermoon.customebutton.repository.SessionRepository
 
 @Inject
@@ -20,6 +21,7 @@ class SessionRepositoryImpl(
     private val preferences: DataStore<Preferences>,
 ) : SessionRepository {
     private val registeredUid = stringPreferencesKey("registered_uid")
+    private val registeredContactId = stringPreferencesKey("registered_contact_id")
 
     private val savedSessions = preferences.data.retryWhen { cause, _ ->
         if (cause !is IOException) return@retryWhen false
@@ -28,14 +30,16 @@ class SessionRepositoryImpl(
         true
     }
 
-    override fun activeUserIds() = combine(auth.userIds, savedSessions) { uid, stored ->
-        uid?.takeIf { it == stored[registeredUid] }
+    override fun activeAccounts() = combine(auth.userIds, savedSessions) { uid, stored ->
+        if (uid != null && uid == stored[registeredUid]) RegisteredAccount(uid, stored[registeredContactId]) else null
     }.distinctUntilChanged()
 
-    override suspend fun markRegistered(userId: String) {
+    override suspend fun markRegistered(userId: String, contactId: String) {
+        require(contactId.isNotBlank())
         preferences.edit {
             check(auth.currentUser?.id == userId) { "Account changed during registration" }
             it[registeredUid] = userId
+            it[registeredContactId] = contactId
         }
     }
 }

@@ -32,12 +32,6 @@ fun interface IdentityVerifier {
     suspend fun subject(token: String): String?
 }
 
-fun interface PushSender {
-    suspend fun send(token: String, button: Button): PushResult
-}
-
-enum class PushResult { SENT, UNREGISTERED, FAILED }
-
 internal fun createFirebaseApp(projectId: String, credentials: GoogleCredentials): FirebaseApp {
     val options = FirebaseOptions.builder()
         .setCredentials(credentials)
@@ -114,17 +108,8 @@ internal class FcmSender(
 ) : PushSender {
     private val endpoint = "https://fcm.googleapis.com/v1/projects/$projectId/messages:send"
 
-    override suspend fun send(token: String, button: Button): PushResult {
-        val payload = buildJsonObject {
-            putJsonObject("message") {
-                put("token", token)
-                putJsonObject("notification") {
-                    put("title", button.title)
-                    put("body", button.notificationText)
-                }
-                putJsonObject("data") { put("buttonId", button.id) }
-            }
-        }
+    override suspend fun send(device: PushDevice, press: ButtonPress): PushResult {
+        val payload = messagePayload(device, press)
         return try {
             val response = http.post(endpoint) {
                 bearerAuth(accessToken())
@@ -142,6 +127,30 @@ internal class FcmSender(
         } catch (_: Exception) {
             // Upstream errors can contain credentials or device identifiers. Return status only.
             PushResult.FAILED
+        }
+    }
+
+    private fun messagePayload(device: PushDevice, press: ButtonPress) = buildJsonObject {
+        putJsonObject("message") {
+            put("token", device.token)
+            // Android checks the recipient before displaying a data-only notification.
+            putJsonObject("android") {
+                put("priority", "HIGH")
+                put("ttl", "0s")
+                put("restricted_package_name", device.packageName)
+            }
+            putJsonObject("data") {
+                put("type", "button_press")
+                put("pressId", press.id)
+                put("sentAt", press.sentAt.toString())
+                put("senderId", press.sender.userId)
+                put("senderName", press.sender.name)
+                put("recipientId", device.userId)
+                put("buttonId", press.button.id)
+                put("title", press.button.title)
+                put("notificationText", press.button.notificationText)
+                put("color", press.button.color.toString())
+            }
         }
     }
 

@@ -32,7 +32,13 @@ class CreateButtonActor(private val repository: ButtonRepository) : Actor {
         if (!draft.isValid) return CreateButtonEffect.ShowError(UiError.Input)
 
         val result = runCatchingExceptions {
-            val button = ButtonEntity(buttonId, draft.color, draft.title, draft.actionText, draft.notificationText)
+            val button = ButtonEntity(
+                id = buttonId,
+                color = draft.color,
+                title = draft.title,
+                actionText = draft.actionText,
+                notificationText = draft.notificationText,
+            )
             repository.add(button)
             CreateButtonInternalEvent.Saved(buttonId)
         }

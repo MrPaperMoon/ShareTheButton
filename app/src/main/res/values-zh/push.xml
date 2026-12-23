@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="button_press_sent">通知已发送</string>
+    <string name="button_channel">按钮通知</string>
+    <string name="button_notification">消息</string>
+    <string name="notifications_title">有人按下按钮时接收通知吗？</string>
+    <string name="notifications_description">你会看到谁按下了共享按钮，以及发来的内容。点按通知即可查看消息和动画。你也可以稍后在设置中开启通知。</string>
+    <string name="notifications_continue">继续</string>
+    <string name="notifications_skip">跳过</string>
+</resources>

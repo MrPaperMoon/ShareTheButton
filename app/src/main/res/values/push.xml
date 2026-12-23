@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="button_press_sent">Push notification sent</string>
+    <string name="button_channel">Button presses</string>
+    <string name="button_notification">Message</string>
+    <string name="notifications_title">Get notified when someone presses a button?</string>
+    <string name="notifications_description">You’ll see who pressed a shared button and what they sent. Tap the notification to open the message and animation. You can turn notifications on later in Settings.</string>
+    <string name="notifications_continue">Continue</string>
+    <string name="notifications_skip">Skip</string>
+</resources>

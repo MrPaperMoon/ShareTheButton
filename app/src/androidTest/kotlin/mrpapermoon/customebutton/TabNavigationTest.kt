@@ -4,6 +4,8 @@ import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -23,16 +25,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import dev.zacsweers.metro.createGraphFactory
-import kotlinx.coroutines.flow.MutableStateFlow
-import mrpapermoon.customebutton.data.database.ButtonEntity
-import mrpapermoon.customebutton.data.database.toEntity
 import mrpapermoon.customebutton.di.viewModelFactory
-import mrpapermoon.customebutton.entity.SharedButton
+import mrpapermoon.customebutton.domain.ButtonPress
 import mrpapermoon.customebutton.qr.ZxingQrGenerator
-import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.repository.Contact
-import mrpapermoon.customebutton.repository.ContactRepository
+import mrpapermoon.customebutton.repository.RegisteredAccount
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,8 +46,10 @@ class TabNavigationTest {
     private val contacts = TestContacts()
     private val copied = mutableListOf<String>()
     private val shared = mutableListOf<String>()
+    private val pendingPress = mutableStateOf<ButtonPress?>(null)
+    private val account = mutableStateOf(RegisteredAccount("test", TEST_RECIPIENT))
 
-    private fun showTabs(modifier: Modifier = Modifier) {
+    private fun screenFactory(): ViewModelProvider.Factory {
         val graph = createGraphFactory<TabNavigationTestGraph.Factory>().create(
             buttons = TestButtons(),
             contacts = contacts,
@@ -57,12 +58,35 @@ class TabNavigationTest {
             shareInvitation = { shared += it },
             pressButton = { error("Unexpected button press") },
         )
-        val factory = graph.viewModelFactory()
-        restoration.setContent {
-            Box(modifier) {
-                STBTheme { STBNavigation(isLoggedIn = true, factory = factory) }
+        return graph.viewModelFactory()
+    }
+
+    private fun showTabs(modifier: Modifier = Modifier) {
+        val factory = screenFactory()
+        restoration.setContent { Tabs(factory, modifier) }
+    }
+
+    @Composable
+    private fun Tabs(factory: ViewModelProvider.Factory, modifier: Modifier = Modifier) {
+        Box(modifier) {
+            STBTheme {
+                val state = STBState(restored = true, account = account.value, pendingPress = pendingPress.value)
+                STBNavigation(state.account, factory, state.pendingNavigation) {
+                    pendingPress.value = null
+                }
             }
         }
+    }
+
+    @Test
+    fun changedRecipientCannotKeepReadingAnOpenNotification() {
+        val press = checkNotNull(ButtonPress.parse(testPressData()))
+        pendingPress.value = press
+        showTabs()
+        compose.onNodeWithText(press.message).assertIsDisplayed()
+        compose.runOnIdle { account.value = RegisteredAccount("test", "different") }
+        compose.onNodeWithText(press.message).assertDoesNotExist()
+        text(R.string.my_buttons).assertIsDisplayed()
     }
 
     @Test
@@ -93,6 +117,9 @@ class TabNavigationTest {
         assertTabsHidden()
         back()
         text(R.string.button_name).assertIsDisplayed()
+        text(R.string.creator_next).performClick()
+        text(R.string.select_button_color).assertIsDisplayed()
+        back()
         assertTabsHidden()
         back()
         text(R.string.my_buttons).assertIsDisplayed()
@@ -237,30 +264,5 @@ class TabNavigationTest {
 
     private fun back() {
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
-    }
-
-    private class TestContacts : ContactRepository {
-        var people = emptyList<Contact>()
-        var loads = 0
-            private set
-
-        override suspend fun contacts(): List<Contact> {
-            loads++
-            return people
-        }
-
-        override suspend fun myContact() = Contact("id", "Alex")
-        override suspend fun connect(person: Contact) = error("Unexpected invitation")
-    }
-
-    private class TestButtons : ButtonRepository {
-        override val buttons = MutableStateFlow(emptyList<SharedButton>())
-        override suspend fun load() = Unit
-        override suspend fun get(id: String) = buttons.value.first { it.id == id }.toEntity()
-        override suspend fun add(button: ButtonEntity) {
-            buttons.value += button.toButton()
-        }
-
-        override suspend fun join(buttonId: String, buttonName: String) = error("Unexpected invitation")
     }
 }

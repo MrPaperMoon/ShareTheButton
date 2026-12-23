@@ -19,7 +19,7 @@ data class ShareButtonViewState(
     val effect: InvitationEffect? = null,
     val isSending: Boolean = false,
 ) {
-    /** Whether the link is ready and the previous press has finished. */
+    /** A loaded button can be pressed once at a time, even if QR generation fails. */
     val canPress: Boolean
-        get() = linkState is InvitationLinkState.Ready && !isSending
+        get() = !button.isStub && !isSending
 }

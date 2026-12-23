@@ -13,10 +13,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class FirebaseTest {
-    private val button = Button("example-id", 0, "Есть минутка?", "Ping", "Посмотри на кнопку")
+    private val button = Button("button-id", -142, "Есть минутка?", "Ping", "Посмотри на кнопку 💜")
+    private val press = ButtonPress(Person("sender-id", "Алиса"), button, sentAt = 1_797_000_000_123L)
+    private val device = PushDevice("recipient-id", "installation", "mrpapermoon.customebutton.debug")
 
     @Test
     fun usesVerifiedDefaultTenantSubjectAcrossGuestAndGoogleProviders() {
@@ -26,11 +30,12 @@ class FirebaseTest {
         assertNull(acceptedSubject("", claims("google.com")))
         assertNull(acceptedSubject("uid", claims("custom")))
         assertNull(acceptedSubject("uid", mapOf("email" to "test@example.org")))
-        assertNull(acceptedSubject("uid", mapOf("firebase" to mapOf("sign_in_provider" to "google.com", "tenant" to "other"))))
+        val tenant = mapOf("sign_in_provider" to "google.com", "tenant" to "other")
+        assertNull(acceptedSubject("uid", mapOf("firebase" to tenant)))
     }
 
     @Test
-    fun sendsButtonNotificationAndIdToProjectWithScopedBearer() = runBlocking {
+    fun sendsOneHighPriorityDataMessageWithPublicSenderAndButtonSnapshot() = runBlocking {
         val engine = MockEngine { request ->
             assertEquals(HttpMethod.Post, request.method)
             assertEquals("https://fcm.googleapis.com/v1/projects/demo-button/messages:send", request.url.toString())
@@ -38,23 +43,47 @@ class FirebaseTest {
             val message = Json.parseToJsonElement((request.body as TextContent).text)
                 .jsonObject.getValue("message").jsonObject
             assertEquals("installation", message.getValue("token").jsonPrimitive.content)
-            val notice = message.getValue("notification").jsonObject
-            assertEquals(button.title, notice.getValue("title").jsonPrimitive.content)
-            assertEquals(button.notificationText, notice.getValue("body").jsonPrimitive.content)
-            assertEquals(button.id, message.getValue("data").jsonObject.getValue("buttonId").jsonPrimitive.content)
+            assertFalse("notification" in message)
+            val android = message.getValue("android").jsonObject
+            assertEquals("HIGH", android.getValue("priority").jsonPrimitive.content)
+            assertEquals("0s", android.getValue("ttl").jsonPrimitive.content)
+            assertEquals(device.packageName, android.getValue("restricted_package_name").jsonPrimitive.content)
+            val data = message.getValue("data").jsonObject
+            assertTrue(data.values.all { it.jsonPrimitive.isString })
+            assertEquals(
+                mapOf(
+                    "type" to "button_press",
+                    "pressId" to press.id,
+                    "sentAt" to "1797000000123",
+                    "senderId" to press.sender.userId,
+                    "senderName" to press.sender.name,
+                    "recipientId" to device.userId,
+                    "buttonId" to button.id,
+                    "title" to button.title,
+                    "notificationText" to button.notificationText,
+                    "color" to button.color.toString(),
+                ),
+                data.mapValues { it.value.jsonPrimitive.content },
+            )
             respond("""{"name":"projects/demo-button/messages/message-id"}""")
         }
         HttpClient(engine).use { client ->
-            assertEquals(PushResult.SENT, FcmSender(client, "demo-button") { "test-credential" }.send("installation", button))
+            val sender = FcmSender(client, "demo-button") { "test-credential" }
+            assertEquals(PushResult.SENT, sender.send(device, press))
         }
     }
 
     @Test
     fun onlyPermanentFcmTokenFailureUnregistersAnInstallation() = runBlocking {
-        val unregistered = """{"error":{"details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"UNREGISTERED"}]}}"""
+        val unregistered = """
+            {"error":{"details":[{
+                "@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError",
+                "errorCode":"UNREGISTERED"
+            }]}}
+        """.trimIndent()
         suspend fun outcome(status: HttpStatusCode, body: String): PushResult =
             HttpClient(MockEngine { respond(body, status) }).use { client ->
-                FcmSender(client, "demo-button") { "test-credential" }.send("token", button)
+                FcmSender(client, "demo-button") { "test-credential" }.send(device, press)
             }
         assertEquals(PushResult.UNREGISTERED, outcome(HttpStatusCode.NotFound, unregistered))
         assertEquals(PushResult.FAILED, outcome(HttpStatusCode.NotFound, "{}"))

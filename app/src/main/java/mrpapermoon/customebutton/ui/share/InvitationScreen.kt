@@ -1,5 +1,6 @@
 package mrpapermoon.customebutton.ui.share
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -8,13 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +23,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -43,11 +44,11 @@ import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.qr.QrImage
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.navigation.NavigationEvent
+import mrpapermoon.customebutton.widget.BackTopAppBar
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
 import mrpapermoon.customebutton.widget.shimmer
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun InvitationScreen(
     linkState: InvitationLinkState,
@@ -62,39 +63,38 @@ internal fun InvitationScreen(
 ) {
     val navigation = LocalNavigationEventHandler.current
     val shareTitle = stringResource(shareLabel)
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val spacing = if (landscape) 8.dp else 24.dp
     Scaffold(
-        snackbarHost = {
+        bottomBar = {
             val feedback = when (effect) {
                 InvitationEffect.OnCopyLink -> R.string.share_button_copied
                 is InvitationEffect.Failure -> effect.error.messageResource()
                 null -> null
             }
-            ScreenSnackbarHost(feedback, effect) {
-                eventHandler.onEvent(InvitationEvent.MessageShown)
+            Box(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+                contentAlignment = Alignment.Center,
+            ) {
+                ScreenSnackbarHost(feedback, effect) {
+                    eventHandler.onEvent(InvitationEvent.MessageShown)
+                }
             }
         },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(title)) },
-                navigationIcon = {
-                    IconButton(onClick = { navigation.onNavigationEvent(NavigationEvent.PopBackStack) }) {
-                        Icon(
-                            painterResource(R.drawable.baseline_chevron_left_24),
-                            stringResource(R.string.back)
-                        )
+            BackTopAppBar(
+                title = title,
+                onBack = { navigation.onNavigationEvent(NavigationEvent.PopBackStack) },
+            ) {
+                IconButton(
+                    enabled = linkState is InvitationLinkState.Ready,
+                    onClick = {
+                        linkState.link?.let { eventHandler.onEvent(InvitationEvent.OnShareClick(it)) }
                     }
-                },
-                actions = {
-                    IconButton(
-                        enabled = linkState is InvitationLinkState.Ready,
-                        onClick = {
-                            linkState.link?.let { eventHandler.onEvent(InvitationEvent.OnShareClick(it)) }
-                        }
-                    ) {
-                        Icon(painterResource(R.drawable.ic_share_24), shareTitle)
-                    }
+                ) {
+                    Icon(painterResource(R.drawable.ic_share_24), shareTitle)
                 }
-            )
+            }
         }
     ) { padding ->
         Column(
@@ -102,14 +102,14 @@ internal fun InvitationScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
+                .padding(horizontal = 24.dp, vertical = spacing),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(spacing)
         ) {
             preview()
             Text(
                 stringResource(message),
-                style = MaterialTheme.typography.headlineSmall,
+                style = if (landscape) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center
             )
             when (linkState) {

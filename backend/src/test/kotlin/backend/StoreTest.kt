@@ -1,6 +1,7 @@
 package backend
 
 import java.nio.file.Files
+import java.sql.DriverManager
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -13,6 +14,47 @@ import kotlin.test.assertTrue
 
 class StoreTest {
     @Test
+    fun migratingVersionOnePreservesTheButtonAndItsMembersAcrossRestarts() = withDatabase { path ->
+        val card = button()
+        val owner = randomId()
+        val member = randomId()
+        DriverManager.getConnection("jdbc:sqlite:$path").use { db ->
+            db.createStatement().use { sql ->
+                sql.execute(
+                    """CREATE TABLE buttons (
+                           id TEXT PRIMARY KEY NOT NULL, owner TEXT NOT NULL, color INTEGER NOT NULL,
+                           title TEXT NOT NULL, action_text TEXT NOT NULL, notification_text TEXT NOT NULL
+                       )"""
+                )
+                sql.execute("CREATE TABLE memberships (uid TEXT NOT NULL, button_id TEXT NOT NULL)")
+                sql.execute("CREATE TABLE devices (token TEXT PRIMARY KEY NOT NULL, uid TEXT NOT NULL)")
+                sql.execute(
+                    """INSERT INTO buttons VALUES ('${card.id}', '$owner', -1, 'Hug', 'Send', 'Thinking of you')"""
+                )
+                sql.execute("INSERT INTO memberships VALUES ('$owner', '${card.id}'), ('$member', '${card.id}')")
+                sql.execute("PRAGMA user_version = 1")
+            }
+        }
+        val edited = card.copy(notificationText = "See you soon")
+        Store(path).use { store ->
+            assertEquals(card, store.button(owner, card.id))
+            assertEquals(listOf(card), store.buttons(member))
+            store.putButton(owner, edited)
+        }
+        DriverManager.getConnection("jdbc:sqlite:$path").use { db ->
+            db.createStatement().use { sql ->
+                sql.executeQuery("PRAGMA user_version").use { rows ->
+                    assertTrue(rows.next())
+                    assertEquals(3, rows.getInt(1))
+                }
+            }
+        }
+        Store(path).use { store ->
+            assertEquals(edited, store.button(member, card.id))
+        }
+    }
+
+    @Test
     fun exactInviteCreatesOneMutualContactAndRemainsValidAfterRestart() = withDatabase { path ->
         val person = Store(path).use { store ->
             val me = store.register("alice-auth", "Alice")
@@ -20,8 +62,10 @@ class StoreTest {
             assertNotEquals("alice-auth", me.userId)
             assertEquals(me, store.register("alice-auth", "Other name"))
             assertEquals(401, assertFailsWith<ApiError> { store.userForSubject("unknown") }.status)
-            assertEquals(404, assertFailsWith<ApiError> { store.connect(me.userId, peer.copy(name = "bob & co")) }.status)
-            assertEquals(404, assertFailsWith<ApiError> { store.connect(me.userId, peer.copy(userId = randomId())) }.status)
+            val wrongName = peer.copy(name = "bob & co")
+            val wrongId = peer.copy(userId = randomId())
+            assertEquals(404, assertFailsWith<ApiError> { store.connect(me.userId, wrongName) }.status)
+            assertEquals(404, assertFailsWith<ApiError> { store.connect(me.userId, wrongId) }.status)
             assertTrue(store.contacts(me.userId).isEmpty())
             assertTrue(store.contacts(peer.userId).isEmpty())
             store.connect(me.userId, peer)
@@ -92,12 +136,28 @@ class StoreTest {
         listOf(sender, recipient, outsider, friend).forEach { store.registerDevice(it.userId, it.userId) }
         assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(outsider.userId, recipient.userId) }.status)
         store.unregisterDevice(outsider.userId, recipient.userId)
-        val target = PushDevice(recipient.userId, recipient.userId)
+        val target = PushDevice(recipient.userId, recipient.userId, "mrpapermoon.customebutton")
         assertEquals(PushDelivery(card, listOf(target)), store.preparePush(sender.userId, card.id))
         assertEquals(404, assertFailsWith<ApiError> { store.preparePush(friend.userId, card.id) }.status)
         store.unregisterDevice(recipient.userId, recipient.userId)
         repeat(9) { assertTrue(store.preparePush(sender.userId, card.id).devices.isEmpty()) }
         assertEquals(429, assertFailsWith<ApiError> { store.preparePush(sender.userId, card.id) }.status)
+    }
+
+    @Test
+    fun rotatingATokenAtCapacityIsAtomicAndCannotRemoveAnotherUsersDevice() = Store(":memory:").use { store ->
+        val alice = store.register("alice", null).userId
+        val bob = store.register("bob", null).userId
+        repeat(8) { store.registerDevice(alice, "old-$it") }
+        store.registerDevice(bob, "other")
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(alice, "other", "old-0") }.status)
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(bob, "old-0") }.status)
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(alice, "new", "other") }.status)
+        store.registerDevice(alice, "new", "old-0")
+        store.registerDevice(alice, "new", "old-0")
+        store.registerDevice(bob, "old-0")
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(alice, "other") }.status)
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(bob, "new") }.status)
     }
 
     @Test

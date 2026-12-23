@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import mrpapermoon.customebutton.FakeAuth
+import mrpapermoon.customebutton.repository.RegisteredAccount
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -23,19 +24,19 @@ class RepositoriesTest {
         val dataStore = MemoryPreferences()
         val repository = SessionRepositoryImpl(auth, dataStore)
         val uid = auth.signInAnonymously().id
-        assertNull(repository.activeUserIds().first())
+        assertNull(repository.activeAccounts().first())
         dataStore.failWrites = true
-        assertFailsWith<IllegalStateException> { repository.markRegistered(uid) }
-        assertNull(repository.activeUserIds().first())
+        assertFailsWith<IllegalStateException> { repository.markRegistered(uid, "public") }
+        assertNull(repository.activeAccounts().first())
         dataStore.failWrites = false
-        repository.markRegistered(uid)
-        assertEquals(uid, SessionRepositoryImpl(auth, dataStore).activeUserIds().first())
+        repository.markRegistered(uid, "public")
+        assertEquals(RegisteredAccount(uid, "public"), SessionRepositoryImpl(auth, dataStore).activeAccounts().first())
 
         auth.signInWithGoogle("credential")
-        assertNull(repository.activeUserIds().first())
-        assertFailsWith<IllegalStateException> { repository.markRegistered(uid) }
+        assertNull(repository.activeAccounts().first())
+        assertFailsWith<IllegalStateException> { repository.markRegistered(uid, "public") }
         auth.signOut()
-        assertNull(repository.activeUserIds().first())
+        assertNull(repository.activeAccounts().first())
     }
 
     @Test
@@ -43,7 +44,7 @@ class RepositoriesTest {
         val auth = FakeAuth()
         val uid = auth.signInAnonymously().id
         val storage = MemoryPreferences()
-        SessionRepositoryImpl(auth, storage).markRegistered(uid)
+        SessionRepositoryImpl(auth, storage).markRegistered(uid, "public")
         var reads = 0
         val unstable = object : DataStore<Preferences> by storage {
             override val data = flow {
@@ -52,16 +53,16 @@ class RepositoriesTest {
             }
         }
         val session = SessionRepositoryImpl(auth, unstable)
-        assertEquals(listOf(null, uid), session.activeUserIds().take(2).toList())
+        assertEquals(listOf(null, RegisteredAccount(uid, "public")), session.activeAccounts().take(2).toList())
     }
+}
 
-    private class MemoryPreferences : DataStore<Preferences> {
-        override val data = MutableStateFlow(emptyPreferences())
-        var failWrites = false
+internal class MemoryPreferences : DataStore<Preferences> {
+    override val data = MutableStateFlow(emptyPreferences())
+    var failWrites = false
 
-        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
-            check(!failWrites)
-            return transform(data.value).also { data.value = it }
-        }
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+        check(!failWrites)
+        return transform(data.value).also { data.value = it }
     }
 }

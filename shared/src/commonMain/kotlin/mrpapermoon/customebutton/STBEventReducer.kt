@@ -5,6 +5,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import mrpapermoon.customebutton.domain.ButtonPress
 import mrpapermoon.customebutton.domain.InvitationLink
 import mrpapermoon.customebutton.logging.logBreadcrumb
 import mrpapermoon.customebutton.ui.Actor
@@ -34,6 +35,15 @@ class STBEventReducer(
     override fun reduce(event: Event) {
         when (event) {
             STBEvent.Started -> act(event)
+            is STBEvent.NotificationOpened -> {
+                val press = ButtonPress.decode(event.payload) ?: return
+                state.updateIf({ !it.restored || it.account?.contactId == press.recipientId }) {
+                    it.copy(pendingPress = press)
+                }
+            }
+            is STBEvent.NavigationHandled -> state.updateIf({ it.pendingNavigation == event.navigation }) {
+                it.copy(pendingPress = null)
+            }
             is DeepLinkReceived -> {
                 if (intents.trySend(event).isFailure) logBreadcrumb { "Invitation collection is closed" }
             }
@@ -45,14 +55,18 @@ class STBEventReducer(
         if (result !is STBInternalEvent) return
         state.update { current ->
             when (result) {
-                is STBInternalEvent.SessionChanged -> current.copy(isLoggedIn = result.signedIn)
+                is STBInternalEvent.SessionChanged -> current.copy(
+                    restored = true,
+                    account = result.account,
+                    pendingPress = current.pendingPress?.takeIf { it.recipientId == result.account?.contactId },
+                )
                 is STBInternalEvent.SessionFailed -> {
                     val message = if (result.error == UiError.Server) {
                         InvitationMessage.ServerError
                     } else {
                         InvitationMessage.StateError
                     }
-                    current.copy(isLoggedIn = false, notice = current.notice ?: InvitationNotice(message))
+                    STBState(restored = true, notice = current.notice ?: InvitationNotice(message))
                 }
                 is STBInternalEvent.InvitationFinished -> {
                     val message = result.invitation.message(result.error)

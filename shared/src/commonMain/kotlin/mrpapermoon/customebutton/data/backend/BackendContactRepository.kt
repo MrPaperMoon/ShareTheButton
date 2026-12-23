@@ -19,12 +19,13 @@ class BackendContactRepository(
         val body = buildJsonObject {
             user.displayName?.trim()?.take(80)?.takeIf(String::isNotEmpty)?.let { put("name", it) }
         }
-        return api.call(user.id, HttpMethod.Post, "me", body.toString())
+        // The server returns the existing contact on repeated registration of this Firebase user.
+        return api.call(user.id, HttpMethod.Post, "me", body.toString(), replaySafe = true)
     }
 
     override suspend fun contacts(): List<Contact> {
         val user = auth.requireUser()
-        return api.call(user.id, HttpMethod.Get, "contacts")
+        return api.call(user.id, HttpMethod.Get, "contacts", replaySafe = true)
     }
 
     override suspend fun connect(person: Contact) {
