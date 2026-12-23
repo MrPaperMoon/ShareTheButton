@@ -11,24 +11,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.ui.contacts.ContactListScreen
 import mrpapermoon.customebutton.ui.contacts.ContactListViewModel
 import mrpapermoon.customebutton.ui.home.HomeScreen
 import mrpapermoon.customebutton.ui.home.HomeViewModel
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.widget.MainNavigationBar
 
 /** Owns horizontal tab changes independently of full-screen navigation. */
 @Composable
-internal fun MainTabs(controller: NavHostController, factory: ViewModelProvider.Factory) {
-    val navigation = LocalNavigationEventHandler.current
+internal fun MainTabs(factory: ViewModelProvider.Factory) {
+    // The tab entry retains its own saved state even while only an invitation is composed.
+    val controller = rememberNavController()
     val current by controller.currentBackStackEntryAsState()
     val selected = if (current?.destination?.route == Screen.Contacts.path) Screen.Contacts else Screen.Home
     Column(Modifier.fillMaxSize()) {
@@ -43,13 +45,11 @@ internal fun MainTabs(controller: NavHostController, factory: ViewModelProvider.
                 HomeScreen(viewModel<HomeViewModel>(factory = factory))
             }
             composable(Screen.Contacts.path) {
-                BackHandler { navigation.onNavigationEvent(NavigationEvent.NavigateTo(Screen.Home)) }
+                BackHandler(onBack = dropUnlessResumed { controller.selectTab(Screen.Home) })
                 ContactListScreen(viewModel<ContactListViewModel>(factory = factory))
             }
         }
-        MainNavigationBar(selected) { tab ->
-            navigation.onNavigationEvent(NavigationEvent.NavigateTo(tab))
-        }
+        MainNavigationBar(selected, onSelect = controller::selectTab)
     }
 }
 
@@ -57,7 +57,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection(): Sl
     return if (targetState.destination.route == Screen.Contacts.path) SlideDirection.Start else SlideDirection.End
 }
 
-internal fun NavHostController.selectTab(screen: Screen) {
+private fun NavHostController.selectTab(screen: Screen.Tab) {
     val current = currentDestination ?: return
     if (current.route == screen.path) return
     navigate(screen.path) {

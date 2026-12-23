@@ -50,7 +50,6 @@ fun STBNavigation(
     factory: ViewModelProvider.Factory,
 ) = key(isLoggedIn) {
     val host = rememberNavController()
-    val tabs = rememberNavController()
     Scaffold { padding ->
         NavHost(
             modifier = Modifier
@@ -67,9 +66,9 @@ fun STBNavigation(
             popExitTransition = { slideOutVertically(tween(TRANSITION_MS)) { it } },
         ) {
             composable(TABS) { entry ->
-                host.Destination(entry, tabs) {
+                host.Destination(entry) {
                     if (isLoggedIn) {
-                        MainTabs(tabs, factory)
+                        MainTabs(factory)
                     } else {
                         WelcomeScreen(viewModel<WelcomeViewModel>(factory = factory))
                     }
@@ -77,12 +76,12 @@ fun STBNavigation(
             }
             navigation(startDestination = BUTTON_FORM, route = Screen.Create.path) {
                 composable(BUTTON_FORM) { entry ->
-                    host.Destination(entry, tabs) {
+                    host.Destination(entry) {
                         CreateButtonScreen(host.creatorViewModel(entry, factory))
                     }
                 }
                 composable(Screen.Review.path) { entry ->
-                    host.Destination(entry, tabs) {
+                    host.Destination(entry) {
                         ButtonReviewScreen(host.creatorViewModel(entry, factory))
                     }
                 }
@@ -91,12 +90,12 @@ fun STBNavigation(
                 Screen.Share.route,
                 arguments = listOf(navArgument("buttonId") { type = NavType.StringType }),
             ) { entry ->
-                host.Destination(entry, tabs) {
+                host.Destination(entry) {
                     ShareButtonScreen(viewModel<ShareButtonViewModel>(factory = factory))
                 }
             }
             composable(Screen.ContactInvite.path) { entry ->
-                host.Destination(entry, tabs) {
+                host.Destination(entry) {
                     ShareContactScreen(viewModel<ContactInviteViewModel>(factory = factory))
                 }
             }
@@ -116,28 +115,24 @@ private fun NavHostController.creatorViewModel(
 @Composable
 private fun NavHostController.Destination(
     entry: NavBackStackEntry,
-    tabs: NavHostController,
     content: @Composable () -> Unit,
 ) {
-    val dispatcher = remember(this, entry, tabs) {
+    val dispatcher = remember(this, entry) {
         NavigationDispatcher { event ->
             // The outgoing page is still composed during the transition.
-            if (currentBackStackEntry === entry) dispatch(event, tabs)
+            if (currentBackStackEntry === entry) dispatch(event)
         }
     }
     CompositionLocalProvider(LocalNavigationEventHandler provides dispatcher, content = content)
 }
 
-private fun NavHostController.dispatch(event: NavigationEvent, tabs: NavHostController) {
+private fun NavHostController.dispatch(event: NavigationEvent) {
     when (event) {
         NavigationEvent.FinishGraph -> popBackStack(MAIN_GRAPH, inclusive = true)
         NavigationEvent.PopBackStack -> if (previousBackStackEntry != null) popBackStack()
         is NavigationEvent.ButtonCreated -> navigate(Screen.Share(event.buttonId).path) {
             popUpTo(Screen.Create.path) { inclusive = true }
         }
-        is NavigationEvent.NavigateTo -> when (val screen = event.screen) {
-            Screen.Home, Screen.Contacts -> tabs.selectTab(screen)
-            else -> navigate(screen.path) { launchSingleTop = screen.singleInstance }
-        }
+        is NavigationEvent.NavigateTo -> navigate(event.screen.path)
     }
 }
