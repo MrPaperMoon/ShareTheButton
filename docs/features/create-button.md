@@ -41,6 +41,22 @@ FUNCTION normalize(text, editing)
 END FUNCTION
 ```
 
+## Пример на Kotlin
+
+Вызов из модуля с зависимостью на `shared` проверяет перенос строки, табуляцию, пробелы по краям и введённое подчёркивание.
+
+```kotlin
+import mrpapermoon.customebutton.domain.normalizeButtonText
+
+fun main() {
+    val result = normalizeButtonText("  See\t\nyou_1  ")
+    check(result == "See you_1")
+    println(result)
+}
+```
+
+Результат в консоли — `See you_1`. Для ввода следующего слова `normalizeButtonText("See   ", editing = true)` временно оставит один пробел в конце.
+
 ## Что видно до сохранения
 
 ```text
@@ -114,3 +130,10 @@ END FUNCTION
 - П3. В строке из пробельных символов содержимое не появляется. Результат пуст, запрос не запускается.
 - П4. Две соседние позиции с пробелами занимают в итоге одну. Длина названия равна 22 + 1 + 1 = 24. Ещё одна буква даёт 25, что превышает лимит.
 - П6 и П7. После первой команды состояние занято. Вторая команда ничего не отправляет. Отказ разблокирует повтор с тем же ID. Успех оставляет в стеке список и приглашение.
+
+## Связанные операции
+
+- [Обработка текста](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/domain/ButtonText.kt) и [подготовка черновика](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/create/CreateButtonExt.kt) дают один результат для предпросмотра и сохранения.
+- [Состояние создания](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/create/CreateButtonViewState.kt) определяет, можно ли исправить поля и повторить запрос.
+- [Сохранение в репозитории](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/repository/ButtonRepository.kt) использует ID из текущего сеанса. [Инструкция для открытия справочника](../../README.md#справочник-kotlin-api) ведёт к описанию входных данных и ошибок.
+- На Android использованы [однострочные поля](https://developer.android.com/develop/ui/compose/text/user-input), [обработка жестов](https://developer.android.com/develop/ui/compose/touch-input/pointer-input/understand-gestures) и [кнопки Material 3](https://developer.android.com/develop/ui/compose/components/button). Образец [уведомления](https://developer.android.com/design/ui/mobile/guides/home-screen/notifications) отрисован средствами Compose.
