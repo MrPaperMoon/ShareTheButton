@@ -37,7 +37,6 @@
     <string name="creator_notification_header">%1$s  ·  agora</string>
     <string name="creator_complete_text">Preencha os três textos antes de confirmar.</string>
     <string name="share_button">Compartilhar botão</string>
-    <string name="share_button_success">Ótimo! Você criou um novo botão. É hora de compartilhá-lo</string>
     <string name="share_button_loading">Preparando o convite…</string>
     <string name="share_button_link">Link de convite</string>
     <string name="share_button_copy">Copiar link</string>

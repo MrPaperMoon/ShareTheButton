@@ -1,67 +1,94 @@
 package mrpapermoon.customebutton.ui.share
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
+import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
+import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.ui.EventHandler
+import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.STBTheme
+import mrpapermoon.customebutton.ui.theme.contentColor
 import mrpapermoon.customebutton.widget.RoundedButton
 
 @Composable
-fun ShareButtonScreen(viewModel: ShareButtonViewModel) {
+internal fun ShareButtonScreen(viewModel: ShareButtonViewModel) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
-    ShareButtonScreen(state, viewModel)
+    val navigation = LocalNavigationEventHandler.current
+    ShareButtonScreen(state, viewModel) {
+        navigation.onNavigationEvent(NavigationEvent.PopBackStack)
+    }
 }
 
 @Composable
 private fun ShareButtonScreen(
     state: ShareButtonViewState,
     eventHandler: EventHandler,
+    onBack: () -> Unit,
 ) {
     InvitationScreen(
         linkState = state.linkState,
         qr = state.qr,
         effect = state.effect,
         eventHandler = eventHandler,
-        title = R.string.new_button,
-        shareLabel = R.string.share_button,
+        title = R.string.share_button,
         message = R.string.button_press_hint,
         qrLabel = R.string.share_button_qr,
+        onBack = onBack,
     ) {
-        RoundedButton(
-            text = state.button.actionText,
-            containerColor = Color(state.button.color),
-            modifier = Modifier.clickable(
+        val button = state.button ?: return@InvitationScreen
+        val color = Color(button.color)
+        Box(
+            modifier = Modifier.clip(CircleShape).clickable(
                 enabled = state.canPress,
                 role = Role.Button,
-                onClick = { eventHandler.onEvent(ShareButtonEvent.Press) },
+                onClick = dropUnlessResumed { eventHandler.onEvent(ShareButtonEvent.Press) },
             ),
-        )
+        ) {
+            RoundedButton(text = button.actionText, containerColor = color)
+            if (state.isSending) {
+                CircularProgressIndicator(
+                    modifier = Modifier.matchParentSize().padding(4.dp),
+                    color = color.contentColor,
+                    strokeWidth = 3.dp,
+                )
+            }
+        }
     }
 }
 
-@Preview(showBackground = true, widthDp = 390, heightDp = 844)
+@PreviewLightDark
 @Composable
 private fun ShareButtonPreview() {
     STBTheme {
+        val id = "123e4567-e89b-42d3-a456-426614174000"
         ShareButtonScreen(
-            ShareButtonViewState(
-                button = mrpapermoon.customebutton.entity.SharedButton(
-                    "preview", 0xFFF4A7C1.toInt(),
+            state = ShareButtonViewState(
+                button = SharedButton(
+                    id,
+                    0xFFF4A7C1.toInt(),
                     stringResource(R.string.example_title),
                     stringResource(R.string.example_action),
-                    stringResource(R.string.example_notification)
+                    stringResource(R.string.example_notification),
                 ),
-                linkState = InvitationLinkState.Ready("customebutton://join/123e4567-e89b-42d3-a456-426614174000?name=Preview")
+                linkState = InvitationLinkState.Ready("customebutton://join/$id?name=Preview"),
             ),
-            eventHandler = EventHandler
+            eventHandler = EventHandler,
+            onBack = {},
         )
     }
 }

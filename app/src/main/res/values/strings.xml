@@ -45,7 +45,6 @@
     <string name="share_button_link">Invitation link</string>
     <string name="share_button_loading">Preparing your invitation…</string>
     <string name="share_button_qr">QR code for the button invitation</string>
-    <string name="share_button_success">Great! You created a new button. Time to share it</string>
     <string name="select_button_color">Select button color</string>
     <string name="join_success">Button added</string>
     <string name="join_invalid">Invalid button link or name</string>
