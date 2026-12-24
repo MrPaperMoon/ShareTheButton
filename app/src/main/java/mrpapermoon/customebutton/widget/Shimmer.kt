@@ -2,8 +2,10 @@ package mrpapermoon.customebutton.widget
 
 import androidx.annotation.FloatRange
 import androidx.annotation.IntRange
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,9 +23,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -51,45 +50,33 @@ import mrpapermoon.customebutton.ui.theme.ShimmerHighlight
  * Draws a moving band of [highlightColor] over the content when [enabled] is true.
  *
  * [widthFraction] sets the band width relative to the content and [tiltDegrees] sets its tilt.
- * Each pass lasts [durationMillis] milliseconds and ends with [onCycleCompleted].
+ * Each pass lasts [durationMillis] milliseconds.
  * Previews freeze the band halfway through the pass. Disabling the effect returns the original modifier.
  *
  * @throws IllegalArgumentException if the effect is enabled and [durationMillis] is below 17
  *   or [widthFraction] is outside `(0, 1]`.
  */
 @Composable
-fun Modifier.shimmer(
+internal fun Modifier.shimmer(
     enabled: Boolean = true,
     highlightColor: Color = ShimmerHighlight,
-    @IntRange(from = 300) durationMillis: Int = 300,
+    @IntRange(from = 17) durationMillis: Int = 300,
     @FloatRange(from = .0, to = 1.0, fromInclusive = false) widthFraction: Float = 0.45f,
     tiltDegrees: Double = 20.0,
-    onCycleCompleted: () -> Unit = {}
 ): Modifier {
     if (!enabled) return this
     require(durationMillis >= 17) { "durationMillis must be at least one frame for 60 fps long" }
     require(widthFraction > 0f && widthFraction <= 1f) { "widthFraction must be in range of 0 (exclusive) and 1 (inclusive)" }
 
-    val isPreview = LocalInspectionMode.current
-    val progress = remember { Animatable(if (isPreview) 0.5f else 0f) }
-    val cycleCompleted = rememberUpdatedState(onCycleCompleted)
-
-    LaunchedEffect(
-        durationMillis,
-        isPreview
-    ) {
-        if (isPreview) return@LaunchedEffect
-        while (true) {
-            progress.snapTo(0f)
-            progress.animateTo(
-                1f,
-                tween(
-                    durationMillis = durationMillis,
-                    easing = LinearEasing
-                )
-            )
-            cycleCompleted.value()
-        }
+    val progress = if (LocalInspectionMode.current) {
+        null
+    } else {
+        rememberInfiniteTransition(label = "Shimmer").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(durationMillis, easing = LinearEasing)),
+            label = "Band position",
+        )
     }
 
     return graphicsLayer {
@@ -123,7 +110,7 @@ fun Modifier.shimmer(
             onDrawWithContent {
                 drawContent()
 
-                val left = -bandWidth - tiltWidth + (size.width + bandWidth + 2f * tiltWidth) * progress.value
+                val left = -bandWidth - tiltWidth + (size.width + bandWidth + 2f * tiltWidth) * (progress?.value ?: 0.5f)
                 clipRect {
                     translate(left = left) {
                         drawRect(

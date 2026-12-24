@@ -46,12 +46,11 @@
     <string name="share_button_loading">Preparing your invitation…</string>
     <string name="share_button_qr">QR code for the button invitation</string>
     <string name="share_button_success">Great! You created a new button. Time to share it</string>
-    <string name="scan_qr">Scan QR code</string>
     <string name="select_button_color">Select button color</string>
     <string name="join_success">Button added</string>
     <string name="join_invalid">Invalid button link or name</string>
     <string name="my_people">My People</string>
-    <string name="people_tagline">People u shared connection w/</string>
+    <string name="people_tagline">People you’re connected with</string>
     <string name="people_empty">No contacts yet</string>
     <string name="share_contact">Share contact</string>
     <string name="contact_invite_message">Share this link or QR code to add each other to My People.</string>
