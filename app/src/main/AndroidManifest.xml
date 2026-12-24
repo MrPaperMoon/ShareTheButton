@@ -44,8 +44,9 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="customebutton" android:host="join" />
-                <data android:scheme="customebutton" android:host="connect" />
+                <data android:scheme="customebutton" />
+                <data android:host="join" />
+                <data android:host="connect" />
             </intent-filter>
         </activity>
     </application>
