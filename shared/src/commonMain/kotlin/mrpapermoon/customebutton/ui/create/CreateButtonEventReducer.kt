@@ -30,22 +30,13 @@ class CreateButtonEventReducer(
         when (event) {
             is DraftButtonEvent -> edit(event)
             CreateButtonEvent.Save -> submit()
-            is CreateButtonEvent.SelectStep -> state.updateIf({ it.enabled }) { it.copy(step = event.step) }
-            CreateButtonEvent.Next -> state.updateIf({ it.enabled && it.canGoNext }) {
-                it.copy(step = CreateButtonStep.entries[it.step.ordinal + 1])
-            }
-            CreateButtonEvent.Previous -> state.updateIf({ it.enabled && it.canGoBack }) {
-                it.copy(step = CreateButtonStep.entries[it.step.ordinal - 1])
-            }
             CreateButtonEvent.DismissError -> state.update { it.copy(error = null) }
         }
     }
 
     private fun edit(event: DraftButtonEvent) {
         draftReducer.reduce(event)
-        if (state().error == UiError.Input && !draft().hasEmptyFields) {
-            state.updateIf({ it.error == UiError.Input }) { it.copy(error = null) }
-        }
+        state.updateIf({ it.error != null }) { it.copy(error = null) }
     }
 
     private fun submit() {
@@ -55,7 +46,7 @@ class CreateButtonEventReducer(
             return
         }
 
-        val accepted = state.updateIf({ it.enabled && it.createdButtonId == null }) {
+        val accepted = state.updateIf({ it.enabled }) {
             it.copy(enabled = false, error = null)
         }
         if (accepted) act(SaveDraft(snapshot))

@@ -3,9 +3,8 @@ package mrpapermoon.customebutton
 /**
  * Holds the fields being edited before a button exists in storage.
  *
- * The wizard starts with an initial color and empty texts. The reducer replaces
- * these values as the user edits them, while [mrpapermoon.customebutton.ui.create.CreateButtonViewState]
- * owns step selection and save status.
+ * Form and review share these values until the user leaves creation or saves successfully.
+ * [mrpapermoon.customebutton.ui.create.CreateButtonViewState] owns the separate save status.
  *
  * @property color Background as packed sRGB ARGB.
  * @property title List label.

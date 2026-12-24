@@ -3,8 +3,7 @@ package mrpapermoon.customebutton.entity
 /**
  * Identifies a destination and supplies its concrete navigation path.
  *
- * [Share] encode a button ID in the path and expose a separate route
- * pattern for registration. The home destination requests single-top navigation.
+ * [Share] encodes a button ID in the path. [Create] and [Review] share one draft.
  *
  * @property path Concrete destination path.
  * @property singleInstance Single-top navigation flag.
@@ -28,9 +27,15 @@ sealed class Screen(val path: String) {
         }
     }
 
+    /** Tab listing connected people. */
     data object Contacts : Screen("contacts")
+
+    /** Share a contact invitation above the current tab. */
     data object ContactInvite : Screen("contactInvite")
 
-    /** Destination for the button editor. */
+    /** Starts a new button draft at the form. */
     data object Create : Screen("create")
+
+    /** Reviews the current draft without saving it. */
+    data object Review : Screen("create/review")
 }

@@ -11,19 +11,16 @@ import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.util.asStateAccess
 
 /**
- * Exposes the wizard and its draft as independently observable Android state.
- *
- * Compose can observe field edits through [draftState] without publishing a new wizard
- * snapshot for each keystroke. Both states share one queue so a save sees the
- * edits queued before it. [CreateButtonActor] validates the snapshot before saving.
+ * The creation graph owns one ViewModel for both form and review. Edits and save requests
+ * share a queue, so the actor sees the edits accepted before confirmation.
  */
 @Inject
 class CreateButtonViewModel(actor: CreateButtonActor) : ViewModel(), EventHandler {
-    /** Wizard navigation, validation and save status. */
+    /** Validation and save status. */
     val viewState: StateFlow<CreateButtonViewState>
         field = MutableStateFlow(CreateButtonViewState())
 
-    /** Editable fields retained across wizard steps. */
+    /** Editable fields retained when returning from review. */
     val draftState: StateFlow<ButtonUiState>
         field = MutableStateFlow(ButtonUiState())
 
