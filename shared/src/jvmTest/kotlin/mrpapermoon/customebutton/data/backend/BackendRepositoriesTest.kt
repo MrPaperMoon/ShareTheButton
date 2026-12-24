@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import mrpapermoon.customebutton.FakeAuth
-import mrpapermoon.customebutton.data.database.toEntity
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.repository.PushRepository
@@ -98,7 +97,7 @@ class BackendRepositoriesTest {
         HttpClient(engine).use { client ->
             val api = BackendApiClient(config, auth, client)
             val buttons = BackendButtonRepository(api, auth)
-            buttons.add(button.toEntity())
+            buttons.add(button)
             assertEquals(listOf(button), buttons.buttons.first())
 
             auth.signInWithGoogle("different-account")

@@ -11,14 +11,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import mrpapermoon.customebutton.data.database.ButtonEntity
-import mrpapermoon.customebutton.data.database.toEntity
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.AuthRepository
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.repository.DeliveryReport
 import kotlin.uuid.Uuid
 
+/** Reads buttons from the API and exposes cached results only to the account that fetched them. */
 @Inject
 @SingleIn(AppScope::class)
 class BackendButtonRepository(
@@ -38,23 +37,23 @@ class BackendButtonRepository(
         snapshot.value = current to rows
     }
 
-    override suspend fun get(id: String): ButtonEntity? {
+    override suspend fun get(id: String): SharedButton? {
         val path = buttonPath(id)
         return try {
-            api.call<SharedButton>(auth.requireUser().id, HttpMethod.Get, path).toEntity(isOwned = false)
+            api.call<SharedButton>(auth.requireUser().id, HttpMethod.Get, path)
         } catch (error: ApiFailure) {
             if (error.status == 404) null else throw error
         }
     }
 
-    override suspend fun add(button: ButtonEntity) {
+    override suspend fun add(button: SharedButton) {
         buttonLock.withLock {
             val current = auth.requireUser().id
             val saved = api.call<SharedButton>(
                 current,
                 HttpMethod.Put,
                 buttonPath(button.id),
-                Json.encodeToString(button.toButton()),
+                Json.encodeToString(button),
             )
             remember(current, saved)
         }

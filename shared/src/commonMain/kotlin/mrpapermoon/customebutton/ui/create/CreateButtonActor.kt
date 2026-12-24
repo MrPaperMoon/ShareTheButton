@@ -5,7 +5,7 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import mrpapermoon.customebutton.ButtonUiState
-import mrpapermoon.customebutton.data.database.ButtonEntity
+import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.ui.Actor
 import mrpapermoon.customebutton.ui.Event
@@ -32,7 +32,13 @@ class CreateButtonActor(private val repository: ButtonRepository) : Actor {
         if (!draft.isValid) return CreateButtonEffect.ShowError(UiError.Input)
 
         val result = runCatchingExceptions {
-            val button = ButtonEntity(buttonId, draft.color, draft.title, draft.actionText, draft.notificationText)
+            val button = SharedButton(
+                id = buttonId,
+                color = draft.color,
+                title = draft.title,
+                actionText = draft.actionText,
+                notificationText = draft.notificationText,
+            )
             repository.add(button)
             CreateButtonInternalEvent.Saved(buttonId)
         }
