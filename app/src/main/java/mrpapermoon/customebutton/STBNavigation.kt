@@ -18,7 +18,9 @@ fun STBNavigation(
         MainTabs(
             isLoggedIn = isLoggedIn,
             factory = factory,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            modifier = Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding),
         )
     }
 }

@@ -45,21 +45,10 @@ internal fun TabNavHost(
 ) {
     val pages = rememberNavController()
 
-    @Composable
-    fun Destination(entry: NavBackStackEntry, content: @Composable () -> Unit) {
-        val dispatcher = remember(entry) {
-            NavigationDispatcher { event ->
-                // Both the old tab and its outgoing page can still be composed.
-                if (tabs.currentBackStackEntry === tab && pages.currentBackStackEntry === entry) {
-                    pages.dispatch(event, tabs)
-                }
-            }
-        }
-        CompositionLocalProvider(LocalNavigationEventHandler provides dispatcher, content = content)
-    }
-
     NavHost(
-        modifier = Modifier.fillMaxSize().clipToBounds(),
+        modifier = Modifier
+            .fillMaxSize()
+            .clipToBounds(),
         navController = pages,
         startDestination = root.path,
         enterTransition = { slideInVertically(tween(TRANSITION_MS)) { it } },
@@ -67,17 +56,19 @@ internal fun TabNavHost(
         popEnterTransition = { EnterTransition.None },
         popExitTransition = { slideOutVertically(tween(TRANSITION_MS)) { it } },
     ) {
-        composable(root.path) { entry -> Destination(entry, rootContent) }
+        composable(root.path) { entry ->
+            pages.Destination(entry, tabs, tab, rootContent)
+        }
         when (root) {
             Screen.Home -> {
                 navigation(startDestination = BUTTON_FORM, route = Screen.Create.path) {
                     composable(BUTTON_FORM) { entry ->
-                        Destination(entry) {
+                        pages.Destination(entry, tabs, tab) {
                             CreateButtonScreen(pages.creatorViewModel(entry, factory))
                         }
                     }
                     composable(Screen.Review.path) { entry ->
-                        Destination(entry) {
+                        pages.Destination(entry, tabs, tab) {
                             ButtonReviewScreen(pages.creatorViewModel(entry, factory))
                         }
                     }
@@ -86,19 +77,37 @@ internal fun TabNavHost(
                     Screen.Share.route,
                     arguments = listOf(navArgument("buttonId") { type = NavType.StringType }),
                 ) { entry ->
-                    Destination(entry) {
+                    pages.Destination(entry, tabs, tab) {
                         ShareButtonScreen(viewModel<ShareButtonViewModel>(factory = factory))
                     }
                 }
             }
             Screen.Contacts -> composable(Screen.ContactInvite.path) { entry ->
-                Destination(entry) {
+                pages.Destination(entry, tabs, tab) {
                     ShareContactScreen(viewModel<ContactInviteViewModel>(factory = factory))
                 }
             }
             else -> error("Unknown tab: $root")
         }
     }
+}
+
+/** Only the top page of the active tab can issue navigation events during a transition. */
+@Composable
+private fun NavHostController.Destination(
+    entry: NavBackStackEntry,
+    tabs: NavHostController,
+    tab: NavBackStackEntry,
+    content: @Composable () -> Unit,
+) {
+    val dispatcher = remember(this, entry, tabs, tab) {
+        NavigationDispatcher { event ->
+            if (tabs.currentBackStackEntry === tab && currentBackStackEntry === entry) {
+                dispatch(event, tabs)
+            }
+        }
+    }
+    CompositionLocalProvider(LocalNavigationEventHandler provides dispatcher, content = content)
 }
 
 @Composable

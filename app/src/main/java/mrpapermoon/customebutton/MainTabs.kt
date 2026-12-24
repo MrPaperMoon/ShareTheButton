@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -44,26 +45,20 @@ internal fun MainTabs(
 ) {
     val tabs = rememberNavController()
 
-    fun NavGraphBuilder.tab(screen: Screen, content: @Composable () -> Unit) {
-        composable(screen.path) { entry ->
-            TabNavHost(tabs, entry, screen, factory) {
-                TabRoot(screen, content)
-            }
-        }
-    }
-
     NavHost(
-        modifier = modifier.fillMaxSize().clipToBounds(),
+        modifier = modifier
+            .fillMaxSize()
+            .clipToBounds(),
         navController = tabs,
         startDestination = Screen.Home.path,
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
     ) {
         if (isLoggedIn) {
-            tab(Screen.Home) {
+            tab(Screen.Home, tabs, factory) {
                 HomeScreen(viewModel<HomeViewModel>(factory = factory))
             }
-            tab(Screen.Contacts) {
+            tab(Screen.Contacts, tabs, factory) {
                 BackHandler(onBack = dropUnlessResumed { tabs.selectTab(Screen.Home) })
                 ContactListScreen(viewModel<ContactListViewModel>(factory = factory))
             }
@@ -75,6 +70,19 @@ internal fun MainTabs(
     }
 }
 
+private fun NavGraphBuilder.tab(
+    screen: Screen,
+    tabs: NavHostController,
+    factory: ViewModelProvider.Factory,
+    content: @Composable () -> Unit,
+) {
+    composable(screen.path) { entry ->
+        TabNavHost(tabs, entry, screen, factory) {
+            TabRoot(screen, content)
+        }
+    }
+}
+
 /** Only the list slides between tabs. The bar is revealed together with the list on Back. */
 @Composable
 private fun AnimatedContentScope.TabRoot(
@@ -82,15 +90,25 @@ private fun AnimatedContentScope.TabRoot(
     content: @Composable () -> Unit,
 ) {
     val navigation = LocalNavigationEventHandler.current
-    val fromLeft = (tab == Screen.Home) == (LocalLayoutDirection.current == LayoutDirection.Ltr)
-    val offset: (Int) -> Int = { width -> if (fromLeft) -width else width }
+    val direction = when (LocalLayoutDirection.current) {
+        LayoutDirection.Ltr -> if (tab == Screen.Home) -1 else 1
+        LayoutDirection.Rtl -> if (tab == Screen.Home) 1 else -1
+    }
+    val offset = remember(direction) {
+        { width: Int -> direction * width }
+    }
+
     Column(Modifier.fillMaxSize()) {
         Box(
-            Modifier.weight(1f).animateEnterExit(
-                enter = slideInHorizontally(tween(TRANSITION_MS), offset),
-                exit = slideOutHorizontally(tween(TRANSITION_MS), offset),
-            ),
-        ) { content() }
+            modifier = Modifier
+                .weight(1f)
+                .animateEnterExit(
+                    enter = slideInHorizontally(tween(TRANSITION_MS), offset),
+                    exit = slideOutHorizontally(tween(TRANSITION_MS), offset),
+                ),
+        ) {
+            content()
+        }
         MainNavigationBar(tab) { target ->
             navigation.onNavigationEvent(NavigationEvent.NavigateTo(target))
         }
