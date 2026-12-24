@@ -20,11 +20,24 @@ internal fun ScreenSnackbarHost(
     delivery: Any? = message,
     onShown: () -> Unit = {},
 ) {
+    ScreenSnackbarHost(
+        text = message?.let { stringResource(it) },
+        delivery = delivery,
+        onShown = onShown,
+    )
+}
+
+/** Accepts formatted [text] when the message contains values from the screen. */
+@Composable
+internal fun ScreenSnackbarHost(
+    text: String?,
+    delivery: Any? = text,
+    onShown: () -> Unit = {},
+) {
     val host = LocalSnackbarHostState.current ?: remember { SnackbarHostState() }
     SnackbarHost(host)
-    if (message != null) {
-        val text = stringResource(message)
-        LaunchedEffect(host, delivery) {
+    if (text != null) {
+        LaunchedEffect(host, delivery, text) {
             host.showSnackbar(text)
             onShown()
         }

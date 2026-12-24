@@ -72,6 +72,8 @@ internal fun CreatorScaffold(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = actionColor,
                     contentColor = actionColor.contentColor,
+                    disabledContainerColor = actionColor,
+                    disabledContentColor = actionColor.contentColor,
                 ),
                 modifier = Modifier
                     .widthIn(max = CreatorMaxWidth)
