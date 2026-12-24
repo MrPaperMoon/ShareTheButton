@@ -36,7 +36,7 @@ private fun HomeScreen(
     state: HomeViewState,
     error: UiError?,
     onErrorShown: () -> Unit,
-    onNavigate: (Screen) -> Unit,
+    onNavigate: (Screen.Page) -> Unit,
 ) {
     ListScaffold(
         title = R.string.my_buttons,

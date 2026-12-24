@@ -5,7 +5,7 @@ import mrpapermoon.customebutton.entity.Screen
 /** Commands that screens send to the active navigation host. */
 sealed interface NavigationEvent {
     /** Opens the destination described by [screen]. */
-    data class NavigateTo(val screen: Screen) : NavigationEvent
+    data class NavigateTo(val screen: Screen.Page) : NavigationEvent
 
     /** Opens the invitation for [buttonId] and removes the entire creation flow from history. */
     data class ButtonCreated(val buttonId: String) : NavigationEvent

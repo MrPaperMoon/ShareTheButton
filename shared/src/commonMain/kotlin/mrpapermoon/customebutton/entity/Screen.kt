@@ -6,21 +6,20 @@ package mrpapermoon.customebutton.entity
  * [Share] encodes a button ID in the path. [Create] and [Review] share one draft.
  *
  * @property path Concrete destination path.
- * @property singleInstance Single-top navigation flag.
  */
 @Suppress("ConstPropertyName")
 sealed class Screen(val path: String) {
-    open val singleInstance = false
+    /** A section selected inside the main page. */
+    sealed class Tab(path: String) : Screen(path)
 
-    /** Root destination that displays guest entry or the local button list. */
-    data object Home : Screen("home") {
-        /** Uses single-top navigation for the root destination. */
-        override val singleInstance: Boolean
-            get() = true
-    }
+    /** A full-screen destination above the current section. */
+    sealed class Page(path: String) : Screen(path)
+
+    /** The current user's list of buttons. */
+    data object Home : Tab("home")
 
     /** Invitation screen for a local button identified by [buttonId]. */
-    data class Share(val buttonId: String) : Screen("share/$buttonId") {
+    data class Share(val buttonId: String) : Page("share/$buttonId") {
         companion object {
             /** Share destination pattern with a `buttonId` argument. */
             const val route = "share/{buttonId}"
@@ -28,14 +27,14 @@ sealed class Screen(val path: String) {
     }
 
     /** Tab listing connected people. */
-    data object Contacts : Screen("contacts")
+    data object Contacts : Tab("contacts")
 
     /** Share a contact invitation above the current tab. */
-    data object ContactInvite : Screen("contactInvite")
+    data object ContactInvite : Page("contactInvite")
 
     /** Starts a new button draft at the form. */
-    data object Create : Screen("create")
+    data object Create : Page("create")
 
     /** Reviews the current draft without saving it. */
-    data object Review : Screen("create/review")
+    data object Review : Page("create/review")
 }

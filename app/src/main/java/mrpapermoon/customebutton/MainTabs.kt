@@ -29,7 +29,6 @@ import mrpapermoon.customebutton.ui.contacts.ContactListScreen
 import mrpapermoon.customebutton.ui.contacts.ContactListViewModel
 import mrpapermoon.customebutton.ui.home.HomeScreen
 import mrpapermoon.customebutton.ui.home.HomeViewModel
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.welcome.WelcomeScreen
 import mrpapermoon.customebutton.ui.welcome.WelcomeViewModel
 import mrpapermoon.customebutton.widget.MainNavigationBar
@@ -71,14 +70,14 @@ internal fun MainTabs(
 }
 
 private fun NavGraphBuilder.tab(
-    screen: Screen,
+    screen: Screen.Tab,
     tabs: NavHostController,
     factory: ViewModelProvider.Factory,
     content: @Composable () -> Unit,
 ) {
     composable(screen.path) { entry ->
         TabNavHost(tabs, entry, screen, factory) {
-            TabRoot(screen, content)
+            TabRoot(screen, tabs::selectTab, content)
         }
     }
 }
@@ -86,10 +85,10 @@ private fun NavGraphBuilder.tab(
 /** Only the list slides between tabs. The bar is revealed together with the list on Back. */
 @Composable
 private fun AnimatedContentScope.TabRoot(
-    tab: Screen,
+    tab: Screen.Tab,
+    onSelect: (Screen.Tab) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val navigation = LocalNavigationEventHandler.current
     val direction = when (LocalLayoutDirection.current) {
         LayoutDirection.Ltr -> if (tab == Screen.Home) -1 else 1
         LayoutDirection.Rtl -> if (tab == Screen.Home) 1 else -1
@@ -109,13 +108,11 @@ private fun AnimatedContentScope.TabRoot(
         ) {
             content()
         }
-        MainNavigationBar(tab) { target ->
-            navigation.onNavigationEvent(NavigationEvent.NavigateTo(target))
-        }
+        MainNavigationBar(tab, onSelect = onSelect)
     }
 }
 
-internal fun NavHostController.selectTab(screen: Screen) {
+private fun NavHostController.selectTab(screen: Screen.Tab) {
     val current = currentDestination ?: return
     if (current.route == screen.path) return
     navigate(screen.path) {

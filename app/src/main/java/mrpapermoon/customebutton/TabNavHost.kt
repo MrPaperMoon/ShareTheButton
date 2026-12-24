@@ -39,7 +39,7 @@ private const val BUTTON_FORM = "create/form"
 internal fun TabNavHost(
     tabs: NavHostController,
     tab: NavBackStackEntry,
-    root: Screen,
+    root: Screen.Tab,
     factory: ViewModelProvider.Factory,
     rootContent: @Composable () -> Unit,
 ) {
@@ -87,7 +87,6 @@ internal fun TabNavHost(
                     ShareContactScreen(viewModel<ContactInviteViewModel>(factory = factory))
                 }
             }
-            else -> error("Unknown tab: $root")
         }
     }
 }
@@ -103,7 +102,7 @@ private fun NavHostController.Destination(
     val dispatcher = remember(this, entry, tabs, tab) {
         NavigationDispatcher { event ->
             if (tabs.currentBackStackEntry === tab && currentBackStackEntry === entry) {
-                dispatch(event, tabs)
+                dispatch(event)
             }
         }
     }
@@ -119,16 +118,13 @@ private fun NavHostController.creatorViewModel(
     return viewModel(viewModelStoreOwner = owner, factory = factory)
 }
 
-private fun NavHostController.dispatch(event: NavigationEvent, tabs: NavHostController) {
+private fun NavHostController.dispatch(event: NavigationEvent) {
     when (event) {
         NavigationEvent.FinishGraph -> popBackStack(graph.id, inclusive = true)
         NavigationEvent.PopBackStack -> if (previousBackStackEntry != null) popBackStack()
         is NavigationEvent.ButtonCreated -> navigate(Screen.Share(event.buttonId).path) {
             popUpTo(Screen.Create.path) { inclusive = true }
         }
-        is NavigationEvent.NavigateTo -> when (val screen = event.screen) {
-            Screen.Home, Screen.Contacts -> tabs.selectTab(screen)
-            else -> navigate(screen.path) { launchSingleTop = screen.singleInstance }
-        }
+        is NavigationEvent.NavigateTo -> navigate(event.screen.path)
     }
 }
