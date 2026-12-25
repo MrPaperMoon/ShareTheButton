@@ -26,26 +26,33 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.ButtonUiState
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.ui.create.draft.CreateButtonDraft
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
 
 @Composable
-fun CreateButtonScreen(viewModel: CreateButtonViewModel) {
+internal fun CreateButtonScreen(
+    viewModel: CreateButtonViewModel,
+    onClose: () -> Unit,
+    onCreated: (String) -> Unit,
+) {
     val viewState = viewModel.viewState.collectAsStateWithLifecycle()
     val draftState = viewModel.draftState.collectAsStateWithLifecycle()
 
+    val createdButtonId = viewState.value.createdButtonId
+    LaunchedEffect(createdButtonId) {
+        if (createdButtonId != null) onCreated(createdButtonId)
+    }
+
     CreateButtonScreen(
-        viewState,
-        draftState,
-        viewModel
+        viewState = viewState,
+        draftState = draftState,
+        eventHandler = viewModel,
+        onClose = onClose,
     )
 }
 
@@ -54,7 +61,11 @@ private fun CreateButtonScreen(
     viewState: State<CreateButtonViewState>,
     draftState: State<ButtonUiState>,
     eventHandler: EventHandler,
+    onClose: () -> Unit,
 ) {
+    BackHandler(enabled = viewState.value.canGoBack) {
+        eventHandler.onEvent(CreateButtonEvent.Previous)
+    }
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
@@ -64,7 +75,8 @@ private fun CreateButtonScreen(
             CreateButtonTopBar(
                 viewState = viewState,
                 draftState = draftState,
-                eventHandler = eventHandler
+                eventHandler = eventHandler,
+                onClose = onClose,
             )
         },
         bottomBar = {
@@ -95,7 +107,6 @@ private fun CreateButtonContent(
 ) {
     val viewState = viewState.value
     val step = viewState.step
-    val navigationDispatcher = LocalNavigationEventHandler.current
 
     Crossfade(
         modifier = Modifier
@@ -107,11 +118,15 @@ private fun CreateButtonContent(
     ) { currentStep ->
         BoxWithConstraints(Modifier.fillMaxSize()) {
             Box(
-                modifier = Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight),
                 propagateMinConstraints = true,
             ) {
                 CreateButtonDrawer(
-                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp),
                     step = currentStep,
                     eventHandler = eventHandler,
                 )
@@ -123,23 +138,6 @@ private fun CreateButtonContent(
                     eventHandler = eventHandler,
                 )
             }
-        }
-    }
-
-    BackHandler {
-        if (viewState.canGoBack) {
-            eventHandler.onEvent(CreateButtonEvent.Previous)
-        } else {
-            navigationDispatcher.onNavigationEvent(NavigationEvent.PopBackStack)
-        }
-    }
-
-    LaunchedEffect(viewState.createdButtonId) {
-        val buttonId = viewState.createdButtonId
-        if (buttonId != null) {
-            navigationDispatcher.onNavigationEvent(
-                NavigationEvent.NavigateTo(Screen.Share(buttonId), replaceCurrent = true)
-            )
         }
     }
 }
@@ -199,6 +197,7 @@ private fun CreatorPreview(step: CreateButtonStep, darkTheme: Boolean = false) {
             viewState = rememberUpdatedState(initial),
             draftState = rememberUpdatedState(buttonUiState),
             eventHandler = EventHandler,
+            onClose = {},
         )
     }
 }

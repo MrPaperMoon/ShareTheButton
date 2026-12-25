@@ -26,12 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.ui.EventHandler
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.ContactColor
 import mrpapermoon.customebutton.ui.theme.contentColor
 import mrpapermoon.customebutton.widget.ButtonTile
@@ -42,22 +39,31 @@ import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
 
 @Composable
-fun ContactListScreen(viewModel: ContactListViewModel) {
+internal fun ContactListScreen(
+    viewModel: ContactListViewModel,
+    onInvite: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.onEvent(ContactListEvent.Started)
     }
-    ContactListScreen(state, viewModel)
+    ContactListScreen(state, viewModel, onInvite, modifier)
 }
 
 @Composable
-private fun ContactListScreen(state: ContactListState, eventHandler: EventHandler) {
-    val nav = LocalNavigationEventHandler.current
+private fun ContactListScreen(
+    state: ContactListState,
+    eventHandler: EventHandler,
+    onInvite: () -> Unit,
+    modifier: Modifier,
+) {
     ListScaffold(
         title = R.string.my_people,
         subtitle = R.string.people_tagline,
         actionLabel = R.string.share_contact,
-        onAdd = { nav.onNavigationEvent(NavigationEvent.NavigateTo(Screen.ContactInvite)) },
+        onAdd = onInvite,
+        modifier = modifier,
         snackbarHost = {
             val failure = state as? ContactListState.Failed
             ScreenSnackbarHost(failure?.error?.messageResource())
@@ -66,13 +72,17 @@ private fun ContactListScreen(state: ContactListState, eventHandler: EventHandle
         PullToRefreshBox(
             isRefreshing = state is ContactListState.Ready && state.isRefreshing,
             onRefresh = { eventHandler.onEvent(ContactListEvent.Refresh) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
             contentAlignment = Alignment.Center,
         ) {
             when (state) {
                 ContactListState.Initial, ContactListState.Loading -> CircularProgressIndicator()
                 is ContactListState.Failed -> Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -93,13 +103,18 @@ private fun ContactList(people: List<Contact>) {
             Icon(
                 painterResource(R.drawable.emoji_people_24),
                 contentDescription = null,
-                modifier = Modifier.size(144.dp).background(ContactColor, CircleShape).padding(44.dp),
+                modifier = Modifier
+                    .size(144.dp)
+                    .background(ContactColor, CircleShape)
+                    .padding(44.dp),
                 tint = ContactColor.contentColor,
             )
         }
     } else {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
             contentPadding = ListContentPadding,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {

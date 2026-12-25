@@ -9,13 +9,14 @@ import mrpapermoon.customebutton.ui.theme.ContactColor
 import mrpapermoon.customebutton.widget.RoundedButton
 
 @Composable
-fun ShareContactScreen(viewModel: ContactInviteViewModel) {
+internal fun ShareContactScreen(viewModel: ContactInviteViewModel, onBack: () -> Unit) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
     InvitationScreen(
         linkState = state.linkState,
         qr = state.qr,
         effect = state.effect,
         eventHandler = viewModel,
+        onBack = onBack,
         title = R.string.share_contact,
         shareLabel = R.string.share_contact,
         message = R.string.contact_invite_message,

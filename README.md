@@ -54,7 +54,7 @@ Android открывает входящие ссылки и добавляет �
 Общий `FirestoreButtonDataSource` использует `AuthFacade` и `FirestoreFacade`. Android-адаптеры обращаются к официальным Firebase SDK.
 
 ViewModel принимают `Event` через `EventHandler`. Мастер создания разделяет состояние шагов и черновик кнопки, изменения применяются через reducers.
-`NavigationDispatcher` передаёт команды [контроллеру активной вкладки](docs/features/navigation.md). У каждой вкладки свой стек экранов. Зависимости собирает Metro.
+Один `NavHost` объединяет [графы «Главной» и «Контактов»](docs/features/navigation.md). При переключении вкладок у каждой сохраняется свой стек. Зависимости собирает Metro.
 
 Log4j подключён на Android и JVM. Crashlytics собирает Android-сбои и получает обработанные ошибки через фасад логирования.
 На iOS доступны реализации share и clipboard, логирование использует `NSLog`. Нативные адаптеры Auth, Firestore, Crashlytics и генератор QR для iOS ещё предстоит подключить.

@@ -30,9 +30,11 @@ internal fun ListScaffold(
     @StringRes actionLabel: Int,
     onAdd: () -> Unit,
     snackbarHost: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
+        modifier = modifier,
         snackbarHost = snackbarHost,
         topBar = { ListAppBar(title, subtitle) },
         floatingActionButton = {
@@ -66,7 +68,9 @@ private fun ListAppBar(@StringRes title: Int, @StringRes subtitle: Int) {
             )
         }
         Icon(
-            modifier = Modifier.padding(12.dp).size(24.dp),
+            modifier = Modifier
+                .padding(12.dp)
+                .size(24.dp),
             painter = painterResource(R.drawable.round_qr_code_scanner_24),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             contentDescription = stringResource(R.string.scan_qr),

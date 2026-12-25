@@ -3,6 +3,8 @@ package mrpapermoon.customebutton.di
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.toRoute
+import mrpapermoon.customebutton.navigation.HomeRoute
 import mrpapermoon.customebutton.ui.share.ShareButtonViewModel
 
 /**
@@ -19,7 +21,7 @@ fun STBGraph.viewModelFactory() = viewModelFactory {
     initializer { welcomeViewModel }
     initializer { createButtonViewModel }
     initializer {
-        val buttonId = checkNotNull(createSavedStateHandle().get<String>("buttonId"))
+        val buttonId = createSavedStateHandle().toRoute<HomeRoute.ShareButton>().buttonId
         ShareButtonViewModel(shareButtonActorFactory.create(buttonId))
     }
 }

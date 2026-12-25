@@ -10,26 +10,29 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.R
+import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.RoundedButton
 
 @Composable
-fun ShareButtonScreen(viewModel: ShareButtonViewModel) {
+internal fun ShareButtonScreen(viewModel: ShareButtonViewModel, onBack: () -> Unit) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
-    ShareButtonScreen(state, viewModel)
+    ShareButtonScreen(state, viewModel, onBack)
 }
 
 @Composable
 private fun ShareButtonScreen(
     state: ShareButtonViewState,
     eventHandler: EventHandler,
+    onBack: () -> Unit,
 ) {
     InvitationScreen(
         linkState = state.linkState,
         qr = state.qr,
         effect = state.effect,
         eventHandler = eventHandler,
+        onBack = onBack,
         title = R.string.new_button,
         shareLabel = R.string.share_button,
         message = R.string.button_press_hint,
@@ -53,15 +56,18 @@ private fun ShareButtonPreview() {
     STBTheme {
         ShareButtonScreen(
             ShareButtonViewState(
-                button = mrpapermoon.customebutton.entity.SharedButton(
+                button = SharedButton(
                     "preview", 0xFFF4A7C1.toInt(),
                     stringResource(R.string.example_title),
                     stringResource(R.string.example_action),
                     stringResource(R.string.example_notification)
                 ),
-                linkState = InvitationLinkState.Ready("customebutton://join/123e4567-e89b-42d3-a456-426614174000?name=Preview")
+                linkState = InvitationLinkState.Ready(
+                    "customebutton://join/123e4567-e89b-42d3-a456-426614174000?name=Preview"
+                ),
             ),
-            eventHandler = EventHandler
+            eventHandler = EventHandler,
+            onBack = {},
         )
     }
 }
