@@ -7,15 +7,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import mrpapermoon.customebutton.ui.create.CreateButtonViewState
 
-internal sealed interface TabRoute
-
-internal sealed interface NavigationCommand {
-    data class SelectTab(val graph: TabGraph) : NavigationCommand
-    data class Open(val route: TabRoute, val replace: TabRoute? = null) : NavigationCommand
-    data class ShareExistingButton(val buttonId: String) : NavigationCommand
-    data object Back : NavigationCommand
-}
-
 /** One pending transition per host. The source identifies a specific visit, even for the same route. */
 internal class NavigationViewModel : ViewModel() {
     class Request(val sourceId: String, val command: NavigationCommand)

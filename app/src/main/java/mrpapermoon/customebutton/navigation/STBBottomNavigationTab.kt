@@ -6,8 +6,6 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import mrpapermoon.customebutton.R
 
-internal sealed interface TabGraph
-
 internal enum class STBBottomNavigationTab(
     @DrawableRes val icon: Int,
     @StringRes val label: Int,
