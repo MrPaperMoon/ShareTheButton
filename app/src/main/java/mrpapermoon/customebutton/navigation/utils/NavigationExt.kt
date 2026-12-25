@@ -42,7 +42,6 @@ internal fun NavHostController.execute(
             command.replace?.let { popUpTo(it) { inclusive = true } }
         }
         is NavigationCommand.ShareExistingButton -> {
-            // TODO(MetroDiIssue): Inject the selection when creating ButtonViewModel so navigation only opens the route.
             navigate(ButtonRoute.Share)
             buttonViewModel(factory).selectButton(command.buttonId)
         }
