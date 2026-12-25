@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,8 +25,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withResumed
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.ui.EventHandler
@@ -45,8 +48,12 @@ internal fun ContactListScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.onEvent(ContactListEvent.Started)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // A back gesture can preview the list without ever resuming it.
+    LaunchedEffect(lifecycle, viewModel) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            lifecycle.withResumed { viewModel.onEvent(ContactListEvent.Shown) }
+        }
     }
     ContactListScreen(state, viewModel, onInvite, modifier)
 }

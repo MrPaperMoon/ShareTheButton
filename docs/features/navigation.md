@@ -18,7 +18,9 @@
 
 Для нового вложенного экрана вызывайте `viewModel(factory = factory)` в его `composable`. При закрытии экрана Android освободит эту ViewModel.
 
-Для новой вкладки добавьте ViewModel её списка в [preloadTabs](../../app/src/main/java/mrpapermoon/customebutton/navigation/TabViewModels.kt) и передайте готовый экземпляр из `MainTabs` в граф. После входа `await` дожидается создания обеих ViewModel. «Главная» начинает загрузку сразу. «Контакты» запрашивают актуальный список при `ON_RESUME`, в том числе после приглашения по ссылке. Обе ViewModel живут до выхода из учётной записи.
+Для новой вкладки добавьте ViewModel её списка в [preloadTabs](../../app/src/main/java/mrpapermoon/customebutton/navigation/TabViewModels.kt) и передайте готовый экземпляр из `MainTabs` в граф. Запускайте загрузку данных при создании ViewModel. После входа `await` дожидается создания обеих ViewModel, а списки загружаются параллельно. Можно пользоваться «Главной», пока загружаются контакты.
+
+Не дублируйте запрос при первом показе вкладки. [Редьюсер контактов](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/contacts/ContactListEventReducer.kt) обновляет список только при последующих возвратах. При отмене жеста «Назад» дополнительный запрос не нужен. После успешного `connect` [ContactListActor](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/contacts/ContactListActor.kt) отменяет устаревший запрос и загружает свежие данные, даже если вкладка ещё не открывалась.
 
 ## Где задаётся нижняя панель
 

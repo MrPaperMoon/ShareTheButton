@@ -5,7 +5,7 @@ import mrpapermoon.customebutton.ui.UiError
 
 /** The current user's contact list and its request status. */
 sealed interface ContactListState {
-    /** The platform has created the screen but has not yet reported its first appearance. */
+    /** The initial request has not started yet. */
     data object Initial : ContactListState
 
     /** A request is in progress with no list to display. */

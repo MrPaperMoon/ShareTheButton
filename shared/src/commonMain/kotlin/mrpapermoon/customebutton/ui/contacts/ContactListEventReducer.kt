@@ -7,39 +7,50 @@ import mrpapermoon.customebutton.ui.EventReducer
 import mrpapermoon.customebutton.ui.InternalEvent
 import mrpapermoon.customebutton.ui.StateAccess
 
-/**
- * A platform resume and a manual refresh can overlap. Mark the request in the same
- * snapshot that drives the progress indicator before starting the actor.
- */
+/** The first appearance reuses the preload. Later appearances refresh remote changes. */
 class ContactListEventReducer(
     state: StateAccess<ContactListState>,
     actor: Actor,
     scope: CoroutineScope,
 ) : EventReducer<ContactListState>(state, actor, scope) {
-    override fun reduce(event: Event) {
-        if (event !is ContactListEvent) return
+    private var hasBeenShown = false
 
-        val accepted = state.updateIf({ it.canLoad(event) }) { current ->
-            when (current) {
-                is ContactListState.Ready -> current.copy(isRefreshing = true)
-                else -> ContactListState.Loading
+    override fun reduce(event: Event) {
+        when (event) {
+            ContactListEvent.Started -> {
+                val started = state.updateIf({ it == ContactListState.Initial }) { ContactListState.Loading }
+                if (started) act(event)
             }
+            ContactListEvent.Shown -> {
+                if (hasBeenShown) refresh()
+                hasBeenShown = true
+            }
+            ContactListEvent.Refresh -> refresh()
+            ContactListEvent.Retry -> if (state() is ContactListState.Failed) refresh()
         }
-        if (accepted) act(event)
     }
 
-    private fun ContactListState.canLoad(event: ContactListEvent): Boolean {
-        return when (this) {
-            ContactListState.Initial -> event == ContactListEvent.Started
-            ContactListState.Loading -> false
-            is ContactListState.Ready -> !isRefreshing && event != ContactListEvent.Retry
+    private fun refresh() {
+        val accepted = state.updateIf({ it.canRefresh }) { it.loading() }
+        if (accepted) act(ContactListEvent.Refresh)
+    }
+
+    private val ContactListState.canRefresh: Boolean
+        get() = when (this) {
+            is ContactListState.Ready -> !isRefreshing
             is ContactListState.Failed -> true
+            ContactListState.Initial, ContactListState.Loading -> false
         }
+
+    private fun ContactListState.loading(): ContactListState = when (this) {
+        is ContactListState.Ready -> copy(isRefreshing = true)
+        else -> ContactListState.Loading
     }
 
     override fun onResult(request: Event, result: InternalEvent) {
         state.update { current ->
             when (result) {
+                ContactListInternalEvent.Loading -> current.loading()
                 is ContactListInternalEvent.Loaded -> ContactListState.Ready(result.people)
                 is ContactListInternalEvent.Failed -> ContactListState.Failed(result.error)
                 else -> current

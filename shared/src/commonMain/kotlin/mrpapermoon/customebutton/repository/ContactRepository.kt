@@ -1,5 +1,6 @@
 package mrpapermoon.customebutton.repository
 
+import kotlinx.coroutines.flow.Flow
 import mrpapermoon.customebutton.data.RemoteDataException
 
 /**
@@ -10,6 +11,9 @@ import mrpapermoon.customebutton.data.RemoteDataException
 data class Contact(val userId: String, val name: String)
 
 interface ContactRepository {
+    /** Requests an initial snapshot on subscription and a fresh one after each successful [connect]. */
+    val contactChanges: Flow<Unit>
+
     /** Fetches the signed-in user's contacts once. */
     @Throws(RemoteDataException::class, IllegalStateException::class)
     suspend fun contacts(): List<Contact>

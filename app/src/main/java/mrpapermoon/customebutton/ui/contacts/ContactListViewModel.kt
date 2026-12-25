@@ -9,10 +9,7 @@ import mrpapermoon.customebutton.ui.Event
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.util.asStateAccess
 
-/**
- * Retains the list across Android navigation. The destination forwards lifecycle events
- * independently of how many collectors observe [viewState].
- */
+/** Starts loading contacts with the signed-in tabs, before the list enters composition. */
 @Inject
 class ContactListViewModel(actor: ContactListActor) : ViewModel(), EventHandler {
     /** Latest contact list or loading status displayed by Compose. */
@@ -20,6 +17,10 @@ class ContactListViewModel(actor: ContactListActor) : ViewModel(), EventHandler 
         field = MutableStateFlow<ContactListState>(ContactListState.Initial)
 
     private val reducer = ContactListEventReducer(viewState.asStateAccess(), actor, viewModelScope)
+
+    init {
+        onEvent(ContactListEvent.Started)
+    }
 
     override fun onEvent(event: Event) = reducer(event)
 }
