@@ -66,7 +66,7 @@ class ShareButtonTest {
             actor
         }
         store.put("button", vm)
-        vm.openInvitation { error("The selected button should be available") }
+        vm.onEvent(InvitationEvent.Started)
 
         vm.onEvent(ShareButtonEvent.Press)
         runCurrent()

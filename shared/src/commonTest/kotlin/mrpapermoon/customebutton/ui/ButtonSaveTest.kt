@@ -13,6 +13,7 @@ import mrpapermoon.customebutton.ButtonUiState
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.ui.create.CreateButtonActor
+import mrpapermoon.customebutton.ui.create.CreateButtonEffect
 import mrpapermoon.customebutton.ui.create.CreateButtonEvent
 import mrpapermoon.customebutton.ui.create.CreateButtonEventReducer
 import mrpapermoon.customebutton.ui.create.CreateButtonViewState
@@ -52,6 +53,7 @@ class ButtonSaveTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(saved.copy(title = "Published"), state.value.createdButton)
+        assertEquals(CreateButtonEffect.OpenInvitation, state.value.effect)
         assertEquals(1, repository.attempts.size)
     }
 

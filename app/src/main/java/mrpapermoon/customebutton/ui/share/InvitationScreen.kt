@@ -65,7 +65,7 @@ internal fun InvitationScreen(
             val feedback = when (effect) {
                 InvitationEffect.OnCopyLink -> R.string.share_button_copied
                 is InvitationEffect.Failure -> effect.error.messageResource()
-                null -> null
+                InvitationEffect.Close, null -> null
             }
             ScreenSnackbarHost(feedback, effect) {
                 eventHandler.onEvent(InvitationEvent.MessageShown)
@@ -111,7 +111,7 @@ internal fun InvitationScreen(
                 textAlign = TextAlign.Center
             )
             when (linkState) {
-                InvitationLinkState.Loading -> {
+                InvitationLinkState.Initial, InvitationLinkState.Loading -> {
                     CircularProgressIndicator()
                     Text(stringResource(R.string.share_button_loading))
                 }

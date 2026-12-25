@@ -37,37 +37,43 @@ class CreateButtonEventReducer(
             CreateButtonEvent.Previous -> state.updateIf({ it.enabled && it.canGoBack }) {
                 it.copy(step = CreateButtonStep.entries[it.step.ordinal - 1])
             }
-            CreateButtonEvent.DismissError -> state.update { it.copy(error = null) }
+            CreateButtonEvent.DismissError -> state.update { it.copy(effect = null) }
+        }
+    }
+
+    override fun onResult(request: Event, result: InternalEvent) {
+        state.updateIf({ it.isSaving }) { current ->
+            when (result) {
+                is CreateButtonInternalEvent.Saved -> current.copy(
+                    createdButton = result.button,
+                    effect = CreateButtonEffect.OpenInvitation,
+                )
+                is CreateButtonInternalEvent.Failed -> current.copy(
+                    enabled = true,
+                    effect = CreateButtonEffect.ShowError(result.error),
+                )
+                else -> current
+            }
         }
     }
 
     private fun edit(event: DraftButtonEvent) {
         draftReducer.reduce(event)
         if (state().error == UiError.Input && !draft().hasEmptyFields) {
-            state.updateIf({ it.error == UiError.Input }) { it.copy(error = null) }
+            state.updateIf({ it.error == UiError.Input }) { it.copy(effect = null) }
         }
     }
 
     private fun submit() {
         val snapshot = draft()
         if (snapshot.hasEmptyFields) {
-            state.updateIf({ it.enabled }) { it.copy(error = UiError.Input) }
+            state.updateIf({ it.enabled }) { it.copy(effect = CreateButtonEffect.ShowError(UiError.Input)) }
             return
         }
 
         val accepted = state.updateIf({ it.enabled && it.createdButton == null }) {
-            it.copy(enabled = false, error = null)
+            it.copy(enabled = false, effect = null)
         }
         if (accepted) act(SaveDraft(snapshot))
-    }
-
-    override fun onResult(request: Event, result: InternalEvent) {
-        state.updateIf({ it.isSaving }) { current ->
-            when (result) {
-                is CreateButtonInternalEvent.Saved -> current.copy(createdButton = result.button)
-                is CreateButtonEffect.ShowError -> current.copy(enabled = true, error = result.error)
-                else -> current
-            }
-        }
     }
 }
