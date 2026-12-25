@@ -19,7 +19,7 @@ class ButtonRepositoryImpl(
 
     override suspend fun get(id: String): SharedButton? = dao.find(id)?.toButton()
 
-    override suspend fun add(button: SharedButton) = writes.withLock {
+    override suspend fun add(button: SharedButton): SharedButton = writes.withLock {
         val row = button.toEntity(isOwned = true)
         val existing = dao.find(button.id)
         if (existing == null) {
@@ -28,6 +28,7 @@ class ButtonRepositoryImpl(
             throw ButtonRepository.ButtonAlreadyExistException(button)
         }
         remote.save(button)
+        button
     }
 
     override suspend fun join(buttonId: String, buttonName: String): SharedButton = writes.withLock {

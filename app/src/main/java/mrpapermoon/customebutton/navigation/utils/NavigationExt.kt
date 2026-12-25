@@ -8,11 +8,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import mrpapermoon.customebutton.navigation.ButtonRoute
 import mrpapermoon.customebutton.navigation.MainGraph
 import mrpapermoon.customebutton.navigation.NavigationCommand
 import mrpapermoon.customebutton.navigation.NavigationViewModel
 import mrpapermoon.customebutton.navigation.bottomNavigationTab
-import mrpapermoon.customebutton.navigation.openExistingButton
+import mrpapermoon.customebutton.navigation.buttonViewModel
 
 @Composable
 internal fun NavHostController.navigationViewModel(entry: NavBackStackEntry): NavigationViewModel {
@@ -40,7 +41,10 @@ internal fun NavHostController.execute(
         is NavigationCommand.Open -> navigate(command.route) {
             command.replace?.let { popUpTo(it) { inclusive = true } }
         }
-        is NavigationCommand.ShareExistingButton -> openExistingButton(command.buttonId, factory)
+        is NavigationCommand.ShareExistingButton -> {
+            navigate(ButtonRoute.Share)
+            buttonViewModel(factory).selectButton(command.buttonId)
+        }
         NavigationCommand.Back -> popBackStack()
     }
 }

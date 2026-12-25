@@ -55,7 +55,7 @@ class CreateButtonEventReducer(
             return
         }
 
-        val accepted = state.updateIf({ it.enabled && it.createdButtonId == null }) {
+        val accepted = state.updateIf({ it.enabled && it.createdButton == null }) {
             it.copy(enabled = false, error = null)
         }
         if (accepted) act(SaveDraft(snapshot))
@@ -64,7 +64,7 @@ class CreateButtonEventReducer(
     override fun onResult(request: Event, result: InternalEvent) {
         state.updateIf({ it.isSaving }) { current ->
             when (result) {
-                is CreateButtonInternalEvent.Saved -> current.copy(createdButtonId = result.id)
+                is CreateButtonInternalEvent.Saved -> current.copy(createdButton = result.button)
                 is CreateButtonEffect.ShowError -> current.copy(enabled = true, error = result.error)
                 else -> current
             }

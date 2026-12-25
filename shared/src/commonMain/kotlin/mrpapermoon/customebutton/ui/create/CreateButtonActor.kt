@@ -39,8 +39,8 @@ class CreateButtonActor(private val repository: ButtonRepository) : Actor {
                 actionText = draft.actionText,
                 notificationText = draft.notificationText,
             )
-            repository.add(button)
-            CreateButtonInternalEvent.Saved(buttonId)
+            val saved = repository.add(button)
+            CreateButtonInternalEvent.Saved(saved)
         }
 
         return result.getOrElse { error ->

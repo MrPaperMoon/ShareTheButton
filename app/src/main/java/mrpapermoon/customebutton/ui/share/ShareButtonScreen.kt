@@ -2,13 +2,16 @@ package mrpapermoon.customebutton.ui.share
 
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.ui.EventHandler
@@ -19,6 +22,10 @@ import mrpapermoon.customebutton.widget.RoundedButton
 @Composable
 internal fun ShareButtonScreen(viewModel: ButtonViewModel, onBack: () -> Unit) {
     val state by viewModel.invitationState.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, lifecycle) {
+        viewModel.openInvitation { lifecycle.withResumed(onBack) }
+    }
     ShareButtonScreen(state, viewModel, onBack)
 }
 

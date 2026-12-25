@@ -18,11 +18,11 @@ import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.ui.reportFailure
 import mrpapermoon.customebutton.util.runCatchingExceptions
 
-/** Prepares an invitation for [buttonId] and sends presses for that button. */
+/** Prepares an invitation for [selection] and sends presses for that button. */
 @AssistedInject
 class ShareButtonActor(
     private val repository: ButtonRepository,
-    @Assisted private val buttonId: String,
+    @Assisted private val selection: ButtonSelection,
     private val invitation: InvitationActor,
     private val qrGenerator: QrGenerator,
     private val pressButton: PressButton,
@@ -38,7 +38,7 @@ class ShareButtonActor(
     private fun sendPress(): Flow<InternalEvent> {
         return flow {
             val result = runCatchingExceptions {
-                val report = pressButton(buttonId)
+                val report = pressButton(selection.id)
                 if (report.failed > 0) {
                     logNonFatal { "Push service reported ${report.failed} failed deliveries" }
                     InvitationInternalEvent.ActionFailed(UiError.Server, cause = null)
@@ -55,7 +55,10 @@ class ShareButtonActor(
 
     private fun prepareLink(): Flow<InternalEvent> {
         val results = flow<InternalEvent> {
-            val button = checkNotNull(repository.get(buttonId))
+            val button = when (selection) {
+                is ButtonSelection.Created -> selection.button
+                is ButtonSelection.Existing -> checkNotNull(repository.get(selection.id))
+            }
             val link = InvitationLinks.join(button.id, button.title)
             emit(ShareButtonInternalEvent.LinkPrepared(button, link))
             val qr = qrGenerator.generate(link)
@@ -68,9 +71,9 @@ class ShareButtonActor(
         }
     }
 
-    /** The platform supplies the selected button ID when it opens the share screen. */
+    /** Creates one actor for the selection owned by the button graph. */
     @AssistedFactory
     fun interface Factory {
-        fun create(buttonId: String): ShareButtonActor
+        fun create(selection: ButtonSelection): ShareButtonActor
     }
 }

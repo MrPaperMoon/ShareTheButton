@@ -33,7 +33,7 @@ internal class NavigationViewModel : ViewModel() {
         submit(sourceId, NavigationCommand.ShareExistingButton(buttonId))
 
     suspend fun awaitCreation(sourceId: String, states: Flow<CreateButtonViewState>) {
-        states.first { it.createdButtonId != null }
+        states.first { it.createdButton != null }
         submit(sourceId, NavigationCommand.Open(ButtonRoute.Share, replace = ButtonRoute.Create))
     }
 

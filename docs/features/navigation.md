@@ -10,7 +10,7 @@
 ## Как добавить вложенный экран
 
 1. Опишите маршрут с `@Serializable` рядом с остальными маршрутами вкладки. Если несколько экранов работают с одной кнопкой, добавьте маршрут в `ButtonRoute` и зарегистрируйте его в `buttonGraph`.
-2. Добавьте действие в [NavigationViewModel](../../app/src/main/java/mrpapermoon/customebutton/navigation/NavigationViewModel.kt). Для перехода используйте `Open`. В `replace` можно указать маршрут экрана, который нужно убрать из стека при переходе. Пример есть в `awaitCreation`.
+2. Добавьте действие в [NavigationViewModel](../../app/src/main/java/mrpapermoon/customebutton/navigation/NavigationViewModel.kt). Для перехода используйте [NavigationCommand.Open](../../app/src/main/java/mrpapermoon/customebutton/navigation/NavigationCommand.kt). В `replace` можно указать маршрут экрана, который нужно убрать из стека при переходе. Пример есть в `awaitCreation`.
 3. Зарегистрируйте `composable` в графе вкладки. Получите общую для всего `MainGraph` навигационную ViewModel через `controller.navigationViewModel(entry)` и передайте экрану обработчики действий. Для возврата используйте `onBack = { navigation.back(entry.id) }`. По идентификатору [исполнитель команды](../../app/src/main/java/mrpapermoon/customebutton/navigation/utils/NavigationExt.kt) проверит, что исходный экран всё ещё активен.
 4. Откройте экран, поверните устройство и вернитесь стрелкой или системным жестом. Должен открыться исходный список с нижней панелью. Проверьте и быстрое двойное нажатие на стрелку. Оно должно закрыть только один экран.
 
@@ -20,9 +20,11 @@
 
 Для редактора и приглашения используйте одну [ButtonViewModel](../../app/src/main/java/mrpapermoon/customebutton/ui/button/ButtonViewModel.kt). Ею владеет запись `getBackStackEntry<ButtonGraph>()`. При замене редактора приглашением оставьте подграф в стеке. Возврат в список закроет подграф и освободит ViewModel.
 
-- После создания ViewModel берёт ID из результата сохранения. Оба маршрута внутри подграфа не требуют аргументов.
-- При выборе кнопки из списка `openExistingButton` открывает приглашение сразу и передаёт выбор ViewModel нового подграфа.
-- Для восстановления после завершения процесса само приглашение сохраняет копию ID через `rememberSaveable`. Если Android успел сохранить только маршрут, приложение вернёт пользователя в список.
+Маршруты редактора и приглашения не требуют аргументов. Источник данных для приглашения выбирает `ButtonViewModel`.
+
+- После создания используйте кнопку, которую вернул [ButtonRepository.add](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/repository/ButtonRepository.kt). Даже если связь прервётся сразу после сохранения, из этого результата можно собрать ссылку и QR-код.
+- При открытии из списка передайте выбранный ID через `NavigationCommand.ShareExistingButton`. [ShareButtonActor](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/share/ShareButtonActor.kt) заново проверит доступ к кнопке.
+- Для восстановления после завершения процесса ViewModel сохраняет в `SavedStateRegistry` подграфа только ID. Восстановленное приглашение проходит ту же проверку доступа. Если ID отсутствует, ViewModel запрашивает возврат в список.
 
 Для новой вкладки добавьте ViewModel её списка в [preloadTabs](../../app/src/main/java/mrpapermoon/customebutton/navigation/TabViewModels.kt) и передайте готовый экземпляр из `MainTabs` в граф. Запускайте загрузку данных при создании ViewModel. После входа `await` дожидается создания обеих ViewModel, а списки загружаются параллельно. Можно пользоваться «Главной», пока загружаются контакты.
 

@@ -45,13 +45,13 @@ class ButtonSaveTest {
         runCurrent()
 
         assertEquals(initialDraft, draft.value)
-        assertNull(state.value.createdButtonId)
+        assertNull(state.value.createdButton)
         val saved = repository.attempts.single()
         assertEquals(initialDraft.title, saved.title)
 
         gate.complete(Unit)
         runCurrent()
-        assertEquals(saved.id, state.value.createdButtonId)
+        assertEquals(saved.copy(title = "Published"), state.value.createdButton)
         assertEquals(1, repository.attempts.size)
     }
 
@@ -66,7 +66,7 @@ class ButtonSaveTest {
         repository.fail = true
         reducer(CreateButtonEvent.Save)
         runCurrent()
-        assertNull(state.value.createdButtonId)
+        assertNull(state.value.createdButton)
         assertEquals(initialDraft, draft.value)
         assertNotNull(state.value.error)
         val firstAttempt = repository.attempts.single()
@@ -75,7 +75,7 @@ class ButtonSaveTest {
         reducer(CreateButtonEvent.Save)
         runCurrent()
         assertEquals(listOf(firstAttempt, firstAttempt), repository.attempts)
-        assertEquals(firstAttempt.id, state.value.createdButtonId)
+        assertEquals(firstAttempt.copy(title = "Published"), state.value.createdButton)
         assertNull(state.value.error)
     }
 
@@ -84,10 +84,11 @@ class ButtonSaveTest {
         var fail = false
         var gate: CompletableDeferred<Unit>? = null
 
-        override suspend fun add(button: SharedButton) {
+        override suspend fun add(button: SharedButton): SharedButton {
             attempts += button
             gate?.await()
             if (fail) error("No response")
+            return button.copy(title = "Published")
         }
 
         override val buttons = MutableStateFlow(emptyList<SharedButton>())

@@ -1,7 +1,9 @@
 package mrpapermoon.customebutton.ui.button
 
+import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.savedstate.SavedStateRegistry
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,12 +13,15 @@ import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.create.CreateButtonActor
 import mrpapermoon.customebutton.ui.create.CreateButtonEventReducer
 import mrpapermoon.customebutton.ui.create.CreateButtonViewState
+import mrpapermoon.customebutton.ui.share.ButtonSelection
 import mrpapermoon.customebutton.ui.share.InvitationEvent
 import mrpapermoon.customebutton.ui.share.ShareButtonActor
 import mrpapermoon.customebutton.ui.share.ShareButtonEvent
 import mrpapermoon.customebutton.ui.share.ShareButtonEventReducer
 import mrpapermoon.customebutton.ui.share.ShareButtonViewState
 import mrpapermoon.customebutton.util.asStateAccess
+
+private const val SELECTION_KEY = "button.selection"
 
 /** One visit to the button graph owns the draft and the invitation for that same button. */
 @Inject
@@ -43,27 +48,36 @@ class ButtonViewModel(
         viewModelScope,
     )
     private var invitation: ShareButtonEventReducer? = null
-    private var selectedButtonId: String? = null
+    private var existingButton: ButtonSelection.Existing? = null
 
-    internal val buttonId: String?
-        get() = creationState.value.createdButtonId ?: selectedButtonId
+    private val selection: ButtonSelection?
+        get() = creationState.value.createdButton?.let(ButtonSelection::Created) ?: existingButton
 
     internal fun selectButton(id: String) {
-        selectedButtonId = id
+        existingButton = ButtonSelection.Existing(id)
     }
 
-    /** Returns false if Android restored the route before the invitation could save its selection. */
-    internal fun prepareInvitation(restoredId: String?): Boolean {
-        if (invitation != null) return true
-        val id = buttonId ?: restoredId ?: return false
-        selectedButtonId = id
+    /** Persist only the ID. A new process must verify access before showing a link. */
+    internal fun attach(registry: SavedStateRegistry) {
+        if (registry.getSavedStateProvider(SELECTION_KEY) != null) return
+
+        val restoredId = registry.consumeRestoredStateForKey(SELECTION_KEY)?.getString(SELECTION_KEY)
+        if (selection == null && !restoredId.isNullOrBlank()) selectButton(restoredId)
+        registry.registerSavedStateProvider(SELECTION_KEY) {
+            Bundle().apply { putString(SELECTION_KEY, selection?.id) }
+        }
+    }
+
+    /** Prepare once per visit, or leave a restored invitation that has no selection. */
+    internal suspend fun openInvitation(onBack: suspend () -> Unit) {
+        if (invitation != null) return
+        val button = selection ?: return onBack()
         invitation = ShareButtonEventReducer(
             invitationState.asStateAccess(),
-            shareActorFactory.create(id),
+            shareActorFactory.create(button),
             viewModelScope,
         )
         onEvent(InvitationEvent.Started)
-        return true
     }
 
     override fun onEvent(event: Event) {
