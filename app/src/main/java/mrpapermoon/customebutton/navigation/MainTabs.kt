@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,23 +34,33 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import mrpapermoon.customebutton.navigation.utils.selectTab
+import kotlinx.serialization.Serializable
+import mrpapermoon.customebutton.navigation.utils.execute
+import mrpapermoon.customebutton.navigation.utils.navigationViewModel
 import mrpapermoon.customebutton.widget.STBBottomNavigationBar
 
 private const val TRANSITION_MS = 300
 
+@Serializable
+internal data object MainGraph
+
 @Composable
-internal fun MainTabs(factory: ViewModelProvider.Factory) {
+internal fun MainTabs(factory: ViewModelProvider.Factory, tabs: TabViewModels) {
     val controller = rememberNavController()
-    val current by controller.currentBackStackEntryAsState()
-    val tab = current?.destination?.bottomNavigationTab ?: controller.previousBackStackEntry?.visibleTab()
+    val entry = controller.currentBackStackEntryAsState().value
+    val tab = entry?.destination?.bottomNavigationTab ?: controller.previousBackStackEntry?.visibleTab()
+    val navigation = entry?.let { controller.navigationViewModel(it) }
+
+    LaunchedEffect(controller, navigation) {
+        navigation?.collectCommands(controller::execute)
+    }
 
     ScaffoldWithBottomNavigation(
         bottomBar = { modifier ->
-            if (tab != null) {
+            if (tab != null && navigation != null) {
                 STBBottomNavigationBar(
                     selected = tab,
-                    onSelect = controller::selectTab,
+                    onSelect = { navigation.selectTab(entry.id, it) },
                     modifier = modifier,
                 )
             }
@@ -57,6 +68,7 @@ internal fun MainTabs(factory: ViewModelProvider.Factory) {
     ) { listModifier ->
         NavHost(
             navController = controller,
+            route = MainGraph::class,
             startDestination = HomeGraph,
             modifier = Modifier.fillMaxSize(),
             enterTransition = { enterTab() ?: slideInVertically(tween(TRANSITION_MS)) { it } },
@@ -64,8 +76,8 @@ internal fun MainTabs(factory: ViewModelProvider.Factory) {
             popEnterTransition = { enterTab() ?: EnterTransition.None },
             popExitTransition = { exitTab() ?: slideOutVertically(tween(TRANSITION_MS)) { it } },
         ) {
-            homeGraph(controller, factory, listModifier)
-            contactsGraph(controller, factory, listModifier)
+            homeGraph(controller, factory, tabs.home, listModifier)
+            contactsGraph(controller, factory, tabs.contacts, listModifier)
         }
     }
 }

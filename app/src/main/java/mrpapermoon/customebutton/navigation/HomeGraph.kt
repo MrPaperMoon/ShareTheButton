@@ -1,22 +1,27 @@
 package mrpapermoon.customebutton.navigation
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import kotlinx.serialization.Serializable
+import mrpapermoon.customebutton.navigation.utils.navigationViewModel
 import mrpapermoon.customebutton.ui.create.CreateButtonScreen
+import mrpapermoon.customebutton.ui.create.CreateButtonViewModel
 import mrpapermoon.customebutton.ui.home.HomeScreen
+import mrpapermoon.customebutton.ui.home.HomeViewModel
 import mrpapermoon.customebutton.ui.share.ShareButtonScreen
 
 @Serializable
 internal data object HomeGraph : TabGraph
 
-internal sealed interface HomeRoute {
+internal sealed interface HomeRoute : TabRoute {
     @Serializable
     data object Buttons : HomeRoute
 
@@ -30,38 +35,34 @@ internal sealed interface HomeRoute {
 internal fun NavGraphBuilder.homeGraph(
     controller: NavHostController,
     factory: ViewModelProvider.Factory,
+    home: HomeViewModel,
     listModifier: Modifier,
 ) {
     navigation<HomeGraph>(startDestination = HomeRoute.Buttons) {
         composable<HomeRoute.Buttons> { entry ->
+            val navigation = controller.navigationViewModel(entry)
             HomeScreen(
-                viewModel = viewModel(factory = factory),
+                viewModel = home,
                 modifier = listModifier,
-                onCreateButton = dropUnlessResumed { controller.navigate(HomeRoute.CreateButton) },
-                onShareButton = { buttonId ->
-                    if (controller.currentBackStackEntry === entry) {
-                        controller.navigate(HomeRoute.ShareButton(buttonId))
-                    }
-                },
+                onCreateButton = { navigation.createButton(entry.id) },
+                onShareButton = { navigation.shareButton(entry.id, it) },
             )
         }
         composable<HomeRoute.CreateButton> { entry ->
-            CreateButtonScreen(
-                viewModel = viewModel(factory = factory),
-                onClose = dropUnlessResumed { controller.popBackStack() },
-                onCreated = { buttonId ->
-                    if (controller.currentBackStackEntry === entry) {
-                        controller.navigate(HomeRoute.ShareButton(buttonId)) {
-                            popUpTo<HomeRoute.CreateButton> { inclusive = true }
-                        }
-                    }
-                },
-            )
+            val navigation = controller.navigationViewModel(entry)
+            val editor = viewModel<CreateButtonViewModel>(factory = factory)
+            LaunchedEffect(entry, editor, navigation) {
+                entry.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    navigation.awaitCreation(entry.id, editor.viewState)
+                }
+            }
+            CreateButtonScreen(viewModel = editor, onClose = { navigation.back(entry.id) })
         }
-        composable<HomeRoute.ShareButton> {
+        composable<HomeRoute.ShareButton> { entry ->
+            val navigation = controller.navigationViewModel(entry)
             ShareButtonScreen(
                 viewModel = viewModel(factory = factory),
-                onBack = dropUnlessResumed { controller.popBackStack() },
+                onBack = { navigation.back(entry.id) },
             )
         }
     }

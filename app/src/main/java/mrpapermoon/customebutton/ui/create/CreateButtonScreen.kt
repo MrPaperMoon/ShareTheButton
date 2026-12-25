@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -38,15 +37,9 @@ import mrpapermoon.customebutton.widget.messageResource
 internal fun CreateButtonScreen(
     viewModel: CreateButtonViewModel,
     onClose: () -> Unit,
-    onCreated: (String) -> Unit,
 ) {
     val viewState = viewModel.viewState.collectAsStateWithLifecycle()
     val draftState = viewModel.draftState.collectAsStateWithLifecycle()
-
-    val createdButtonId = viewState.value.createdButtonId
-    LaunchedEffect(createdButtonId) {
-        if (createdButtonId != null) onCreated(createdButtonId)
-    }
 
     CreateButtonScreen(
         viewState = viewState,

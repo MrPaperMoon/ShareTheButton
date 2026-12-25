@@ -10,8 +10,15 @@
 ## Как добавить вложенный экран
 
 1. Опишите маршрут с `@Serializable` рядом с остальными маршрутами вкладки. В аргументах передавайте идентификатор, как в `HomeRoute.ShareButton(buttonId)`. Его читает [фабрика ViewModel](../../app/src/main/java/mrpapermoon/customebutton/di/ViewModelFactory.kt) через `toRoute`.
-2. Зарегистрируйте `composable` внутри `navigation<HomeGraph>` или `navigation<ContactsGraph>`. Передайте экрану действия для перехода и возврата. Вызовы `navigate` и `popBackStack` оставьте в графе.
-3. Откройте экран, поверните устройство и вернитесь стрелкой или системным жестом. Должен открыться исходный список с нижней панелью. Проверьте и быстрое двойное нажатие на стрелку. Оно должно закрыть только один экран.
+2. Добавьте действие в [NavigationViewModel](../../app/src/main/java/mrpapermoon/customebutton/navigation/NavigationViewModel.kt). Для перехода используйте `Open`. В `replace` можно указать маршрут экрана, который нужно убрать из стека при переходе. Пример есть в `awaitCreation`.
+3. Зарегистрируйте `composable` в графе вкладки. Получите общую для всего `MainGraph` навигационную ViewModel через `controller.navigationViewModel(entry)` и передайте экрану обработчики действий. Для возврата используйте `onBack = { navigation.back(entry.id) }`. По идентификатору [исполнитель команды](../../app/src/main/java/mrpapermoon/customebutton/navigation/utils/NavigationExt.kt) проверит, что исходный экран всё ещё активен.
+4. Откройте экран, поверните устройство и вернитесь стрелкой или системным жестом. Должен открыться исходный список с нижней панелью. Проверьте и быстрое двойное нажатие на стрелку. Оно должно закрыть только один экран.
+
+## Где создавать ViewModel
+
+Для нового вложенного экрана вызывайте `viewModel(factory = factory)` в его `composable`. При закрытии экрана Android освободит эту ViewModel.
+
+Для новой вкладки добавьте ViewModel её списка в [preloadTabs](../../app/src/main/java/mrpapermoon/customebutton/navigation/TabViewModels.kt) и передайте готовый экземпляр из `MainTabs` в граф. После входа `await` дожидается создания обеих ViewModel. «Главная» начинает загрузку сразу. «Контакты» запрашивают актуальный список при `ON_RESUME`, в том числе после приглашения по ссылке. Обе ViewModel живут до выхода из учётной записи.
 
 ## Где задаётся нижняя панель
 

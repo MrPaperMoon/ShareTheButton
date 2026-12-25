@@ -2,6 +2,8 @@ package mrpapermoon.customebutton.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
@@ -21,7 +23,11 @@ internal fun STBNavigation(
         return
     }
 
-    CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-        MainTabs(factory)
+    val owner = rememberViewModelStoreOwner()
+    val tabs by produceState<TabViewModels?>(null, owner, factory) {
+        value = owner.preloadTabs(factory)
+    }
+    CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+        tabs?.let { MainTabs(factory, it) }
     }
 }
