@@ -14,14 +14,12 @@ import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.di.viewModelFactory
-import mrpapermoon.customebutton.navigation.STBNavigation
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.LocalSnackbarHostState
 
 class STBActivity : ComponentActivity() {
-    private val screenViewModelFactory by lazy {
-        STBApplication.graph(this).viewModelFactory()
-    }
+    private val graph by lazy { STBApplication.graph(this) }
+    private val screenViewModelFactory by lazy { graph.viewModelFactory() }
     private val stbViewModel: STBViewModel by viewModels { screenViewModelFactory }
 
     override fun onNewIntent(intent: Intent) {
@@ -47,7 +45,9 @@ class STBActivity : ComponentActivity() {
             val host = remember { SnackbarHostState() }
             STBTheme {
                 CompositionLocalProvider(LocalSnackbarHostState provides host) {
-                    state.isLoggedIn?.let { STBNavigation(it, screenViewModelFactory) }
+                    state.isLoggedIn?.let { loggedIn ->
+                        STBContent(loggedIn, screenViewModelFactory, graph.buttonViewModelFactory)
+                    }
                 }
             }
             LaunchedEffect(state.notice) {

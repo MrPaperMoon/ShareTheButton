@@ -14,5 +14,5 @@ interface STBGraph {
     val welcomeViewModel: WelcomeViewModel
     val contactListViewModel: ContactListViewModel
     val contactInviteViewModel: ContactInviteViewModel
-    val buttonViewModel: ButtonViewModel
+    val buttonViewModelFactory: ButtonViewModel.Factory
 }

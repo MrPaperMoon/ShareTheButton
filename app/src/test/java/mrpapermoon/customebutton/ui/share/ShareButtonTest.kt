@@ -50,9 +50,10 @@ class ShareButtonTest {
         }
         val calls = mutableListOf<String>()
         val firstRequest = CompletableDeferred<DeliveryReport>()
+        val selected = ButtonSelection.Existing(button.id)
         val actor = ShareButtonActor(
             repository = repository,
-            selection = ButtonSelection.Existing(button.id),
+            selection = selected,
             invitation = InvitationActor(clipboard = {}, shareInvitation = {}),
             qrGenerator = { QrImage(1, 1, intArrayOf(0)) },
             pressButton = { id ->
@@ -60,12 +61,11 @@ class ShareButtonTest {
                 if (calls.size == 1) firstRequest.await() else DeliveryReport(1, 0)
             },
         )
-        val vm = ButtonViewModel(CreateButtonActor(repository)) { selection ->
-            assertEquals(ButtonSelection.Existing(button.id), selection)
+        val vm = ButtonViewModel(CreateButtonActor(repository), selected) { selection ->
+            assertEquals(selected, selection)
             actor
         }
         store.put("button", vm)
-        vm.selectButton(button.id)
         vm.openInvitation { error("The selected button should be available") }
 
         vm.onEvent(ShareButtonEvent.Press)

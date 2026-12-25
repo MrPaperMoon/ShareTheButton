@@ -12,6 +12,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.SharedButton
+import mrpapermoon.customebutton.navigation.ButtonRoute
+import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.ui.theme.STBTheme
@@ -22,8 +24,7 @@ import mrpapermoon.customebutton.widget.messageResource
 @Composable
 internal fun HomeScreen(
     viewModel: HomeViewModel,
-    onCreateButton: () -> Unit,
-    onShareButton: (String) -> Unit,
+    navigation: Navigator,
     modifier: Modifier = Modifier,
 ) {
     val state = viewModel.viewState.collectAsStateWithLifecycle()
@@ -32,8 +33,8 @@ internal fun HomeScreen(
         state = state,
         error = error.value,
         eventHandler = viewModel,
-        onCreateButton = onCreateButton,
-        onShareButton = onShareButton,
+        onCreateButton = { navigation.open(ButtonRoute.Create) },
+        onShareButton = { id -> navigation.open(ButtonRoute.Share(id)) },
         modifier = modifier,
     )
 }

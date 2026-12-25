@@ -2,6 +2,7 @@ package mrpapermoon.customebutton.ui.create
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
@@ -36,6 +37,7 @@ fun CreateButtonActionButton(
     }
     Button(
         modifier = Modifier
+            .navigationBarsPadding()
             .padding(
                 horizontal = 16.dp,
                 vertical = 24.dp

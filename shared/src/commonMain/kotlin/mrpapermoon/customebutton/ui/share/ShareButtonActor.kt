@@ -18,7 +18,10 @@ import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.ui.reportFailure
 import mrpapermoon.customebutton.util.runCatchingExceptions
 
-/** Prepares an invitation for [selection] and sends presses for that button. */
+/**
+ * Prepares an invitation and sends presses for the same [ButtonSelection].
+ * A newly saved button supplies its own data. An existing button requires a fresh access check.
+ */
 @AssistedInject
 class ShareButtonActor(
     private val repository: ButtonRepository,

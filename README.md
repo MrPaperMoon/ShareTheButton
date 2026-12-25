@@ -40,7 +40,8 @@ Android открывает входящие ссылки и добавляет �
 
 ## Структура
 
-- [`app/`](app/) — экраны Jetpack Compose, навигация Android, строки и иконки в `res`, системное меню отправки, ZXing и выбор источника приглашений для каждой сборки.
+- [`app/`](app/) — экраны Jetpack Compose, строки и иконки в `res`, системное меню отправки, ZXing и выбор источника приглашений для каждой сборки.
+- [`navigation/`](navigation/) — графы вкладок, маршруты, переходы и контракт `Navigator` для экранов Android.
 - [`shared/src/commonMain/`](shared/src/commonMain/) — общие модели, ViewModel, граф Metro, репозитории и доступ к данным.
 - [`shared/src/androidMain/`](shared/src/androidMain/) — официальные Firebase Auth и Firestore SDK, Crashlytics и системный буфер обмена.
 - [`shared/schemas/`](shared/schemas/) — экспорт схем Room для локальной базы.

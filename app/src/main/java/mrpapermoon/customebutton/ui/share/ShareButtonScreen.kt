@@ -14,19 +14,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.withResumed
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.SharedButton
+import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.button.ButtonViewModel
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.RoundedButton
 
 @Composable
-internal fun ShareButtonScreen(viewModel: ButtonViewModel, onBack: () -> Unit) {
+internal fun ShareButtonScreen(viewModel: ButtonViewModel, navigation: Navigator) {
     val state by viewModel.invitationState.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(viewModel, lifecycle) {
-        viewModel.openInvitation { lifecycle.withResumed(onBack) }
+    LaunchedEffect(viewModel, lifecycle, navigation) {
+        viewModel.openInvitation { lifecycle.withResumed(navigation::back) }
     }
-    ShareButtonScreen(state, viewModel, onBack)
+    ShareButtonScreen(state, viewModel, onBack = navigation::back)
 }
 
 @Composable

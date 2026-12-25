@@ -1,4 +1,4 @@
-package mrpapermoon.customebutton.navigation
+package mrpapermoon.customebutton.di
 
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner

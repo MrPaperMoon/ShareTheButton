@@ -1,37 +1,33 @@
-# Навигация внутри вкладок
+# Как добавить экран во вкладку
 
-Добавляйте экран в граф той вкладки, в которую пользователь должен вернуться по «Назад».
+Выберите граф по тому, куда пользователь должен вернуться при нажатии «Назад». В [модуле навигации](../../navigation/build.gradle.kts) находятся маршруты и переходы. Реализация экранов, создание ViewModel и решения по результатам операций остаются в `:app`.
 
-| Вкладка | Где объявить маршрут | Куда ведёт возврат |
-| --- | --- | --- |
-| Главная | [Список кнопок](../../app/src/main/java/mrpapermoon/customebutton/navigation/HomeGraph.kt) и [подграф кнопки](../../app/src/main/java/mrpapermoon/customebutton/navigation/ButtonGraph.kt) | Из приглашения в список кнопок. После сохранения приглашение заменяет редактор в стеке. |
-| Контакты | [ContactsRoute и contactsGraph](../../app/src/main/java/mrpapermoon/customebutton/navigation/ContactsGraph.kt) | Из приглашения в список «Мои люди». Следующее нажатие «Назад» открывает «Главную». |
+| Сценарий | Маршрут | Граф | Куда ведёт «Назад» |
+| --- | --- | --- | --- |
+| Список кнопок | [HomeRoute](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/HomeRoute.kt) | [HomeGraph](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/HomeGraph.kt) | Из корня «Главной» возвратом управляет Android |
+| Редактор и приглашение кнопки | [ButtonRoute](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/ButtonRoute.kt) | [ButtonGraph](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/ButtonGraph.kt) внутри `HomeGraph` | Из приглашения сразу в список кнопок |
+| Список людей и приглашение контакта | [ContactsRoute](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/ContactsRoute.kt) | [ContactsGraph](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/ContactsGraph.kt) | Из приглашения в «Мои люди», затем на «Главную» |
 
-## Как добавить вложенный экран
+## Подключить экран
 
-1. Опишите маршрут с `@Serializable` рядом с остальными маршрутами вкладки. Если несколько экранов работают с одной кнопкой, добавьте маршрут в `ButtonRoute` и зарегистрируйте его в `buttonGraph`.
-2. Добавьте действие в [NavigationViewModel](../../app/src/main/java/mrpapermoon/customebutton/navigation/NavigationViewModel.kt). Для перехода используйте [NavigationCommand.Open](../../app/src/main/java/mrpapermoon/customebutton/navigation/NavigationCommand.kt). В `replace` можно указать маршрут экрана, который нужно убрать из стека при переходе. Пример есть в `awaitCreation`.
-3. Зарегистрируйте `composable` в графе вкладки. Получите общую для всего `MainGraph` навигационную ViewModel через `controller.navigationViewModel(entry)` и передайте экрану обработчики действий. Для возврата используйте `onBack = { navigation.back(entry.id) }`. По идентификатору [исполнитель команды](../../app/src/main/java/mrpapermoon/customebutton/navigation/utils/NavigationExt.kt) проверит, что исходный экран всё ещё активен.
-4. Откройте экран, поверните устройство и вернитесь стрелкой или системным жестом. Должен открыться исходный список с нижней панелью. Проверьте и быстрое двойное нажатие на стрелку. Оно должно закрыть только один экран.
+1. Опишите маршрут с `@Serializable` в группе маршрутов своей вкладки. Для вызова из `:app` нужен публичный тип. Например, на «Главной» `HomeRoute` доступен только внутри `:navigation`, а для вложенных экранов кнопки объявлен публичный `ButtonRoute`, который наследует `TabRoute`.
+2. Добавьте метод в [TabScreens](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/TabScreens.kt) и зарегистрируйте `composable` в графе. Передайте ему `controller.navigator(entry)`. Для общей ViewModel передайте также запись родительского графа.
+3. Реализуйте метод в [AppTabScreens](../../app/src/main/java/mrpapermoon/customebutton/AppTabScreens.kt). Для модели одного экрана используйте `viewModel(factory = factory)`. Если новая модель получает все зависимости из Metro, зарегистрируйте её через свойство в [STBGraph](../../app/src/main/java/mrpapermoon/customebutton/di/STBGraph.kt) и `initializer` в [ViewModelFactory](../../app/src/main/java/mrpapermoon/customebutton/di/ViewModelFactory.kt). Для общей ViewModel укажите `viewModelStoreOwner = owner`. Передайте ViewModel и [Navigator](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/Navigator.kt) в Compose-перегрузку экрана.
+4. Свяжите события с переходами в этой перегрузке. Например, [список контактов](../../app/src/main/java/mrpapermoon/customebutton/ui/contacts/ContactListScreen.kt) открывает приглашение через `navigation.open(ContactsRoute.Invite)`. Кнопку возврата свяжите с `navigation::back`. Если переход зависит от результата сохранения, решение принимает ViewModel фичи.
+5. Проверьте возврат стрелкой, системным жестом и отмену жеста. Поверните устройство и повторите проверку с прокрученным списком. Двойное нажатие должно закрыть только один экран.
 
-## Где создавать ViewModel
+Каждый `Navigator` привязан к конкретной записи. [NavigationViewModel](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/NavigationViewModel.kt) принадлежит корню `MainGraph`. [Исполнитель](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/utils/NavigationExt.kt) применяет команду только от текущей записи в состоянии `RESUMED`. Это исключает переходы с уже закрытого экрана.
 
-Для состояния одного экрана вызывайте `viewModel(factory = factory)` в его `composable`. Пример есть в [графе контактов](../../app/src/main/java/mrpapermoon/customebutton/navigation/ContactsGraph.kt).
+## Разделить состояние между редактором и приглашением
 
-Для редактора и приглашения используйте одну [ButtonViewModel](../../app/src/main/java/mrpapermoon/customebutton/ui/button/ButtonViewModel.kt). Ею владеет запись `getBackStackEntry<ButtonGraph>()`. При замене редактора приглашением оставьте подграф в стеке. Возврат в список закроет подграф и освободит ViewModel.
+Оба экрана используют одну [ButtonViewModel](../../app/src/main/java/mrpapermoon/customebutton/ui/button/ButtonViewModel.kt) записи `ButtonGraph`. Возврат в список освобождает её. Новый вход создаёт новую модель.
 
-Маршруты редактора и приглашения не требуют аргументов. Источник данных для приглашения выбирает `ButtonViewModel`.
+- При открытии из списка `ButtonRoute.Share(id)` задаёт начальный выбор. При первом создании модели фабрика Metro передаёт его в конструктор через `@Assisted`.
+- После сохранения `ButtonViewModel` вызывает `navigation.open(ButtonRoute.Share(), replace = ButtonRoute.Create)`. В стеке остаётся подграф. Приглашение строится из результата [ButtonRepository.add](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/repository/ButtonRepository.kt) без повторного запроса кнопки.
+- Для восстановления после завершения процесса ViewModel сохраняет в `SavedStateRegistry` подграфа только ID. [ShareButtonActor](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/share/ShareButtonActor.kt) проверяет доступ при восстановлении и при входе из списка. Без ID восстановленное приглашение закрывается.
 
-- После создания используйте кнопку, которую вернул [ButtonRepository.add](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/repository/ButtonRepository.kt). Даже если связь прервётся сразу после сохранения, из этого результата можно собрать ссылку и QR-код.
-- При открытии из списка передайте выбранный ID через `NavigationCommand.ShareExistingButton`. [ShareButtonActor](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/share/ShareButtonActor.kt) заново проверит доступ к кнопке.
-- Для восстановления после завершения процесса ViewModel сохраняет в `SavedStateRegistry` подграфа только ID. Восстановленное приглашение проходит ту же проверку доступа. Если ID отсутствует, ViewModel запрашивает возврат в список.
+## Добавить вкладку
 
-Для новой вкладки добавьте ViewModel её списка в [preloadTabs](../../app/src/main/java/mrpapermoon/customebutton/navigation/TabViewModels.kt) и передайте готовый экземпляр из `MainTabs` в граф. Запускайте загрузку данных при создании ViewModel. После входа `await` дожидается создания обеих ViewModel, а списки загружаются параллельно. Можно пользоваться «Главной», пока загружаются контакты.
+Укажите граф и порядок вкладки в [STBBottomNavigationTab](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/STBBottomNavigationTab.kt), а подпись и значок в [STBBottomNavigationBar](../../app/src/main/java/mrpapermoon/customebutton/widget/STBBottomNavigationBar.kt). Подключите граф в [MainTabs](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/MainTabs.kt). Только корневому списку передайте `listModifier` с отступами `Scaffold`. Вложенный экран занимает всю область и при закрытии открывает неподвижные список и панель.
 
-Не дублируйте запрос при первом показе вкладки. [Редьюсер контактов](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/contacts/ContactListEventReducer.kt) обновляет список только при последующих возвратах. При отмене жеста «Назад» дополнительный запрос не нужен. После успешного `connect` [ContactListActor](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/contacts/ContactListActor.kt) отменяет устаревший запрос и загружает свежие данные, даже если вкладка ещё не открывалась.
-
-## Где задаётся нижняя панель
-
-[Список вкладок](../../app/src/main/java/mrpapermoon/customebutton/navigation/STBBottomNavigationTab.kt) определяет порядок пунктов, подписи, значки и граф каждой вкладки. «Профиль» пока отключён. Если добавляете экран в существующую вкладку, этот список менять не нужно.
-
-[MainTabs](../../app/src/main/java/mrpapermoon/customebutton/navigation/MainTabs.kt) оставляет место для общей панели только на стартовом экране графа вкладки. Вложенный экран занимает всю доступную область. При возврате список и панель остаются неподвижными.
+Добавьте модель списка в [preloadTabs](../../app/src/main/java/mrpapermoon/customebutton/di/TabViewModels.kt). После входа `await` дожидается создания моделей. Каждая сразу запускает загрузку данных. Первый показ списка использует уже начатый запрос. Пример повторного обновления при возврате есть в [ContactListEventReducer](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/contacts/ContactListEventReducer.kt).

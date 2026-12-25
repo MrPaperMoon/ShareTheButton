@@ -1,19 +1,16 @@
 package mrpapermoon.customebutton.navigation
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
-import mrpapermoon.customebutton.R
 
-internal enum class STBBottomNavigationTab(
-    @DrawableRes val icon: Int,
-    @StringRes val label: Int,
-    val graph: TabGraph?,
-) {
-    Home(R.drawable.home_24, R.string.nav_home, HomeGraph),
-    Contacts(R.drawable.contacts_24, R.string.nav_people, ContactsGraph),
-    Profile(R.drawable.profile_24, R.string.nav_profile, null),
+/** Display order controls the direction of horizontal transitions. */
+enum class STBBottomNavigationTab(internal val graph: TabGraph?) {
+    Home(HomeGraph),
+    Contacts(ContactsGraph),
+    Profile(null);
+
+    /** A placeholder tab has no graph to open. */
+    val enabled: Boolean get() = graph != null
 }
 
 /** The bar belongs to each tab's start destination. Deeper destinations fill the host. */

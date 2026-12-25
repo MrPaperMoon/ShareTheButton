@@ -4,10 +4,15 @@ import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.savedstate.SavedStateRegistry
-import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import mrpapermoon.customebutton.ButtonUiState
+import mrpapermoon.customebutton.navigation.ButtonRoute
+import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.ui.Event
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.create.CreateButtonActor
@@ -24,12 +29,13 @@ import mrpapermoon.customebutton.util.asStateAccess
 private const val SELECTION_KEY = "button.selection"
 
 /** One visit to the button graph owns the draft and the invitation for that same button. */
-@Inject
+@AssistedInject
 class ButtonViewModel(
     createActor: CreateButtonActor,
+    @Assisted selected: ButtonSelection.Existing?,
     private val shareActorFactory: ShareButtonActor.Factory,
 ) : ViewModel(), EventHandler {
-    /** Editor step and save result observed by the editor and navigation. */
+    /** Editor step and the published button available after a successful save. */
     val creationState: StateFlow<CreateButtonViewState>
         field = MutableStateFlow(CreateButtonViewState())
 
@@ -48,13 +54,15 @@ class ButtonViewModel(
         viewModelScope,
     )
     private var invitation: ShareButtonEventReducer? = null
-    private var existingButton: ButtonSelection.Existing? = null
+    private var existingButton = selected
 
     private val selection: ButtonSelection?
         get() = creationState.value.createdButton?.let(ButtonSelection::Created) ?: existingButton
 
-    internal fun selectButton(id: String) {
-        existingButton = ButtonSelection.Existing(id)
+    /** Replace the editor only once its save has succeeded and the editor is active. */
+    internal suspend fun onEditorResumed(navigation: Navigator) {
+        creationState.first { it.createdButton != null }
+        navigation.open(ButtonRoute.Share(), replace = ButtonRoute.Create)
     }
 
     /** Persist only the ID. A new process must verify access before showing a link. */
@@ -62,7 +70,9 @@ class ButtonViewModel(
         if (registry.getSavedStateProvider(SELECTION_KEY) != null) return
 
         val restoredId = registry.consumeRestoredStateForKey(SELECTION_KEY)?.getString(SELECTION_KEY)
-        if (selection == null && !restoredId.isNullOrBlank()) selectButton(restoredId)
+        if (selection == null && !restoredId.isNullOrBlank()) {
+            existingButton = ButtonSelection.Existing(restoredId)
+        }
         registry.registerSavedStateProvider(SELECTION_KEY) {
             Bundle().apply { putString(SELECTION_KEY, selection?.id) }
         }
@@ -82,5 +92,11 @@ class ButtonViewModel(
 
     override fun onEvent(event: Event) {
         if (event is ShareButtonEvent) invitation?.invoke(event) else editor(event)
+    }
+
+    /** A direct entry supplies the selected button. A new editor starts without a selection. */
+    @AssistedFactory
+    fun interface Factory {
+        fun create(selected: ButtonSelection.Existing?): ButtonViewModel
     }
 }

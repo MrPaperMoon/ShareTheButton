@@ -30,6 +30,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.withResumed
 import mrpapermoon.customebutton.R
+import mrpapermoon.customebutton.navigation.ContactsRoute
+import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.repository.Contact
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.theme.ContactColor
@@ -44,7 +46,7 @@ import mrpapermoon.customebutton.widget.messageResource
 @Composable
 internal fun ContactListScreen(
     viewModel: ContactListViewModel,
-    onInvite: () -> Unit,
+    navigation: Navigator,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
@@ -55,7 +57,12 @@ internal fun ContactListScreen(
             lifecycle.withResumed { viewModel.onEvent(ContactListEvent.Shown) }
         }
     }
-    ContactListScreen(state, viewModel, onInvite, modifier)
+    ContactListScreen(
+        state = state,
+        eventHandler = viewModel,
+        onInvite = { navigation.open(ContactsRoute.Invite) },
+        modifier = modifier,
+    )
 }
 
 @Composable

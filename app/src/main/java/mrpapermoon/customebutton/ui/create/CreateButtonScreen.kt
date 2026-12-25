@@ -17,15 +17,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import mrpapermoon.customebutton.ButtonUiState
 import mrpapermoon.customebutton.R
+import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.ui.button.ButtonViewModel
@@ -37,8 +42,14 @@ import mrpapermoon.customebutton.widget.messageResource
 @Composable
 internal fun CreateButtonScreen(
     viewModel: ButtonViewModel,
-    onClose: () -> Unit,
+    navigation: Navigator,
 ) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, viewModel, navigation) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.onEditorResumed(navigation)
+        }
+    }
     val viewState = viewModel.creationState.collectAsStateWithLifecycle()
     val draftState = viewModel.draftState.collectAsStateWithLifecycle()
 
@@ -46,7 +57,7 @@ internal fun CreateButtonScreen(
         viewState = viewState,
         draftState = draftState,
         eventHandler = viewModel,
-        onClose = onClose,
+        onClose = navigation::back,
     )
 }
 
