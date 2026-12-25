@@ -3,6 +3,7 @@ package mrpapermoon.customebutton.navigation.utils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -11,6 +12,7 @@ import mrpapermoon.customebutton.navigation.MainGraph
 import mrpapermoon.customebutton.navigation.NavigationCommand
 import mrpapermoon.customebutton.navigation.NavigationViewModel
 import mrpapermoon.customebutton.navigation.bottomNavigationTab
+import mrpapermoon.customebutton.navigation.openExistingButton
 
 @Composable
 internal fun NavHostController.navigationViewModel(entry: NavBackStackEntry): NavigationViewModel {
@@ -18,7 +20,10 @@ internal fun NavHostController.navigationViewModel(entry: NavBackStackEntry): Na
     return viewModel(viewModelStoreOwner = root)
 }
 
-internal fun NavHostController.execute(request: NavigationViewModel.Request) {
+internal fun NavHostController.execute(
+    request: NavigationViewModel.Request,
+    factory: ViewModelProvider.Factory,
+) {
     val entry = currentBackStackEntry ?: return
     if (entry.id != request.sourceId || entry.lifecycle.currentState != Lifecycle.State.RESUMED) return
 
@@ -35,6 +40,7 @@ internal fun NavHostController.execute(request: NavigationViewModel.Request) {
         is NavigationCommand.Open -> navigate(command.route) {
             command.replace?.let { popUpTo(it) { inclusive = true } }
         }
+        is NavigationCommand.ShareExistingButton -> openExistingButton(command.buttonId, factory)
         NavigationCommand.Back -> popBackStack()
     }
 }

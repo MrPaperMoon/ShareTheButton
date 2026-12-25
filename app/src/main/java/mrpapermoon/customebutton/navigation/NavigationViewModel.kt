@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.mapNotNull
 import mrpapermoon.customebutton.ui.create.CreateButtonViewState
 
 internal sealed interface TabRoute
@@ -13,6 +12,7 @@ internal sealed interface TabRoute
 internal sealed interface NavigationCommand {
     data class SelectTab(val graph: TabGraph) : NavigationCommand
     data class Open(val route: TabRoute, val replace: TabRoute? = null) : NavigationCommand
+    data class ShareExistingButton(val buttonId: String) : NavigationCommand
     data object Back : NavigationCommand
 }
 
@@ -36,14 +36,14 @@ internal class NavigationViewModel : ViewModel() {
 
     fun backFromContacts(sourceId: String) = submit(sourceId, NavigationCommand.SelectTab(HomeGraph))
 
-    fun createButton(sourceId: String) = submit(sourceId, NavigationCommand.Open(HomeRoute.CreateButton))
+    fun createButton(sourceId: String) = submit(sourceId, NavigationCommand.Open(ButtonGraph))
 
     fun shareButton(sourceId: String, buttonId: String) =
-        submit(sourceId, NavigationCommand.Open(HomeRoute.ShareButton(buttonId)))
+        submit(sourceId, NavigationCommand.ShareExistingButton(buttonId))
 
     suspend fun awaitCreation(sourceId: String, states: Flow<CreateButtonViewState>) {
-        val buttonId = states.mapNotNull { it.createdButtonId }.first()
-        submit(sourceId, NavigationCommand.Open(HomeRoute.ShareButton(buttonId), replace = HomeRoute.CreateButton))
+        states.first { it.createdButtonId != null }
+        submit(sourceId, NavigationCommand.Open(ButtonRoute.Share, replace = ButtonRoute.Create))
     }
 
     fun inviteContact(sourceId: String) = submit(sourceId, NavigationCommand.Open(ContactsRoute.Invite))

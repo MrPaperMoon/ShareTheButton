@@ -28,6 +28,7 @@ import mrpapermoon.customebutton.ButtonUiState
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.UiError
+import mrpapermoon.customebutton.ui.button.ButtonViewModel
 import mrpapermoon.customebutton.ui.create.draft.CreateButtonDraft
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
@@ -35,10 +36,10 @@ import mrpapermoon.customebutton.widget.messageResource
 
 @Composable
 internal fun CreateButtonScreen(
-    viewModel: CreateButtonViewModel,
+    viewModel: ButtonViewModel,
     onClose: () -> Unit,
 ) {
-    val viewState = viewModel.viewState.collectAsStateWithLifecycle()
+    val viewState = viewModel.creationState.collectAsStateWithLifecycle()
     val draftState = viewModel.draftState.collectAsStateWithLifecycle()
 
     CreateButtonScreen(

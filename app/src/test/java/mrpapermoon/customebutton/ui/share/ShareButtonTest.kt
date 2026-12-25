@@ -15,6 +15,8 @@ import mrpapermoon.customebutton.qr.QrImage
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.repository.DeliveryReport
 import mrpapermoon.customebutton.ui.UiError
+import mrpapermoon.customebutton.ui.button.ButtonViewModel
+import mrpapermoon.customebutton.ui.create.CreateButtonActor
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -58,31 +60,36 @@ class ShareButtonTest {
                 if (calls.size == 1) firstRequest.await() else DeliveryReport(1, 0)
             },
         )
-        val vm = ShareButtonViewModel(actor)
-        store.put("share", vm)
+        val vm = ButtonViewModel(CreateButtonActor(repository)) { id ->
+            assertEquals(button.id, id)
+            actor
+        }
+        store.put("button", vm)
+        vm.selectButton(button.id)
+        vm.prepareInvitation(restoredId = null)
 
         vm.onEvent(ShareButtonEvent.Press)
         runCurrent()
-        val ready = vm.viewState.value
+        val ready = vm.invitationState.value
         assertEquals(true, ready.canPress)
         assertEquals(emptyList<String>(), calls)
 
         vm.onEvent(ShareButtonEvent.Press)
         vm.onEvent(ShareButtonEvent.Press)
         runCurrent()
-        assertEquals(ready.copy(isSending = true), vm.viewState.value)
+        assertEquals(ready.copy(isSending = true), vm.invitationState.value)
         assertEquals(listOf(button.id), calls)
 
         firstRequest.completeExceptionally(IllegalStateException("Unavailable"))
         runCurrent()
-        assertEquals(UiError.State, (vm.viewState.value.effect as InvitationEffect.Failure).error)
+        assertEquals(UiError.State, (vm.invitationState.value.effect as InvitationEffect.Failure).error)
         vm.onEvent(InvitationEvent.MessageShown)
         runCurrent()
-        assertEquals(ready, vm.viewState.value)
+        assertEquals(ready, vm.invitationState.value)
 
         vm.onEvent(ShareButtonEvent.Press)
         runCurrent()
-        assertEquals(ready, vm.viewState.value)
+        assertEquals(ready, vm.invitationState.value)
         assertEquals(listOf(button.id, button.id), calls)
     }
 }

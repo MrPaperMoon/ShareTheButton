@@ -51,8 +51,8 @@ internal fun MainTabs(factory: ViewModelProvider.Factory, tabs: TabViewModels) {
     val tab = entry?.destination?.bottomNavigationTab ?: controller.previousBackStackEntry?.visibleTab()
     val navigation = entry?.let { controller.navigationViewModel(it) }
 
-    LaunchedEffect(controller, navigation) {
-        navigation?.collectCommands(controller::execute)
+    LaunchedEffect(controller, navigation, factory) {
+        navigation?.collectCommands { controller.execute(it, factory) }
     }
 
     ScaffoldWithBottomNavigation(

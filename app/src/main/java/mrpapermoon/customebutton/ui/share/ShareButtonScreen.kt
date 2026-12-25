@@ -12,12 +12,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.ui.EventHandler
+import mrpapermoon.customebutton.ui.button.ButtonViewModel
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.RoundedButton
 
 @Composable
-internal fun ShareButtonScreen(viewModel: ShareButtonViewModel, onBack: () -> Unit) {
-    val state by viewModel.viewState.collectAsStateWithLifecycle()
+internal fun ShareButtonScreen(viewModel: ButtonViewModel, onBack: () -> Unit) {
+    val state by viewModel.invitationState.collectAsStateWithLifecycle()
     ShareButtonScreen(state, viewModel, onBack)
 }
 
