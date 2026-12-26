@@ -5,10 +5,12 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -50,47 +52,35 @@ internal fun CreatorScaffold(
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    saving: Boolean = false,
     snackbarHost: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    val appBar: @Composable () -> Unit = {
-        TopAppBar(
-            title = { Text(stringResource(title)) },
-            navigationIcon = {
-                IconButton(onClick = dropUnlessResumed(block = onNavigateUp), enabled = enabled) {
-                    Icon(painterResource(navigationIcon), stringResource(navigationLabel))
-                }
-            },
-        )
-    }
-    val primaryAction: @Composable () -> Unit = {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Button(
-                onClick = dropUnlessResumed(block = onAction),
-                enabled = enabled,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = actionColor,
-                    contentColor = actionColor.contentColor,
-                ),
-                modifier = Modifier
-                    .widthIn(max = CreatorMaxWidth)
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-                    .heightIn(min = 52.dp),
-            ) {
-                if (saving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.padding(end = 12.dp).size(20.dp),
-                        color = LocalContentColor.current,
-                        strokeWidth = 2.dp,
-                    )
-                }
-                Text(stringResource(action))
-            }
-        }
-    }
+    CreatorLayout(
+        modifier = modifier,
+        appBar = {
+            TopAppBar(
+                title = { Text(stringResource(title)) },
+                navigationIcon = {
+                    IconButton(onClick = dropUnlessResumed(block = onNavigateUp), enabled = enabled) {
+                        Icon(painterResource(navigationIcon), stringResource(navigationLabel))
+                    }
+                },
+            )
+        },
+        primaryAction = { CreatorAction(action, actionColor, enabled, onAction) },
+        snackbarHost = snackbarHost,
+        content = content,
+    )
+}
 
+@Composable
+private fun CreatorLayout(
+    modifier: Modifier,
+    appBar: @Composable () -> Unit,
+    primaryAction: @Composable () -> Unit,
+    snackbarHost: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
     BoxWithConstraints(modifier.fillMaxSize().imePadding()) {
         // A landscape keyboard can leave less room than the two bars together.
         val scrollBars = maxHeight < MinHeightForFixedBars
@@ -100,7 +90,11 @@ internal fun CreatorScaffold(
             snackbarHost = snackbarHost,
         ) { padding ->
             Column(
-                modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (scrollBars) appBar()
@@ -114,6 +108,31 @@ internal fun CreatorScaffold(
                 }
                 if (scrollBars) primaryAction()
             }
+        }
+    }
+}
+
+@Composable
+private fun CreatorAction(@StringRes action: Int, color: Color, enabled: Boolean, onAction: () -> Unit) {
+    Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
+        Button(
+            onClick = dropUnlessResumed(block = onAction),
+            enabled = enabled,
+            colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = color.contentColor),
+            modifier = Modifier
+                .widthIn(max = CreatorMaxWidth)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .heightIn(min = 52.dp),
+        ) {
+            if (!enabled) {
+                CircularProgressIndicator(
+                    modifier = Modifier.padding(end = 12.dp).size(20.dp),
+                    color = LocalContentColor.current,
+                    strokeWidth = 2.dp,
+                )
+            }
+            Text(stringResource(action))
         }
     }
 }

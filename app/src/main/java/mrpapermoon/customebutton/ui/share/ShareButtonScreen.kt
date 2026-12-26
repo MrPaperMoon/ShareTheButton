@@ -8,28 +8,39 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.R
+import mrpapermoon.customebutton.entity.SharedButton
+import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.RoundedButton
 
 @Composable
-fun ShareButtonScreen(viewModel: ShareButtonViewModel) {
+internal fun ShareButtonScreen(viewModel: ShareButtonViewModel, navigation: Navigator) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
-    ShareButtonScreen(state, viewModel)
+    val effect by viewModel.effect.collectAsStateWithLifecycle()
+    if (effect == InvitationEffect.Close) {
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME, onEvent = navigation::back)
+    }
+    ShareButtonScreen(state, effect, viewModel, onBack = navigation::back)
 }
 
 @Composable
 private fun ShareButtonScreen(
     state: ShareButtonViewState,
+    effect: InvitationEffect?,
     eventHandler: EventHandler,
+    onBack: () -> Unit,
 ) {
     InvitationScreen(
         linkState = state.linkState,
         qr = state.qr,
-        effect = state.effect,
+        effect = effect,
         eventHandler = eventHandler,
+        onBack = onBack,
         title = R.string.new_button,
         shareLabel = R.string.share_button,
         message = R.string.button_press_hint,
@@ -53,15 +64,19 @@ private fun ShareButtonPreview() {
     STBTheme {
         ShareButtonScreen(
             ShareButtonViewState(
-                button = mrpapermoon.customebutton.entity.SharedButton(
+                button = SharedButton(
                     "preview", 0xFFF4A7C1.toInt(),
                     stringResource(R.string.example_title),
                     stringResource(R.string.example_action),
                     stringResource(R.string.example_notification)
                 ),
-                linkState = InvitationLinkState.Ready("customebutton://join/123e4567-e89b-42d3-a456-426614174000?name=Preview")
+                linkState = InvitationLinkState.Ready(
+                    "customebutton://join/123e4567-e89b-42d3-a456-426614174000?name=Preview"
+                ),
             ),
-            eventHandler = EventHandler
+            effect = null,
+            eventHandler = EventHandler,
+            onBack = {},
         )
     }
 }

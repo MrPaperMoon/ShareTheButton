@@ -12,10 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.entity.Screen
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.ButtonContent
 import mrpapermoon.customebutton.widget.ButtonTile
 import mrpapermoon.customebutton.widget.ButtonTileShape
@@ -24,9 +21,11 @@ import mrpapermoon.customebutton.widget.ListContentPadding
 import mrpapermoon.customebutton.widget.RoundedButton
 
 @Composable
-fun HomeScreenContent(state: State<HomeViewState>, modifier: Modifier = Modifier) {
-    val navigationDispatcher = LocalNavigationEventHandler.current
-
+internal fun HomeScreenContent(
+    state: State<HomeViewState>,
+    onShareButton: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val buttons = state.value.buttons
     if (buttons.isEmpty()) {
         EmptyListContent(
@@ -51,11 +50,7 @@ fun HomeScreenContent(state: State<HomeViewState>, modifier: Modifier = Modifier
                     color = Color(button.color),
                     modifier = Modifier
                         .clip(ButtonTileShape)
-                        .clickable {
-                            navigationDispatcher.onNavigationEvent(
-                                NavigationEvent.NavigateTo(Screen.Share(button.id))
-                            )
-                        },
+                        .clickable { onShareButton(button.id) },
                     subtitle = button.actionText,
                 )
             }

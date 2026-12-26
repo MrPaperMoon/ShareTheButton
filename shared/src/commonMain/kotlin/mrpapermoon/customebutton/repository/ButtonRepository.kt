@@ -30,6 +30,7 @@ interface ButtonRepository {
      * A local save can survive a failed publication. Repeating it republishes the button
      * without inserting a second row. The backend also allows the owner to update the button.
      *
+     * @return The published button, including any changes made by the backend.
      * @throws ButtonAlreadyExistException if a local row with this ID differs or belongs to someone else.
      * @throws IllegalArgumentException if the backend requires a UUID and the button ID is invalid.
      * @throws RemoteDataException if publication fails, including a rejected write to someone else's button.
@@ -40,7 +41,7 @@ interface ButtonRepository {
         IllegalArgumentException::class,
         ButtonAlreadyExistException::class,
     )
-    suspend fun add(button: SharedButton)
+    suspend fun add(button: SharedButton): SharedButton
 
     /**
      * Refreshes [buttons] from the remote store.

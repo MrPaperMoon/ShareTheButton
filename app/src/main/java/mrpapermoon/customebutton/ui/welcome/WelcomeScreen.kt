@@ -162,14 +162,14 @@ private fun GuestEnterButton(
 }
 
 @Preview(
-    name = "Welcome Р /Р’В· Light",
+    name = "Welcome · Light",
     showBackground = true
 )
 @Composable
 private fun WelcomePreview() = WelcomePreviewContent(darkTheme = false)
 
 @Preview(
-    name = "Welcome Р /Р’В· Dark",
+    name = "Welcome · Dark",
     showBackground = true
 )
 @Composable
@@ -185,14 +185,14 @@ private fun WelcomePreviewContent(darkTheme: Boolean) {
 }
 
 @Preview(
-    name = "Welcome Р /Р’В· Shimmer",
+    name = "Welcome · Shimmer",
     showBackground = true
 )
 @Composable
 private fun WelcomeProgressPreview() = WelcomeProgressPreviewContent(darkTheme = false)
 
 @Preview(
-    name = "Welcome Р /Р’В· Shimmer Dark",
+    name = "Welcome · Shimmer Dark",
     showBackground = true
 )
 @Composable

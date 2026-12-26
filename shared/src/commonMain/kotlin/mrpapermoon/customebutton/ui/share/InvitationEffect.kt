@@ -2,13 +2,11 @@ package mrpapermoon.customebutton.ui.share
 
 import mrpapermoon.customebutton.ui.UiError
 
-/**
- * Keeps feedback in the screen snapshot until the native UI sends [InvitationEvent.MessageShown].
- *
- * A result can arrive while a screen has no active observer. The next observer can still
- * display the pending message using the platform's own presentation mechanism.
- */
+/** Feedback remains pending until [InvitationEvent.MessageShown] or the screen leaves. */
 sealed interface InvitationEffect {
+    /** Leave an invitation with a missing or blank button ID. */
+    data object Close : InvitationEffect
+
     /** A distinct occurrence of [error], even when consecutive failures have the same category. */
     class Failure(val error: UiError) : InvitationEffect
 

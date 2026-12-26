@@ -29,7 +29,7 @@ class CreateButtonActor(private val repository: ButtonRepository) : Actor {
     }
 
     private suspend fun save(draft: ButtonUiState): CreateButtonInternalEvent {
-        if (!draft.isValid) return CreateButtonEffect.ShowError(UiError.Input)
+        if (!draft.isValid) return CreateButtonInternalEvent.Failed(UiError.Input)
 
         val result = runCatchingExceptions {
             val button = SharedButton(
@@ -39,13 +39,13 @@ class CreateButtonActor(private val repository: ButtonRepository) : Actor {
                 actionText = draft.actionText,
                 notificationText = draft.notificationText,
             )
-            repository.add(button)
-            CreateButtonInternalEvent.Saved(buttonId)
+            val saved = repository.add(button)
+            CreateButtonInternalEvent.Saved(saved)
         }
 
         return result.getOrElse { error ->
             val uiError = error.reportFailure { "Saving button failed" }
-            CreateButtonEffect.ShowError(uiError)
+            CreateButtonInternalEvent.Failed(uiError)
         }
     }
 }

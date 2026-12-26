@@ -10,24 +10,22 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.ButtonUiState
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.entity.Screen
+import mrpapermoon.customebutton.navigation.ButtonRoute
+import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.create.draft.CreateButtonDraft
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.CreatorScaffold
 
 @Composable
-internal fun CreateButtonScreen(viewModel: CreateButtonViewModel) {
+internal fun CreateButtonScreen(viewModel: CreateButtonViewModel, navigation: Navigator) {
     val draft by viewModel.draftState.collectAsStateWithLifecycle()
-    val navigation = LocalNavigationEventHandler.current
     CreateButtonForm(
         draft = draft,
         eventHandler = viewModel,
-        onClose = { navigation.onNavigationEvent(NavigationEvent.PopBackStack) },
-        onReview = { navigation.onNavigationEvent(NavigationEvent.NavigateTo(Screen.Review)) },
+        onClose = navigation::back,
+        onReview = { navigation.open(ButtonRoute.Review) },
     )
 }
 

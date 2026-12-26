@@ -3,7 +3,7 @@ package mrpapermoon.customebutton.ui.create
 import mrpapermoon.customebutton.ButtonUiState
 import mrpapermoon.customebutton.domain.normalizeButtonText
 
-/** Returns the exact text and color used for both the three previews and the subsequent save. */
+/** Returns the normalized text and selected color used by all three previews and by saving. */
 fun ButtonUiState.forReview(): ButtonUiState = copy(
     title = normalizeButtonText(title),
     actionText = normalizeButtonText(actionText),

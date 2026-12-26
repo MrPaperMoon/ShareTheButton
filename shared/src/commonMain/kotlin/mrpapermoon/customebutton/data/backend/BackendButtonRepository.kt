@@ -46,17 +46,16 @@ class BackendButtonRepository(
         }
     }
 
-    override suspend fun add(button: SharedButton) {
-        buttonLock.withLock {
-            val current = auth.requireUser().id
-            val saved = api.call<SharedButton>(
-                current,
-                HttpMethod.Put,
-                buttonPath(button.id),
-                Json.encodeToString(button),
-            )
-            remember(current, saved)
-        }
+    override suspend fun add(button: SharedButton): SharedButton = buttonLock.withLock {
+        val current = auth.requireUser().id
+        val saved = api.call<SharedButton>(
+            current,
+            HttpMethod.Put,
+            buttonPath(button.id),
+            Json.encodeToString(button),
+        )
+        remember(current, saved)
+        saved
     }
 
     override suspend fun join(buttonId: String, buttonName: String): SharedButton = buttonLock.withLock {
