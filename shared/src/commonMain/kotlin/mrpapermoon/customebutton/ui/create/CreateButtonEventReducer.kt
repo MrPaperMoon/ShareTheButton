@@ -63,7 +63,7 @@ class CreateButtonEventReducer(
     }
 
     private fun submit() {
-        val snapshot = draft()
+        val snapshot = draft().forReview()
         if (snapshot.hasEmptyFields) {
             effect.update { CreateButtonEffect.ShowError(UiError.Input) }
             return

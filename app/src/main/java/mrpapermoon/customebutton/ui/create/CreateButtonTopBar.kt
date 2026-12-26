@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import mrpapermoon.customebutton.ButtonUiState
 import mrpapermoon.customebutton.R
+import mrpapermoon.customebutton.domain.normalizeButtonText
 import mrpapermoon.customebutton.ui.EventHandler
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,7 +45,9 @@ internal fun CreateButtonTopBar(
             )
         },
         title = {
-            val title by remember(draftState) { derivedStateOf { draftState.value.title } }
+            val title by remember(draftState) {
+                derivedStateOf { normalizeButtonText(draftState.value.title) }
+            }
             Text(
                 title.takeUnless { it.isEmpty() } ?: stringResource(R.string.home_tagline),
                 maxLines = 1,
