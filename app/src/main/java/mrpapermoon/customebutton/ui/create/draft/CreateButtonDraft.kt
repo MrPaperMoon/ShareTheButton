@@ -52,7 +52,7 @@ internal fun CreateButtonDraft(draft: ButtonUiState, colorCode: TextFieldState, 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DraftField(
             value = draft.title,
-            label = R.string.button_text,
+            label = R.string.button_name,
             limit = BUTTON_LIMIT,
             onChange = { eventHandler.onEvent(DraftButtonEvent.TitleChanged(it)) },
         )

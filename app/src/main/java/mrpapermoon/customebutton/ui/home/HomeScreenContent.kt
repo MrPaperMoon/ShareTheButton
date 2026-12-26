@@ -51,7 +51,7 @@ internal fun HomeScreenContent(
                     modifier = Modifier
                         .clip(ButtonTileShape)
                         .clickable { onShareButton(button.id) },
-                    subtitle = button.notificationText,
+                    notificationText = button.notificationText,
                 )
             }
         }

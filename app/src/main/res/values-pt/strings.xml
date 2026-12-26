@@ -19,8 +19,9 @@
     <string name="color">Cor</string>
     <string name="hex_color_code">Código de cor HEX</string>
     <string name="hex_color_hint">Digite 6 caracteres (0–9 ou A–F).</string>
-    <string name="button_text">Texto do botão</string>
+    <string name="button_name">Nome do botão</string>
     <string name="notification_text">Texto da notificação</string>
+    <string name="quoted_notification">“%1$s”</string>
     <string name="example_title">Saudades</string>
     <string name="example_notification">Estou com saudades!</string>
     <string name="example_hug_title">Abraço</string>
@@ -34,7 +35,7 @@
     <string name="creator_list_preview">Na lista</string>
     <string name="creator_notification_preview">Notificação</string>
     <string name="creator_notification_header">%1$s  ·  agora</string>
-    <string name="creator_complete_text">Preencha o texto do botão e da notificação.</string>
+    <string name="creator_complete_text">Digite o nome do botão e o texto da notificação.</string>
     <string name="share_button">Compartilhar botão</string>
     <string name="share_button_success">Ótimo! Você criou um novo botão. É hora de compartilhá-lo</string>
     <string name="share_button_loading">Preparando o convite…</string>

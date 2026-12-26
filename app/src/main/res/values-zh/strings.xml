@@ -19,8 +19,9 @@
     <string name="color">颜色</string>
     <string name="hex_color_code">十六进制颜色代码</string>
     <string name="hex_color_hint">请输入 6 个字符，可使用 0–9 和 A–F。</string>
-    <string name="button_text">按钮文字</string>
+    <string name="button_name">按钮名称</string>
     <string name="notification_text">通知文字</string>
+    <string name="quoted_notification">“%1$s”</string>
     <string name="example_title">想你了</string>
     <string name="example_notification">我想你了！</string>
     <string name="example_hug_title">拥抱</string>
@@ -34,7 +35,7 @@
     <string name="creator_list_preview">列表中的样式</string>
     <string name="creator_notification_preview">通知</string>
     <string name="creator_notification_header">%1$s  ·  刚刚</string>
-    <string name="creator_complete_text">请填写按钮文字和通知文字。</string>
+    <string name="creator_complete_text">请填写按钮名称和通知文字。</string>
     <string name="share_button">分享按钮</string>
     <string name="share_button_success">太棒了！你创建了一个新按钮。现在就分享吧</string>
     <string name="share_button_loading">正在准备邀请…</string>
