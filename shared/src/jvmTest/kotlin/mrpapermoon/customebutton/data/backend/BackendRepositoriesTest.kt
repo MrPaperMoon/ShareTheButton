@@ -97,7 +97,8 @@ class BackendRepositoriesTest {
         HttpClient(engine).use { client ->
             val api = BackendApiClient(config, auth, client)
             val buttons = BackendButtonRepository(api, auth)
-            buttons.add(button)
+            val saved = buttons.add(button.copy(title = " Hello "))
+            assertEquals(button, saved)
             assertEquals(listOf(button), buttons.buttons.first())
 
             auth.signInWithGoogle("different-account")

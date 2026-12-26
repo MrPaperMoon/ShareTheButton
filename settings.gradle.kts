@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Custome Button"
 include(":app")
+include(":navigation")
 include(":shared")

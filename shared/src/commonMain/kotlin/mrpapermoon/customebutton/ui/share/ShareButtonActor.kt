@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import mrpapermoon.customebutton.domain.InvitationLinks
+import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.logging.logNonFatal
 import mrpapermoon.customebutton.qr.QrGenerator
 import mrpapermoon.customebutton.repository.ButtonRepository
@@ -18,11 +19,15 @@ import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.ui.reportFailure
 import mrpapermoon.customebutton.util.runCatchingExceptions
 
-/** Prepares an invitation for [buttonId] and sends presses for that button. */
+/**
+ * Prepares the invitation and sends presses for the [buttonId] in the route.
+ * Only a matching [published] response can supply the first invitation without a fresh lookup.
+ */
 @AssistedInject
 class ShareButtonActor(
     private val repository: ButtonRepository,
     @Assisted private val buttonId: String,
+    @Assisted private val published: SharedButton?,
     private val invitation: InvitationActor,
     private val qrGenerator: QrGenerator,
     private val pressButton: PressButton,
@@ -55,7 +60,13 @@ class ShareButtonActor(
 
     private fun prepareLink(): Flow<InternalEvent> {
         val results = flow<InternalEvent> {
-            val button = checkNotNull(repository.get(buttonId))
+            if (buttonId.isBlank()) {
+                logNonFatal { "Missing button ID when preparing invitation" }
+                emit(ShareButtonInternalEvent.MissingSelection)
+                return@flow
+            }
+
+            val button = published?.takeIf { it.id == buttonId } ?: checkNotNull(repository.get(buttonId))
             val link = InvitationLinks.join(button.id, button.title)
             emit(ShareButtonInternalEvent.LinkPrepared(button, link))
             val qr = qrGenerator.generate(link)
@@ -68,9 +79,9 @@ class ShareButtonActor(
         }
     }
 
-    /** The platform supplies the selected button ID when it opens the share screen. */
+    /** Creates an actor for a single visit. Only the editor supplies a confirmed PUT response. */
     @AssistedFactory
     fun interface Factory {
-        fun create(buttonId: String): ShareButtonActor
+        fun create(buttonId: String, published: SharedButton?): ShareButtonActor
     }
 }
