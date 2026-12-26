@@ -2,7 +2,6 @@ package mrpapermoon.customebutton.ui.share
 
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -16,30 +15,30 @@ import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.ui.EventHandler
-import mrpapermoon.customebutton.ui.button.ButtonViewModel
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.RoundedButton
 
 @Composable
-internal fun ShareButtonScreen(viewModel: ButtonViewModel, navigation: Navigator) {
-    val state by viewModel.invitationState.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.onEvent(InvitationEvent.Started) }
-    if (state.effect == InvitationEffect.Close) {
+internal fun ShareButtonScreen(viewModel: ShareButtonViewModel, navigation: Navigator) {
+    val state by viewModel.viewState.collectAsStateWithLifecycle()
+    val effect by viewModel.effect.collectAsStateWithLifecycle()
+    if (effect == InvitationEffect.Close) {
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME, onEvent = navigation::back)
     }
-    ShareButtonScreen(state, viewModel, onBack = navigation::back)
+    ShareButtonScreen(state, effect, viewModel, onBack = navigation::back)
 }
 
 @Composable
 private fun ShareButtonScreen(
     state: ShareButtonViewState,
+    effect: InvitationEffect?,
     eventHandler: EventHandler,
     onBack: () -> Unit,
 ) {
     InvitationScreen(
         linkState = state.linkState,
         qr = state.qr,
-        effect = state.effect,
+        effect = effect,
         eventHandler = eventHandler,
         onBack = onBack,
         title = R.string.new_button,
@@ -75,6 +74,7 @@ private fun ShareButtonPreview() {
                     "customebutton://join/123e4567-e89b-42d3-a456-426614174000?name=Preview"
                 ),
             ),
+            effect = null,
             eventHandler = EventHandler,
             onBack = {},
         )

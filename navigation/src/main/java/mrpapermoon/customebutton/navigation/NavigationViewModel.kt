@@ -23,13 +23,18 @@ internal class NavigationViewModel : ViewModel() {
         }
 
         override fun selectTab(tab: STBBottomNavigationTab) {
-            val graph = tab.graph ?: return
-            submit(sourceId, NavigationCommand.SelectTab(graph))
+            this@NavigationViewModel.selectTab(sourceId, tab)
         }
 
         override fun back() {
             submit(sourceId, NavigationCommand.Back)
         }
+    }
+
+    /** The bar already knows the active entry, so it can switch tabs directly. */
+    fun selectTab(sourceId: String, tab: STBBottomNavigationTab) {
+        val graph = tab.graph ?: return
+        submit(sourceId, NavigationCommand.SelectTab(graph))
     }
 
     private fun submit(sourceId: String, command: NavigationCommand) {

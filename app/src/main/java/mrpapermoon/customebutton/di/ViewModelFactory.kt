@@ -9,5 +9,6 @@ fun STBGraph.viewModelFactory() = viewModelFactory {
     initializer { homeViewModel }
     initializer { contactListViewModel }
     initializer { contactInviteViewModel }
+    initializer { createButtonViewModel }
     initializer { welcomeViewModel }
 }

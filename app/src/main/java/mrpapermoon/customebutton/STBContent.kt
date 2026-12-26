@@ -13,7 +13,7 @@ import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mrpapermoon.customebutton.di.TabViewModels
 import mrpapermoon.customebutton.navigation.MainTabs
-import mrpapermoon.customebutton.ui.button.ButtonViewModel
+import mrpapermoon.customebutton.ui.share.ShareButtonActor
 import mrpapermoon.customebutton.ui.welcome.WelcomeScreen
 import mrpapermoon.customebutton.ui.welcome.WelcomeViewModel
 import mrpapermoon.customebutton.widget.STBBottomNavigationBar
@@ -23,7 +23,7 @@ import mrpapermoon.customebutton.widget.STBBottomNavigationBar
 internal fun STBContent(
     isLoggedIn: Boolean,
     factory: ViewModelProvider.Factory,
-    buttonFactory: ButtonViewModel.Factory,
+    shareFactory: ShareButtonActor.Factory,
 ) {
     val owner = key(isLoggedIn) { rememberViewModelStoreOwner() }
     if (!isLoggedIn) {
@@ -36,7 +36,7 @@ internal fun STBContent(
     val tabs = remember(owner, factory, scope) { TabViewModels(owner, factory, scope) }
     LaunchedEffect(tabs) { tabs.preload() }
 
-    val screens = remember(tabs, factory, buttonFactory) { AppTabScreens(tabs, factory, buttonFactory) }
+    val screens = remember(tabs, factory, shareFactory) { AppTabScreens(tabs, factory, shareFactory) }
     CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
         MainTabs(screens = screens, contentInsets = contentInsets) { selected, onSelect ->
             STBBottomNavigationBar(selected, onSelect)

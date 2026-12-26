@@ -2,13 +2,13 @@ package mrpapermoon.customebutton.navigation
 
 import kotlinx.serialization.Serializable
 
-/** Destinations that share one button graph entry. */
+/** Button destinations in the home tab. */
 sealed interface ButtonRoute : TabRoute {
     /** Start a new draft. */
     @Serializable
     data object Create : ButtonRoute
 
-    /** [buttonId] identifies a direct entry from the list. The editor already owns its result. */
+    /** Both the list and the editor open the invitation for [buttonId]. */
     @Serializable
-    data class Share(val buttonId: String? = null) : ButtonRoute
+    data class Share(val buttonId: String) : ButtonRoute
 }

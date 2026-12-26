@@ -28,11 +28,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.ButtonUiState
 import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.navigation.ButtonRoute
-import mrpapermoon.customebutton.navigation.Navigator
+import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.UiError
-import mrpapermoon.customebutton.ui.button.ButtonViewModel
 import mrpapermoon.customebutton.ui.create.draft.CreateButtonDraft
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
@@ -40,22 +38,23 @@ import mrpapermoon.customebutton.widget.messageResource
 
 @Composable
 internal fun CreateButtonScreen(
-    viewModel: ButtonViewModel,
-    navigation: Navigator,
+    viewModel: CreateButtonViewModel,
+    onClose: () -> Unit,
+    onOpenInvitation: (SharedButton) -> Unit,
 ) {
-    val viewState = viewModel.creationState.collectAsStateWithLifecycle()
-    val draftState = viewModel.draftState.collectAsStateWithLifecycle()
-    if (viewState.value.effect == CreateButtonEffect.OpenInvitation) {
+    val effect = viewModel.effect.collectAsStateWithLifecycle().value
+    if (effect is CreateButtonEffect.OpenInvitation) {
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-            navigation.open(ButtonRoute.Share(), replace = ButtonRoute.Create)
+            onOpenInvitation(effect.button)
         }
     }
 
     CreateButtonScreen(
-        viewState = viewState,
-        draftState = draftState,
+        viewState = viewModel.viewState.collectAsStateWithLifecycle(),
+        draftState = viewModel.draftState.collectAsStateWithLifecycle(),
+        error = (effect as? CreateButtonEffect.ShowError)?.error,
         eventHandler = viewModel,
-        onClose = navigation::back,
+        onClose = onClose,
     )
 }
 
@@ -63,6 +62,7 @@ internal fun CreateButtonScreen(
 private fun CreateButtonScreen(
     viewState: State<CreateButtonViewState>,
     draftState: State<ButtonUiState>,
+    error: UiError?,
     eventHandler: EventHandler,
     onClose: () -> Unit,
 ) {
@@ -86,7 +86,6 @@ private fun CreateButtonScreen(
             CreateButtonActionButton(viewState, draftState, eventHandler)
         },
         snackbarHost = {
-            val error = viewState.value.error
             val message = if (error == UiError.Input && draftState.value.hasEmptyFields) {
                 R.string.creator_complete_text
             } else {
@@ -199,6 +198,7 @@ private fun CreatorPreview(step: CreateButtonStep, darkTheme: Boolean = false) {
         CreateButtonScreen(
             viewState = rememberUpdatedState(initial),
             draftState = rememberUpdatedState(buttonUiState),
+            error = null,
             eventHandler = EventHandler,
             onClose = {},
         )

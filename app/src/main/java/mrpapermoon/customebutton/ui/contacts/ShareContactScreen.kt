@@ -15,7 +15,7 @@ internal fun ShareContactScreen(viewModel: ContactInviteViewModel, navigation: N
     InvitationScreen(
         linkState = state.linkState,
         qr = state.qr,
-        effect = state.effect,
+        effect = viewModel.effect.collectAsStateWithLifecycle().value,
         eventHandler = viewModel,
         onBack = navigation::back,
         title = R.string.share_contact,

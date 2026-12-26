@@ -2,7 +2,7 @@ package mrpapermoon.customebutton.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavBackStackEntry
+import androidx.lifecycle.ViewModelStoreOwner
 
 /** App-provided destinations. Each navigator belongs to the calling entry. */
 interface TabScreens {
@@ -10,13 +10,13 @@ interface TabScreens {
     @Composable
     fun Buttons(navigation: Navigator, modifier: Modifier)
 
-    /** The editor and its invitation share [owner] for the lifetime of the button graph. */
+    /** The editor owns its draft. The button graph [owner] can prepare the next invitation. */
     @Composable
-    fun CreateButton(navigation: Navigator, owner: NavBackStackEntry)
+    fun CreateButton(navigation: Navigator, owner: ViewModelStoreOwner)
 
-    /** The invitation can be entered directly or replace the editor. */
+    /** Open [route] in this visit to the button graph, identified by [owner]. */
     @Composable
-    fun ShareButton(navigation: Navigator, owner: NavBackStackEntry, route: ButtonRoute.Share)
+    fun ShareButton(navigation: Navigator, owner: ViewModelStoreOwner, route: ButtonRoute.Share)
 
     /** Contacts tab content with the scaffold's insets. */
     @Composable

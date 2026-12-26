@@ -10,6 +10,7 @@ import mrpapermoon.customebutton.ui.StateAccess
 /** Enables sharing as soon as the link is ready, even while the QR code is being generated. */
 class ShareButtonEventReducer(
     state: StateAccess<ShareButtonViewState>,
+    private val effect: StateAccess<InvitationEffect?>,
     actor: Actor,
     scope: CoroutineScope,
 ) : EventReducer<ShareButtonViewState>(state, actor, scope) {
@@ -24,7 +25,7 @@ class ShareButtonEventReducer(
             InvitationEvent.Retry -> prepare(event, InvitationLinkState.Failed)
 
             is InvitationEvent.LinkAction -> if (event.link == state().linkState.link) act(event)
-            InvitationEvent.MessageShown -> state.update { it.copy(effect = null) }
+            InvitationEvent.MessageShown -> effect.update { null }
         }
     }
 
@@ -34,42 +35,38 @@ class ShareButtonEventReducer(
             InvitationEvent.Started, InvitationEvent.Retry -> onPrepared(result)
             is InvitationEvent.LinkAction -> {
                 val feedback = result.linkFeedback() ?: return
-                state.update { it.copy(effect = feedback) }
+                effect.update { feedback }
             }
         }
     }
 
     private fun prepare(event: Event, from: InvitationLinkState) {
         val accepted = state.updateIf({ it.linkState == from }) {
-            it.copy(linkState = InvitationLinkState.Loading, effect = null)
+            it.copy(linkState = InvitationLinkState.Loading)
         }
-        if (accepted) act(event)
+        if (!accepted) return
+
+        effect.update { null }
+        act(event)
     }
 
     private fun onPress(result: InternalEvent) {
-        state.update { current ->
-            when (result) {
-                ShareButtonInternalEvent.PressFinished -> current.copy(isSending = false)
-                is InvitationInternalEvent.ActionFailed -> current.copy(effect = InvitationEffect.Failure(result.error))
-                else -> current
-            }
+        when (result) {
+            ShareButtonInternalEvent.PressFinished -> state.update { it.copy(isSending = false) }
+            is InvitationInternalEvent.ActionFailed -> effect.update { InvitationEffect.Failure(result.error) }
         }
     }
 
     private fun onPrepared(result: InternalEvent) {
-        state.update { current ->
-            when (result) {
-                ShareButtonInternalEvent.MissingSelection -> current.copy(effect = InvitationEffect.Close)
-                is ShareButtonInternalEvent.LinkPrepared -> current.copy(
-                    button = result.button,
-                    linkState = InvitationLinkState.Ready(result.link),
-                )
-                is ShareButtonInternalEvent.QrPrepared -> current.copy(qr = result.qr)
-                is InvitationInternalEvent.PreparationFailed -> current.copy(
-                    linkState = InvitationLinkState.Failed,
-                    effect = InvitationEffect.Failure(result.error),
-                )
-                else -> current
+        when (result) {
+            ShareButtonInternalEvent.MissingSelection -> effect.update { InvitationEffect.Close }
+            is ShareButtonInternalEvent.LinkPrepared -> state.update {
+                it.copy(button = result.button, linkState = InvitationLinkState.Ready(result.link))
+            }
+            is ShareButtonInternalEvent.QrPrepared -> state.update { it.copy(qr = result.qr) }
+            is InvitationInternalEvent.PreparationFailed -> {
+                state.update { it.copy(linkState = InvitationLinkState.Failed) }
+                effect.update { InvitationEffect.Failure(result.error) }
             }
         }
     }

@@ -15,8 +15,6 @@ import mrpapermoon.customebutton.qr.QrImage
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.repository.DeliveryReport
 import mrpapermoon.customebutton.ui.UiError
-import mrpapermoon.customebutton.ui.button.ButtonViewModel
-import mrpapermoon.customebutton.ui.create.CreateButtonActor
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -50,10 +48,10 @@ class ShareButtonTest {
         }
         val calls = mutableListOf<String>()
         val firstRequest = CompletableDeferred<DeliveryReport>()
-        val selected = ButtonSelection.Existing(button.id)
         val actor = ShareButtonActor(
             repository = repository,
-            selection = selected,
+            buttonId = button.id,
+            published = null,
             invitation = InvitationActor(clipboard = {}, shareInvitation = {}),
             qrGenerator = { QrImage(1, 1, intArrayOf(0)) },
             pressButton = { id ->
@@ -61,35 +59,32 @@ class ShareButtonTest {
                 if (calls.size == 1) firstRequest.await() else DeliveryReport(1, 0)
             },
         )
-        val vm = ButtonViewModel(CreateButtonActor(repository), selected) { selection ->
-            assertEquals(selected, selection)
-            actor
-        }
+        val vm = ShareButtonViewModel(actor)
         store.put("button", vm)
-        vm.onEvent(InvitationEvent.Started)
 
         vm.onEvent(ShareButtonEvent.Press)
         runCurrent()
-        val ready = vm.invitationState.value
+        val ready = vm.viewState.value
         assertEquals(true, ready.canPress)
         assertEquals(emptyList<String>(), calls)
 
         vm.onEvent(ShareButtonEvent.Press)
         vm.onEvent(ShareButtonEvent.Press)
         runCurrent()
-        assertEquals(ready.copy(isSending = true), vm.invitationState.value)
+        assertEquals(ready.copy(isSending = true), vm.viewState.value)
         assertEquals(listOf(button.id), calls)
 
         firstRequest.completeExceptionally(IllegalStateException("Unavailable"))
         runCurrent()
-        assertEquals(UiError.State, (vm.invitationState.value.effect as InvitationEffect.Failure).error)
+        assertEquals(UiError.State, (vm.effect.value as InvitationEffect.Failure).error)
         vm.onEvent(InvitationEvent.MessageShown)
         runCurrent()
-        assertEquals(ready, vm.invitationState.value)
+        assertEquals(null, vm.effect.value)
+        assertEquals(ready, vm.viewState.value)
 
         vm.onEvent(ShareButtonEvent.Press)
         runCurrent()
-        assertEquals(ready, vm.invitationState.value)
+        assertEquals(ready, vm.viewState.value)
         assertEquals(listOf(button.id, button.id), calls)
     }
 }

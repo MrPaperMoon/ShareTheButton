@@ -6,8 +6,8 @@ import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import mrpapermoon.customebutton.domain.InvitationLinks
+import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.logging.logNonFatal
 import mrpapermoon.customebutton.qr.QrGenerator
 import mrpapermoon.customebutton.repository.ButtonRepository
@@ -20,27 +20,27 @@ import mrpapermoon.customebutton.ui.reportFailure
 import mrpapermoon.customebutton.util.runCatchingExceptions
 
 /**
- * Prepares an invitation and sends presses for the same [ButtonSelection].
- * A newly saved button supplies its own data. An existing button requires a fresh access check.
+ * Prepares the invitation and sends presses for the [buttonId] in the route.
+ * Only a matching [published] response can supply the first invitation without a fresh lookup.
  */
 @AssistedInject
 class ShareButtonActor(
     private val repository: ButtonRepository,
-    @Assisted private val selection: ButtonSelection?,
+    @Assisted private val buttonId: String,
+    @Assisted private val published: SharedButton?,
     private val invitation: InvitationActor,
     private val qrGenerator: QrGenerator,
     private val pressButton: PressButton,
 ) : Actor {
     override fun act(event: Event): Flow<InternalEvent> {
-        val button = selection ?: return flowOf(ShareButtonInternalEvent.MissingSelection)
         return when (event) {
-            InvitationEvent.Started, InvitationEvent.Retry -> prepareLink(button)
-            ShareButtonEvent.Press -> sendPress(button.id)
+            InvitationEvent.Started, InvitationEvent.Retry -> prepareLink()
+            ShareButtonEvent.Press -> sendPress()
             else -> invitation.act(event)
         }
     }
 
-    private fun sendPress(buttonId: String): Flow<InternalEvent> {
+    private fun sendPress(): Flow<InternalEvent> {
         return flow {
             val result = runCatchingExceptions {
                 val report = pressButton(buttonId)
@@ -58,12 +58,15 @@ class ShareButtonActor(
         }
     }
 
-    private fun prepareLink(selection: ButtonSelection): Flow<InternalEvent> {
+    private fun prepareLink(): Flow<InternalEvent> {
         val results = flow<InternalEvent> {
-            val button = when (selection) {
-                is ButtonSelection.Created -> selection.button
-                is ButtonSelection.Existing -> checkNotNull(repository.get(selection.id))
+            if (buttonId.isBlank()) {
+                logNonFatal { "Missing button ID when preparing invitation" }
+                emit(ShareButtonInternalEvent.MissingSelection)
+                return@flow
             }
+
+            val button = published?.takeIf { it.id == buttonId } ?: checkNotNull(repository.get(buttonId))
             val link = InvitationLinks.join(button.id, button.title)
             emit(ShareButtonInternalEvent.LinkPrepared(button, link))
             val qr = qrGenerator.generate(link)
@@ -76,9 +79,9 @@ class ShareButtonActor(
         }
     }
 
-    /** A restored invitation can lack a selection. In that case preparation exits without I/O. */
+    /** Creates an actor for a single visit. Only the editor supplies a confirmed PUT response. */
     @AssistedFactory
     fun interface Factory {
-        fun create(selection: ButtonSelection?): ShareButtonActor
+        fun create(buttonId: String, published: SharedButton?): ShareButtonActor
     }
 }

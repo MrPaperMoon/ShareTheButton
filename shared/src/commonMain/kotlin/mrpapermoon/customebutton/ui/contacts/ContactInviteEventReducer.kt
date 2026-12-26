@@ -16,6 +16,7 @@ import mrpapermoon.customebutton.ui.share.linkFeedback
 /** Keeps the link usable while the QR code is being generated. Rejects clicks on stale links. */
 class ContactInviteEventReducer(
     state: StateAccess<ContactInviteState>,
+    private val effect: StateAccess<InvitationEffect?>,
     actor: Actor,
     scope: CoroutineScope,
 ) : EventReducer<ContactInviteState>(state, actor, scope) {
@@ -26,11 +27,14 @@ class ContactInviteEventReducer(
                 val accepted = state.updateIf({ it.linkState == InvitationLinkState.Failed }) {
                     ContactInviteState()
                 }
-                if (accepted) act(event)
+                if (accepted) {
+                    effect.update { null }
+                    act(event)
+                }
             }
 
             is InvitationEvent.LinkAction -> if (event.link == state().linkState.link) act(event)
-            InvitationEvent.MessageShown -> state.update { it.copy(effect = null) }
+            InvitationEvent.MessageShown -> effect.update { null }
         }
     }
 
@@ -39,30 +43,23 @@ class ContactInviteEventReducer(
             InvitationEvent.Started, InvitationEvent.Retry -> onPrepared(result)
             is InvitationEvent.LinkAction -> {
                 val feedback = result.linkFeedback() ?: return
-                state.update { it.copy(effect = feedback) }
+                effect.update { feedback }
             }
         }
     }
 
     private fun onPrepared(result: InternalEvent) {
-        state.update { current ->
-            when (result) {
-                is ContactInviteInternalEvent.Prepared -> {
-                    current.copy(
-                        person = result.person,
-                        linkState = InvitationLinkState.Ready(result.link),
-                        qr = result.qr,
-                    )
-                }
-
-                is InvitationInternalEvent.PreparationFailed -> {
-                    current.copy(
-                        linkState = InvitationLinkState.Failed,
-                        effect = InvitationEffect.Failure(result.error),
-                    )
-                }
-
-                else -> current
+        when (result) {
+            is ContactInviteInternalEvent.Prepared -> state.update {
+                it.copy(
+                    person = result.person,
+                    linkState = InvitationLinkState.Ready(result.link),
+                    qr = result.qr,
+                )
+            }
+            is InvitationInternalEvent.PreparationFailed -> {
+                state.update { it.copy(linkState = InvitationLinkState.Failed) }
+                effect.update { InvitationEffect.Failure(result.error) }
             }
         }
     }

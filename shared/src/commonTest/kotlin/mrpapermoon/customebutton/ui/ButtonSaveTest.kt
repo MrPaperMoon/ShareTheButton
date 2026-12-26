@@ -2,7 +2,7 @@ package mrpapermoon.customebutton.ui
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +29,7 @@ class ButtonSaveTest {
     )
     private val draft = TestState(initialDraft)
     private val state = TestState(CreateButtonViewState())
+    private val effect = TestState<CreateButtonEffect?>(null)
 
     @Test
     fun savesOnceAndCompletesOnlyAfterSuccess() = runTest {
@@ -37,6 +38,7 @@ class ButtonSaveTest {
         val reducer = CreateButtonEventReducer(
             state.access,
             draft.access,
+            effect.access,
             CreateButtonActor(repository),
             backgroundScope,
         )
@@ -46,14 +48,14 @@ class ButtonSaveTest {
         runCurrent()
 
         assertEquals(initialDraft, draft.value)
-        assertNull(state.value.createdButton)
+        assertNull(effect.value)
         val saved = repository.attempts.single()
         assertEquals(initialDraft.title, saved.title)
 
         gate.complete(Unit)
         runCurrent()
-        assertEquals(saved.copy(title = "Published"), state.value.createdButton)
-        assertEquals(CreateButtonEffect.OpenInvitation, state.value.effect)
+        assertEquals(CreateButtonEffect.OpenInvitation(saved.copy(title = "Published")), effect.value)
+        assertEquals(false, state.value.enabled)
         assertEquals(1, repository.attempts.size)
     }
 
@@ -62,23 +64,23 @@ class ButtonSaveTest {
         val reducer = CreateButtonEventReducer(
             state.access,
             draft.access,
+            effect.access,
             CreateButtonActor(repository),
             backgroundScope,
         )
         repository.fail = true
         reducer(CreateButtonEvent.Save)
         runCurrent()
-        assertNull(state.value.createdButton)
+        assertEquals(true, state.value.enabled)
         assertEquals(initialDraft, draft.value)
-        assertNotNull(state.value.error)
+        assertIs<CreateButtonEffect.ShowError>(effect.value)
         val firstAttempt = repository.attempts.single()
 
         repository.fail = false
         reducer(CreateButtonEvent.Save)
         runCurrent()
         assertEquals(listOf(firstAttempt, firstAttempt), repository.attempts)
-        assertEquals(firstAttempt.copy(title = "Published"), state.value.createdButton)
-        assertNull(state.value.error)
+        assertEquals(CreateButtonEffect.OpenInvitation(firstAttempt.copy(title = "Published")), effect.value)
     }
 
     private class FakeButtons : ButtonRepository {

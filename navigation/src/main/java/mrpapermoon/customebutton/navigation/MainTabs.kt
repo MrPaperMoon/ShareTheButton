@@ -64,7 +64,7 @@ fun MainTabs(
             bottomBar = {
                 if (tab != null) {
                     bottomBar(tab) { target ->
-                        if (entry != null) navigation?.forEntry(entry.id)?.selectTab(target)
+                        if (entry != null && target != tab) navigation?.selectTab(entry.id, target)
                     }
                 }
             },

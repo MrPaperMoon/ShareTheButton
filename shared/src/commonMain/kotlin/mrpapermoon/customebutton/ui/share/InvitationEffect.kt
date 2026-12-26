@@ -4,7 +4,7 @@ import mrpapermoon.customebutton.ui.UiError
 
 /** Feedback remains pending until [InvitationEvent.MessageShown] or the screen leaves. */
 sealed interface InvitationEffect {
-    /** Leave an invitation that cannot be restored because its selection is missing. */
+    /** Leave an invitation with a missing or blank button ID. */
     data object Close : InvitationEffect
 
     /** A distinct occurrence of [error], even when consecutive failures have the same category. */

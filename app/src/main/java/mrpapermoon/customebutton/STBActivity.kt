@@ -46,7 +46,7 @@ class STBActivity : ComponentActivity() {
             STBTheme {
                 CompositionLocalProvider(LocalSnackbarHostState provides host) {
                     state.isLoggedIn?.let { loggedIn ->
-                        STBContent(loggedIn, screenViewModelFactory, graph.buttonViewModelFactory)
+                        STBContent(loggedIn, screenViewModelFactory, graph.shareButtonActorFactory)
                     }
                 }
             }
