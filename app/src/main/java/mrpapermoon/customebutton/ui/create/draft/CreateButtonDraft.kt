@@ -13,13 +13,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.byValue
+import androidx.compose.foundation.text.input.delete
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.drop
 import mrpapermoon.customebutton.ButtonUiState
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.domain.normalizeButtonText
@@ -189,6 +199,19 @@ fun CreateButtonDraft(
     }
 }
 
+private val draftInput = InputTransformation.byValue { _, proposed ->
+    normalizeButtonText(proposed.toString(), editing = true)
+}
+
+// Keep the separator in the editing buffer so the next word starts after a space.
+private val draftOutput = OutputTransformation {
+    val visibleLength = asCharSequence().visibleLength
+    if (visibleLength < length) delete(visibleLength, length)
+}
+
+private val CharSequence.visibleLength: Int
+    get() = if (endsWith(' ')) length - 1 else length
+
 @Composable
 private fun DraftField(
     value: String,
@@ -197,13 +220,20 @@ private fun DraftField(
     limit: Int,
     enabled: Boolean,
 ) {
-    val length = normalizeButtonText(value).length
+    val field = remember { TextFieldState(value) }
+    val currentOnChange by rememberUpdatedState(onChange)
+    LaunchedEffect(field) {
+        snapshotFlow { field.text.toString() }.drop(1).collect { currentOnChange(it) }
+    }
+
+    val length = field.text.visibleLength
     OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
+        state = field,
+        inputTransformation = draftInput,
+        outputTransformation = draftOutput,
         label = { Text(stringResource(label)) },
         enabled = enabled,
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         isError = length > limit,
         supportingText = {
             Text(
