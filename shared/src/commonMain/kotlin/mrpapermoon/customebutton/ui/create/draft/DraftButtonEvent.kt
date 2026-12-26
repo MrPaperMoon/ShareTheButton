@@ -12,9 +12,6 @@ sealed class DraftButtonEvent : Event {
     /** Replaces the draft title with [text]. */
     data class TitleChanged(val text: String) : DraftButtonEvent()
 
-    /** Replaces the draft action label with [text]. */
-    data class ActionChanged(val text: String) : DraftButtonEvent()
-
     /** Replaces the draft notification message with [text]. */
     data class NotificationChanged(val text: String) : DraftButtonEvent()
 }

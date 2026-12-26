@@ -51,7 +51,8 @@ internal fun CreatorScaffold(
     onNavigateUp: () -> Unit,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    saving: Boolean = false,
+    actionEnabled: Boolean = true,
     snackbarHost: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -61,13 +62,13 @@ internal fun CreatorScaffold(
             TopAppBar(
                 title = { Text(stringResource(title)) },
                 navigationIcon = {
-                    IconButton(onClick = dropUnlessResumed(block = onNavigateUp), enabled = enabled) {
+                    IconButton(onClick = dropUnlessResumed(block = onNavigateUp), enabled = !saving) {
                         Icon(painterResource(navigationIcon), stringResource(navigationLabel))
                     }
                 },
             )
         },
-        primaryAction = { CreatorAction(action, actionColor, enabled, onAction) },
+        primaryAction = { CreatorAction(action, actionColor, actionEnabled, saving, onAction) },
         snackbarHost = snackbarHost,
         content = content,
     )
@@ -113,11 +114,17 @@ private fun CreatorLayout(
 }
 
 @Composable
-private fun CreatorAction(@StringRes action: Int, color: Color, enabled: Boolean, onAction: () -> Unit) {
+private fun CreatorAction(
+    @StringRes action: Int,
+    color: Color,
+    enabled: Boolean,
+    saving: Boolean,
+    onAction: () -> Unit,
+) {
     Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
         Button(
             onClick = dropUnlessResumed(block = onAction),
-            enabled = enabled,
+            enabled = enabled && !saving,
             colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = color.contentColor),
             modifier = Modifier
                 .widthIn(max = CreatorMaxWidth)
@@ -125,7 +132,7 @@ private fun CreatorAction(@StringRes action: Int, color: Color, enabled: Boolean
                 .padding(horizontal = 20.dp, vertical = 12.dp)
                 .heightIn(min = 52.dp),
         ) {
-            if (!enabled) {
+            if (saving) {
                 CircularProgressIndicator(
                     modifier = Modifier.padding(end = 12.dp).size(20.dp),
                     color = LocalContentColor.current,

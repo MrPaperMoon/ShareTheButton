@@ -17,14 +17,13 @@
     <string name="open_action">Eylemi aç</string>
     <string name="new_button">Yeni düğme</string>
     <string name="color">Renk</string>
-    <string name="button_name">Düğme adı</string>
-    <string name="action_name">Düğme metni</string>
+    <string name="hex_color_code">HEX renk kodu</string>
+    <string name="hex_color_hint">0–9 veya A–F aralığında 6 karakter girin.</string>
+    <string name="button_text">Düğme metni</string>
     <string name="notification_text">Bildirim metni</string>
     <string name="example_title">Seni özledim</string>
-    <string name="example_action">SOS</string>
     <string name="example_notification">Seni özledim!</string>
     <string name="example_hug_title">Sarıl</string>
-    <string name="example_hug_action">Sana sarılıyorum</string>
     <string name="example_hug_notification">Sana sarılıyorum!</string>
     <string name="create">Oluştur</string>
     <string name="character_count">%1$d / %2$d</string>
@@ -35,7 +34,7 @@
     <string name="creator_list_preview">Listede</string>
     <string name="creator_notification_preview">Bildirim</string>
     <string name="creator_notification_header">%1$s  ·  şimdi</string>
-    <string name="creator_complete_text">Onaylamadan önce üç metni de doldurun.</string>
+    <string name="creator_complete_text">Düğme ve bildirim metinlerini girin.</string>
     <string name="share_button">Düğmeyi paylaş</string>
     <string name="share_button_success">Harika! Yeni bir düğme oluşturdunuz. Şimdi paylaşma zamanı</string>
     <string name="share_button_loading">Davet hazırlanıyor…</string>

@@ -120,14 +120,14 @@ private fun HomeWithButtonsPreviewContent(darkTheme: Boolean) {
                     "preview-miss",
                     0xFFF4A7C1.toInt(),
                     stringResource(R.string.example_title),
-                    stringResource(R.string.example_action),
+                    stringResource(R.string.example_title),
                     stringResource(R.string.example_notification)
                 ),
                 SharedButton(
                     "preview-hug",
                     0xFF9DE0C3.toInt(),
                     stringResource(R.string.example_hug_title),
-                    stringResource(R.string.example_hug_action),
+                    stringResource(R.string.example_hug_title),
                     stringResource(R.string.example_hug_notification)
                 )
             )

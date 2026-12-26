@@ -1,6 +1,7 @@
 package mrpapermoon.customebutton.ui.create
 
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -17,6 +18,8 @@ import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.create.draft.CreateButtonDraft
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.CreatorScaffold
+import mrpapermoon.customebutton.widget.hexColor
+import mrpapermoon.customebutton.widget.rgbHex
 
 @Composable
 internal fun CreateButtonScreen(viewModel: CreateButtonViewModel, navigation: Navigator) {
@@ -37,12 +40,14 @@ private fun CreateButtonForm(
     onReview: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
+    val colorCode = rememberTextFieldState(draft.color.rgbHex())
     CreatorScaffold(
         title = R.string.new_button,
         navigationIcon = R.drawable.round_close_24,
         navigationLabel = R.string.creator_close,
         action = R.string.creator_next,
         actionColor = Color(draft.color),
+        actionEnabled = colorCode.hexColor != null,
         onNavigateUp = onClose,
         onAction = {
             focus.clearFocus()
@@ -52,7 +57,7 @@ private fun CreateButtonForm(
             detectTapGestures(onTap = { focus.clearFocus() })
         },
     ) {
-        CreateButtonDraft(draft, eventHandler)
+        CreateButtonDraft(draft, colorCode, eventHandler)
     }
 }
 

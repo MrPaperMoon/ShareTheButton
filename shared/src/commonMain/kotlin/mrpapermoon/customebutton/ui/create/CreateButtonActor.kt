@@ -36,7 +36,8 @@ class CreateButtonActor(private val repository: ButtonRepository) : Actor {
                 id = buttonId,
                 color = draft.color,
                 title = draft.title,
-                actionText = draft.actionText,
+                // The server still requires both fields for clients with a separate action label.
+                actionText = draft.title,
                 notificationText = draft.notificationText,
             )
             val saved = repository.add(button)

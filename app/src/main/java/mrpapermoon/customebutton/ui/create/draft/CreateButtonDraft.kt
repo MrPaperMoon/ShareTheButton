@@ -48,19 +48,13 @@ import mrpapermoon.customebutton.ui.create.BUTTON_LIMIT
 import mrpapermoon.customebutton.ui.create.NOTIFICATION_LIMIT
 
 @Composable
-internal fun CreateButtonDraft(draft: ButtonUiState, eventHandler: EventHandler) {
+internal fun CreateButtonDraft(draft: ButtonUiState, colorCode: TextFieldState, eventHandler: EventHandler) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DraftField(
             value = draft.title,
-            label = R.string.button_name,
+            label = R.string.button_text,
             limit = BUTTON_LIMIT,
             onChange = { eventHandler.onEvent(DraftButtonEvent.TitleChanged(it)) },
-        )
-        DraftField(
-            value = draft.actionText,
-            label = R.string.action_name,
-            limit = BUTTON_LIMIT,
-            onChange = { eventHandler.onEvent(DraftButtonEvent.ActionChanged(it)) },
         )
         DraftField(
             value = draft.notificationText,
@@ -69,7 +63,7 @@ internal fun CreateButtonDraft(draft: ButtonUiState, eventHandler: EventHandler)
             imeAction = ImeAction.Done,
             onChange = { eventHandler.onEvent(DraftButtonEvent.NotificationChanged(it)) },
         )
-        DraftColorPicker(Color(draft.color)) {
+        DraftColorPicker(Color(draft.color), colorCode) {
             eventHandler.onEvent(DraftButtonEvent.ColorChanged(it))
         }
     }

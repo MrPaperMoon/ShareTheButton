@@ -33,16 +33,16 @@ import mrpapermoon.customebutton.widget.RoundedButton
 internal fun ButtonPreview(draft: ButtonUiState) {
     val color = Color(draft.color)
     val title = draft.title.ifEmpty { "—" }
-    val label = draft.actionText.ifEmpty { "—" }
+    val message = draft.notificationText.ifEmpty { "—" }
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         PreviewSection(R.string.creator_button_preview) {
-            RoundedButton(text = label, containerColor = color)
+            RoundedButton(text = title, containerColor = color)
         }
         PreviewSection(R.string.creator_list_preview) {
-            ButtonTile(title = title, subtitle = label, color = color)
+            ButtonTile(title = title, subtitle = message, color = color)
         }
         PreviewSection(R.string.creator_notification_preview) {
-            NotificationPreview(title = title, message = draft.notificationText.ifEmpty { "—" })
+            NotificationPreview(title = title, message = message)
         }
     }
 }

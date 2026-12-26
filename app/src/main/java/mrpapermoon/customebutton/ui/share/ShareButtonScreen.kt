@@ -47,7 +47,7 @@ private fun ShareButtonScreen(
         qrLabel = R.string.share_button_qr,
     ) {
         RoundedButton(
-            text = state.button.actionText,
+            text = state.button.title,
             containerColor = Color(state.button.color),
             modifier = Modifier.clickable(
                 enabled = state.canPress,
@@ -67,7 +67,7 @@ private fun ShareButtonPreview() {
                 button = SharedButton(
                     "preview", 0xFFF4A7C1.toInt(),
                     stringResource(R.string.example_title),
-                    stringResource(R.string.example_action),
+                    stringResource(R.string.example_title),
                     stringResource(R.string.example_notification)
                 ),
                 linkState = InvitationLinkState.Ready(

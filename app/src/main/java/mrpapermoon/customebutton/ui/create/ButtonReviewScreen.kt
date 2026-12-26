@@ -59,7 +59,7 @@ private fun ButtonReview(
         navigationLabel = R.string.back,
         action = R.string.create,
         actionColor = Color(draft.color),
-        enabled = enabled,
+        saving = !enabled,
         onNavigateUp = onBack,
         onAction = { eventHandler.onEvent(CreateButtonEvent.Save) },
         snackbarHost = {
@@ -82,7 +82,6 @@ private fun ButtonReviewPreview() {
         ButtonReview(
             draft = ButtonUiState(
                 title = stringResource(R.string.example_title),
-                actionText = stringResource(R.string.example_action),
                 notificationText = stringResource(R.string.example_notification),
             ),
             enabled = true,
