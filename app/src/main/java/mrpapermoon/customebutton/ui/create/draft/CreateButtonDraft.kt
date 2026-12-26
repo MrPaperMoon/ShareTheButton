@@ -203,14 +203,9 @@ private val draftInput = InputTransformation.byValue { _, proposed ->
     normalizeButtonText(proposed.toString(), editing = true)
 }
 
-// Keep the separator in the editing buffer so the next word starts after a space.
 private val draftOutput = OutputTransformation {
-    val visibleLength = asCharSequence().visibleLength
-    if (visibleLength < length) delete(visibleLength, length)
+    delete(asCharSequence().trimEnd().length, length)
 }
-
-private val CharSequence.visibleLength: Int
-    get() = if (endsWith(' ')) length - 1 else length
 
 @Composable
 private fun DraftField(
@@ -226,7 +221,7 @@ private fun DraftField(
         snapshotFlow { field.text.toString() }.drop(1).collect { currentOnChange(it) }
     }
 
-    val length = field.text.visibleLength
+    val length = field.text.trimEnd().length
     OutlinedTextField(
         state = field,
         inputTransformation = draftInput,
