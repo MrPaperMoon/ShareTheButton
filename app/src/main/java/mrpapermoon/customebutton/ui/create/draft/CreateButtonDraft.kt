@@ -39,11 +39,13 @@ import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import kotlin.math.roundToInt
 import mrpapermoon.customebutton.ButtonUiState
 import mrpapermoon.customebutton.R
+import mrpapermoon.customebutton.domain.normalizeButtonText
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.create.BUTTON_LIMIT
 import mrpapermoon.customebutton.ui.create.CreateButtonDrawerItemHeight
 import mrpapermoon.customebutton.ui.create.CreateButtonStep
 import mrpapermoon.customebutton.ui.create.NOTIFICATION_LIMIT
+import mrpapermoon.customebutton.ui.create.forReview
 import mrpapermoon.customebutton.ui.theme.contentColor
 import mrpapermoon.customebutton.widget.ButtonTile
 import mrpapermoon.customebutton.widget.RoundedButton
@@ -130,8 +132,7 @@ fun CreateButtonDraft(
                         { eventHandler.onEvent(DraftButtonEvent.NotificationChanged(it)) },
                         R.string.notification_text,
                         NOTIFICATION_LIMIT,
-                        enabled,
-                        singleLine = false
+                        enabled
                     )
                 }
 
@@ -145,7 +146,7 @@ fun CreateButtonDraft(
                     contentAlignment = Alignment.Center
                 ) {
                     RoundedButton(
-                        text = draft.actionText,
+                        text = normalizeButtonText(draft.actionText),
                         containerColor = color
                     )
                 }
@@ -154,6 +155,7 @@ fun CreateButtonDraft(
         }
 
         CreateButtonStep.Confirm -> {
+            val review = draft.forReview()
             Column(
                 modifier = modifier
                     .fillMaxHeight()
@@ -162,12 +164,12 @@ fun CreateButtonDraft(
                 verticalArrangement = Arrangement.SpaceEvenly
             ) {
                 ButtonTile(
-                    title = draft.title,
+                    title = review.title,
                     color = color,
-                    subtitle = draft.notificationText
+                    subtitle = review.notificationText
                 )
                 RoundedButton(
-                    text = draft.actionText,
+                    text = review.actionText,
                     containerColor = color
                 )
             }
@@ -194,21 +196,20 @@ private fun DraftField(
     @StringRes label: Int,
     limit: Int,
     enabled: Boolean,
-    singleLine: Boolean = true
 ) {
+    val length = normalizeButtonText(value).length
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(stringResource(label)) },
         enabled = enabled,
-        singleLine = singleLine,
-        maxLines = if (singleLine) 1 else 4,
-        isError = value.length > limit,
+        singleLine = true,
+        isError = length > limit,
         supportingText = {
             Text(
                 stringResource(
                     R.string.character_count,
-                    value.length,
+                    length,
                     limit
                 )
             )

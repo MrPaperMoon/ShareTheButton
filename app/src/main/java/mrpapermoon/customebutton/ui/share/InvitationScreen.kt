@@ -38,11 +38,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.qr.QrImage
 import mrpapermoon.customebutton.ui.EventHandler
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
 import mrpapermoon.customebutton.widget.shimmer
@@ -54,20 +52,20 @@ internal fun InvitationScreen(
     qr: QrImage?,
     effect: InvitationEffect?,
     eventHandler: EventHandler,
+    onBack: () -> Unit,
     title: Int,
     shareLabel: Int,
     message: Int,
     qrLabel: Int,
     preview: @Composable () -> Unit,
 ) {
-    val navigation = LocalNavigationEventHandler.current
     val shareTitle = stringResource(shareLabel)
     Scaffold(
         snackbarHost = {
             val feedback = when (effect) {
                 InvitationEffect.OnCopyLink -> R.string.share_button_copied
                 is InvitationEffect.Failure -> effect.error.messageResource()
-                null -> null
+                InvitationEffect.Close, null -> null
             }
             ScreenSnackbarHost(feedback, effect) {
                 eventHandler.onEvent(InvitationEvent.MessageShown)
@@ -77,7 +75,7 @@ internal fun InvitationScreen(
             TopAppBar(
                 title = { Text(stringResource(title)) },
                 navigationIcon = {
-                    IconButton(onClick = { navigation.onNavigationEvent(NavigationEvent.PopBackStack) }) {
+                    IconButton(onClick = onBack) {
                         Icon(
                             painterResource(R.drawable.baseline_chevron_left_24),
                             stringResource(R.string.back)
@@ -113,7 +111,7 @@ internal fun InvitationScreen(
                 textAlign = TextAlign.Center
             )
             when (linkState) {
-                InvitationLinkState.Loading -> {
+                InvitationLinkState.Initial, InvitationLinkState.Loading -> {
                     CircularProgressIndicator()
                     Text(stringResource(R.string.share_button_loading))
                 }

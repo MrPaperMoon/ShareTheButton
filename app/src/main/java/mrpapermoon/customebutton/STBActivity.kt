@@ -18,9 +18,8 @@ import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.LocalSnackbarHostState
 
 class STBActivity : ComponentActivity() {
-    private val screenViewModelFactory by lazy {
-        STBApplication.graph(this).viewModelFactory()
-    }
+    private val graph by lazy { STBApplication.graph(this) }
+    private val screenViewModelFactory by lazy { graph.viewModelFactory() }
     private val stbViewModel: STBViewModel by viewModels { screenViewModelFactory }
 
     override fun onNewIntent(intent: Intent) {
@@ -46,7 +45,9 @@ class STBActivity : ComponentActivity() {
             val host = remember { SnackbarHostState() }
             STBTheme {
                 CompositionLocalProvider(LocalSnackbarHostState provides host) {
-                    state.isLoggedIn?.let { STBNavigation(it, screenViewModelFactory) }
+                    state.isLoggedIn?.let { loggedIn ->
+                        STBContent(loggedIn, screenViewModelFactory, graph.shareButtonActorFactory)
+                    }
                 }
             }
             LaunchedEffect(state.notice) {

@@ -18,19 +18,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import mrpapermoon.customebutton.ButtonUiState
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.ui.EventHandler
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateButtonTopBar(
+internal fun CreateButtonTopBar(
     viewState: State<CreateButtonViewState>,
     draftState: State<ButtonUiState>,
-    eventHandler: EventHandler
+    eventHandler: EventHandler,
+    onClose: () -> Unit,
 ) {
-    val navigationDispatcher = LocalNavigationEventHandler.current
     val viewState = viewState.value
 
     TopAppBar(
@@ -41,10 +39,9 @@ fun CreateButtonTopBar(
             AppbarButton(
                 R.drawable.round_close_24,
                 R.string.creator_close,
-                viewState.enabled
-            ) {
-                navigationDispatcher.onNavigationEvent(NavigationEvent.PopBackStack)
-            }
+                viewState.enabled,
+                onClick = onClose,
+            )
         },
         title = {
             val title by remember(draftState) { derivedStateOf { draftState.value.title } }
