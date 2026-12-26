@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.byValue
 import androidx.compose.foundation.text.input.insert
 import androidx.compose.foundation.text.input.selectAll
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -57,9 +59,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import mrpapermoon.customebutton.R
 
 private const val RGB_LENGTH = 6
+private const val HEX_ERROR_DELAY_MS = 300L
 
 internal fun Int.rgbHex(): String = "%06X".format(this and 0xFFFFFF)
 
@@ -82,17 +86,29 @@ private val HexInput = InputTransformation.byValue { current, proposed ->
 
 private val HexOutput = OutputTransformation { insert(0, "#") }
 
-/** Edits six RGB digits. The leading hash and the idle caret are visual hints only. */
+/**
+ * Shows an incomplete RGB code only as an error after 300 ms without edits.
+ * Done restores [color] if the code is incomplete and closes the keyboard.
+ */
 @Composable
 internal fun HexColorField(state: TextFieldState, color: Color, modifier: Modifier = Modifier) {
     val focus = LocalFocusManager.current
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
     val label = stringResource(R.string.hex_color_code)
-    val hint = if (state.hexColor == null) stringResource(R.string.hex_color_hint) else null
+    val digits = state.text.toString()
+    var showError by remember(digits) { mutableStateOf(false) }
+    val hint = if (showError) stringResource(R.string.hex_color_hint) else null
     val requester = remember { BringIntoViewRequester() }
     var height by remember { mutableIntStateOf(0) }
     var focused by remember { mutableStateOf(false) }
+
+    if (state.hexColor == null) {
+        LaunchedEffect(digits) {
+            delay(HEX_ERROR_DELAY_MS)
+            showError = true
+        }
+    }
 
     if (focused) {
         LaunchedEffect(state) { state.edit { selectAll() } }
@@ -110,7 +126,10 @@ internal fun HexColorField(state: TextFieldState, color: Color, modifier: Modifi
             autoCorrectEnabled = false,
             imeAction = ImeAction.Done,
         ),
-        onKeyboardAction = { focus.clearFocus() },
+        onKeyboardAction = {
+            if (state.hexColor == null) state.setTextAndPlaceCursorAtEnd(color.toArgb().rgbHex())
+            focus.clearFocus()
+        },
         textStyle = MaterialTheme.typography.titleMedium.copy(
             color = if (hint == null) colors.onSurfaceVariant else colors.error,
             fontFamily = FontFamily.Monospace,

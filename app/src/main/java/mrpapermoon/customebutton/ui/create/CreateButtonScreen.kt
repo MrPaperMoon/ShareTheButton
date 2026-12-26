@@ -48,6 +48,7 @@ private fun CreateButtonForm(
         action = R.string.creator_next,
         actionColor = Color(draft.color),
         actionEnabled = colorCode.hexColor != null,
+        pinAction = false,
         onNavigateUp = onClose,
         onAction = {
             focus.clearFocus()

@@ -39,7 +39,7 @@ import mrpapermoon.customebutton.ui.theme.contentColor
 private val CreatorMaxWidth = 560.dp
 private val MinHeightForFixedBars = 240.dp
 
-/** One primary action, a back or close affordance and scrollable content above the keyboard. */
+/** The primary action scrolls with the content when [pinAction] is false or space is limited. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CreatorScaffold(
@@ -53,11 +53,13 @@ internal fun CreatorScaffold(
     modifier: Modifier = Modifier,
     saving: Boolean = false,
     actionEnabled: Boolean = true,
+    pinAction: Boolean = true,
     snackbarHost: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     CreatorLayout(
         modifier = modifier,
+        pinAction = pinAction,
         appBar = {
             TopAppBar(
                 title = { Text(stringResource(title)) },
@@ -77,6 +79,7 @@ internal fun CreatorScaffold(
 @Composable
 private fun CreatorLayout(
     modifier: Modifier,
+    pinAction: Boolean,
     appBar: @Composable () -> Unit,
     primaryAction: @Composable () -> Unit,
     snackbarHost: @Composable () -> Unit,
@@ -85,9 +88,10 @@ private fun CreatorLayout(
     BoxWithConstraints(modifier.fillMaxSize().imePadding()) {
         // A landscape keyboard can leave less room than the two bars together.
         val scrollBars = maxHeight < MinHeightForFixedBars
+        val scrollAction = !pinAction || scrollBars
         Scaffold(
             topBar = { if (!scrollBars) appBar() },
-            bottomBar = { if (!scrollBars) primaryAction() },
+            bottomBar = { if (!scrollAction) primaryAction() },
             snackbarHost = snackbarHost,
         ) { padding ->
             Column(
@@ -107,7 +111,7 @@ private fun CreatorLayout(
                 ) {
                     content()
                 }
-                if (scrollBars) primaryAction()
+                if (scrollAction) primaryAction()
             }
         }
     }
