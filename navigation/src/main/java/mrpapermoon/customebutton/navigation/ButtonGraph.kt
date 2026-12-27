@@ -17,7 +17,11 @@ internal data object ButtonGraph : HomeRoute
 internal fun NavGraphBuilder.buttonGraph(controller: NavHostController, screens: TabScreens) {
     navigation<ButtonGraph>(startDestination = ButtonRoute.Create) {
         composable<ButtonRoute.Create> { entry ->
-            screens.CreateButton(controller.navigator(entry), controller.buttonOwner(entry))
+            screens.CreateButton(controller.navigator(entry))
+        }
+        composable<ButtonRoute.Review> { entry ->
+            val editor = remember(controller, entry) { controller.getBackStackEntry<ButtonRoute.Create>() }
+            screens.ReviewButton(controller.navigator(entry), editor, controller.buttonOwner(entry))
         }
         composable<ButtonRoute.Share> { entry ->
             val route = remember(entry) { entry.toRoute<ButtonRoute.Share>() }

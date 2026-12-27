@@ -24,7 +24,6 @@ class ButtonSaveTest {
     private val repository = FakeButtons()
     private val initialDraft = ButtonUiState(
         title = "Hug",
-        actionText = "Send",
         notificationText = "Miss you!",
     )
     private val draft = TestState(initialDraft)
@@ -44,7 +43,6 @@ class ButtonSaveTest {
         )
         val prefix = "A".repeat(22)
         reducer(DraftButtonEvent.TitleChanged("  $prefix  B "))
-        reducer(DraftButtonEvent.ActionChanged(" \tSend  now\u00A0"))
         reducer(DraftButtonEvent.NotificationChanged(" Miss\t\n\u00A0you!\u0085"))
         reducer(CreateButtonEvent.Save)
         reducer(CreateButtonEvent.Save)
@@ -55,7 +53,7 @@ class ButtonSaveTest {
         assertNull(effect.value)
         val saved = repository.attempts.single()
         assertEquals("$prefix B", saved.title)
-        assertEquals("Send now", saved.actionText)
+        assertEquals(saved.title, saved.actionText)
         assertEquals("Miss you!", saved.notificationText)
 
         gate.complete(Unit)

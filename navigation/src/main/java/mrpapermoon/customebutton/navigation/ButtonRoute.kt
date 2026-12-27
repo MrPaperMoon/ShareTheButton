@@ -8,7 +8,11 @@ sealed interface ButtonRoute : TabRoute {
     @Serializable
     data object Create : ButtonRoute
 
-    /** Both the list and the editor open the invitation for [buttonId]. */
+    /** Preview the draft owned by the current [Create] entry. */
+    @Serializable
+    data object Review : ButtonRoute
+
+    /** Both the list and the review open the invitation for [buttonId]. */
     @Serializable
     data class Share(val buttonId: String) : ButtonRoute
 }

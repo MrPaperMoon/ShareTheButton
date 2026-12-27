@@ -22,6 +22,7 @@ import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.navigation.TabScreens
 import mrpapermoon.customebutton.ui.contacts.ContactListScreen
 import mrpapermoon.customebutton.ui.contacts.ShareContactScreen
+import mrpapermoon.customebutton.ui.create.ButtonReviewScreen
 import mrpapermoon.customebutton.ui.create.CreateButtonScreen
 import mrpapermoon.customebutton.ui.home.HomeScreen
 import mrpapermoon.customebutton.ui.share.ShareButtonActor
@@ -39,10 +40,18 @@ internal class AppTabScreens(
     }
 
     @Composable
-    override fun CreateButton(navigation: Navigator, owner: ViewModelStoreOwner) {
-        CreateButtonScreen(viewModel(factory = factory), onClose = navigation::back) { button ->
+    override fun CreateButton(navigation: Navigator) {
+        CreateButtonScreen(viewModel(factory = factory), navigation)
+    }
+
+    @Composable
+    override fun ReviewButton(navigation: Navigator, editor: ViewModelStoreOwner, buttonGraph: ViewModelStoreOwner) {
+        ButtonReviewScreen(
+            viewModel = viewModel(viewModelStoreOwner = editor, factory = factory),
+            onBack = navigation::back,
+        ) { button ->
             val route = ButtonRoute.Share(button.id)
-            invitationModel(owner, route, button)
+            invitationModel(buttonGraph, route, button)
             navigation.open(route, replace = ButtonRoute.Create)
         }
     }
@@ -63,7 +72,7 @@ internal class AppTabScreens(
         ShareContactScreen(viewModel(factory = factory), navigation)
     }
 
-    /** The editor can start the invitation with the PUT result before its own entry is removed. */
+    /** Prepare the invitation with the PUT result before removing the form and review. */
     private fun invitationModel(
         owner: ViewModelStoreOwner,
         route: ButtonRoute.Share,

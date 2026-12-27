@@ -10,9 +10,13 @@ interface TabScreens {
     @Composable
     fun Buttons(navigation: Navigator, modifier: Modifier)
 
-    /** The editor owns its draft. The button graph [owner] can prepare the next invitation. */
+    /** Start a draft owned by the form entry. */
     @Composable
-    fun CreateButton(navigation: Navigator, owner: ViewModelStoreOwner)
+    fun CreateButton(navigation: Navigator)
+
+    /** Review the [editor] draft and prepare the saved button's invitation in [buttonGraph]. */
+    @Composable
+    fun ReviewButton(navigation: Navigator, editor: ViewModelStoreOwner, buttonGraph: ViewModelStoreOwner)
 
     /** Open [route] in this visit to the button graph, identified by [owner]. */
     @Composable

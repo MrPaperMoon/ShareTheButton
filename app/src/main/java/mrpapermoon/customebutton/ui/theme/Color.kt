@@ -25,21 +25,18 @@ val ShimmerHighlight = Color.White.copy(alpha = 0.35f)
 /** Light foreground candidate for button labels. */
 val ButtonLightContent = Color.White
 
-/** Returns the light or dark button foreground with greater contrast against this RGB background. */
+/** Keeps the brand text color on light surfaces and a 4.5:1 contrast on custom button colors. */
 val Color.contentColor: Color
     get() {
-        val backgroundLuminance = luminance()
-        val darkContrast = (backgroundLuminance + 0.05f) / (ButtonContent.luminance() + 0.05f)
-        val lightContrast = (ButtonLightContent.luminance() + 0.05f) / (backgroundLuminance + 0.05f)
-        return if (darkContrast >= lightContrast) ButtonContent else ButtonLightContent
+        val luminance = luminance() + 0.05f
+        val darkContrast = luminance / (ButtonContent.luminance() + 0.05f)
+        val lightContrast = 1.05f / luminance
+        return when {
+            darkContrast >= 4.5f -> ButtonContent
+            lightContrast >= 4.5f -> ButtonLightContent
+            else -> Color.Black
+        }
     }
-
-/** Container color of the wizard’s Next control. */
-val CreatorNextBlue = Color(0xFF1565C0)
-/** Container color of the wizard’s confirmation control. */
-val CreatorConfirmGreen = Color(0xFF237A3B)
-/** Foreground color of the wizard’s primary controls. */
-val CreatorActionContent = Color.White
 
 /** Shared accent for contacts and their invitations. */
 internal val ContactColor = Color(0xFF9DE0C3)

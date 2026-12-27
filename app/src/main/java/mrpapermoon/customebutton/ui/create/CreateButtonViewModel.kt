@@ -10,10 +10,10 @@ import mrpapermoon.customebutton.ui.Event
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.util.asStateAccess
 
-/** Owns one draft and the save attempt for the lifetime of the editor entry. */
+/** The form entry owns the draft and save attempt shared with its review screen. */
 @Inject
 class CreateButtonViewModel(actor: CreateButtonActor) : ViewModel(), EventHandler {
-    /** Current step and availability of editor controls. */
+    /** Availability of editing, saving and returning from review. */
     val viewState: StateFlow<CreateButtonViewState>
         field = MutableStateFlow(CreateButtonViewState())
 
@@ -21,7 +21,7 @@ class CreateButtonViewModel(actor: CreateButtonActor) : ViewModel(), EventHandle
     val draftState: StateFlow<ButtonUiState>
         field = MutableStateFlow(ButtonUiState())
 
-    /** Feedback to dismiss or a pending transition once the editor resumes. */
+    /** Feedback to dismiss or a pending invitation once the review resumes. */
     val effect: StateFlow<CreateButtonEffect?>
         field = MutableStateFlow<CreateButtonEffect?>(null)
 

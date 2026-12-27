@@ -3,11 +3,11 @@ package mrpapermoon.customebutton.ui.create
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.ui.UiError
 
-/** UI work requested by the editor after validation or a save result. */
+/** Feedback and navigation for the review screen after validation or saving. */
 sealed interface CreateButtonEffect {
-    /** Replace the active editor using the confirmed [button] for the first invitation. */
+    /** Replace the form and review with the invitation for the server-confirmed [button]. */
     data class OpenInvitation(val button: SharedButton) : CreateButtonEffect
 
-    /** Display [error] until [CreateButtonEvent.DismissError] or another save. */
+    /** Display [error] until [CreateButtonEvent.DismissError], a draft edit or another save. */
     data class ShowError(val error: UiError) : CreateButtonEffect
 }

@@ -5,7 +5,7 @@
 | Сценарий | Маршрут | Граф | Куда ведёт «Назад» |
 | --- | --- | --- | --- |
 | Список кнопок | [HomeRoute](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/HomeRoute.kt) | [HomeGraph](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/HomeGraph.kt) | Из корня «Главной» возвратом управляет Android |
-| Редактор и приглашение кнопки | [ButtonRoute](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/ButtonRoute.kt) | [ButtonGraph](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/ButtonGraph.kt) внутри `HomeGraph` | Из приглашения сразу в список кнопок |
+| Форма, проверка и приглашение кнопки | [ButtonRoute](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/ButtonRoute.kt) | [ButtonGraph](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/ButtonGraph.kt) внутри `HomeGraph` | С проверки в форму, из приглашения сразу в список кнопок |
 | Список людей и приглашение контакта | [ContactsRoute](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/ContactsRoute.kt) | [ContactsGraph](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/ContactsGraph.kt) | Из приглашения в «Мои люди», затем на «Главную» |
 
 ## Где переключаются вход и вкладки
@@ -26,11 +26,11 @@
 
 ## Открыть приглашение по ID
 
-Оба пути используют `ButtonRoute.Share(buttonId: String)`. Для входа из списка достаточно `navigation.open(ButtonRoute.Share(id))`. После успешного создания передайте `replace = ButtonRoute.Create`, чтобы «Назад» сразу вернул пользователя в список.
+Оба пути используют `ButtonRoute.Share(buttonId: String)`. Для входа из списка достаточно `navigation.open(ButtonRoute.Share(id))`. После успешного создания передайте `replace = ButtonRoute.Create`, чтобы удалить из стека форму и проверку. Тогда «Назад» сразу вернёт пользователя в список.
 
-[CreateButtonViewModel](../../app/src/main/java/mrpapermoon/customebutton/ui/create/CreateButtonViewModel.kt) принадлежит записи редактора. [ShareButtonViewModel](../../app/src/main/java/mrpapermoon/customebutton/ui/share/ShareButtonViewModel.kt) принадлежит записи `ButtonGraph` и доступна по ID из маршрута. Для отрисовки подписывайтесь на `viewState`, для сообщений и переходов — на отдельный поток `effect`. У редактора есть ещё `draftState` с текстом и цветом.
+[CreateButtonViewModel](../../app/src/main/java/mrpapermoon/customebutton/ui/create/CreateButtonViewModel.kt) принадлежит записи `ButtonRoute.Create`. Открывайте `ButtonRoute.Review` из этой формы. Граф передаёт проверке запись формы, чтобы она получила ту же модель с текстом и цветом в `draftState`. [ShareButtonViewModel](../../app/src/main/java/mrpapermoon/customebutton/ui/share/ShareButtonViewModel.kt) принадлежит записи `ButtonGraph` и доступна по ID из маршрута. Для отрисовки подписывайтесь на `viewState`, для сообщений и переходов — на отдельный поток `effect`.
 
-- При успешном сохранении [редьюсер](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/create/CreateButtonEventReducer.kt) публикует `OpenInvitation` с ответом PUT. Если приложение в фоне, [редактор](../../app/src/main/java/mrpapermoon/customebutton/ui/create/CreateButtonScreen.kt) выполнит переход при `ON_RESUME`. После замены редактора его ViewModel освобождается.
+- При успешном сохранении [редьюсер](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/create/CreateButtonEventReducer.kt) публикует `OpenInvitation` с ответом PUT. Если приложение в фоне, [экран проверки](../../app/src/main/java/mrpapermoon/customebutton/ui/create/ButtonReviewScreen.kt) выполнит переход при `ON_RESUME`. После удаления формы её ViewModel освобождается.
 - Перед заменой редактора [AppTabScreens](../../app/src/main/java/mrpapermoon/customebutton/AppTabScreens.kt) создаёт модель приглашения по ключу `route.buttonId`. Фабрика Metro передаёт [ShareButtonActor](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/share/ShareButtonActor.kt) ID и ответ PUT. При совпадении ID актор строит ссылку без GET. Экран приглашения получает ту же модель, в том числе при повороте. Возврат в список освобождает весь `ButtonGraph`.
 - При входе из списка или восстановлении маршрута в новом процессе приглашение проверяет доступ через GET. При отказе доступен ручной повтор. Если ID пустой, актор сообщает об ошибке через `logNonFatal`, а [редьюсер](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/share/ShareButtonEventReducer.kt) запрашивает закрытие без обращения к серверу.
 
