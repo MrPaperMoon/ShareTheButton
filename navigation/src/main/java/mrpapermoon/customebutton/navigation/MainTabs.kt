@@ -5,7 +5,11 @@ import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,17 +22,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import kotlin.math.sign
 import kotlinx.serialization.Serializable
 import mrpapermoon.customebutton.navigation.utils.execute
 import mrpapermoon.customebutton.navigation.utils.navigationViewModel
 
 private const val TRANSITION_MS = 300
+private const val TAB_FADE_OUT_MS = 105
 
 @Serializable
 internal data object MainGraph
@@ -53,6 +61,7 @@ fun MainTabs(
         else -> null
     }
     val navigation = entry?.let { controller.navigationViewModel(it) }
+    val tabShiftPx = with(LocalDensity.current) { 24.dp.roundToPx() }
 
     LaunchedEffect(controller, navigation) {
         navigation?.collectCommands(controller::execute)
@@ -82,10 +91,10 @@ fun MainTabs(
                     // During a vertical transition the moving page covers the stationary bar.
                     .renderInSharedTransitionScopeOverlay { transitioning && tab != null }
                     .clipToBounds(),
-                enterTransition = { enterTab() ?: slideInVertically(tween(TRANSITION_MS)) { it } },
-                exitTransition = { exitTab() ?: ExitTransition.KeepUntilTransitionsFinished },
-                popEnterTransition = { enterTab() ?: EnterTransition.None },
-                popExitTransition = { exitTab() ?: slideOutVertically(tween(TRANSITION_MS)) { it } },
+                enterTransition = { enterTab(tabShiftPx) ?: slideInVertically(tween(TRANSITION_MS)) { it } },
+                exitTransition = { exitTab(tabShiftPx) ?: ExitTransition.KeepUntilTransitionsFinished },
+                popEnterTransition = { enterTab(tabShiftPx) ?: EnterTransition.None },
+                popExitTransition = { exitTab(tabShiftPx) ?: slideOutVertically(tween(TRANSITION_MS)) { it } },
             ) {
                 homeGraph(controller, screens, listModifier)
                 contactsGraph(controller, screens, listModifier)
@@ -95,15 +104,27 @@ fun MainTabs(
 }
 
 // Returning to the start tab can pop the stack instead of pushing a destination.
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.enterTab(): EnterTransition? =
-    tabDirection?.let { slideIntoContainer(it, tween(TRANSITION_MS)) }
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enterTab(shiftPx: Int): EnterTransition? {
+    val direction = tabDirection ?: return null
+    val slide = slideIntoContainer(direction, tween(TRANSITION_MS)) { it.sign * shiftPx }
+    // Let the outgoing labels disappear before the next list fades in.
+    val fade = tween<Float>(
+        durationMillis = TRANSITION_MS - TAB_FADE_OUT_MS,
+        delayMillis = TAB_FADE_OUT_MS,
+        easing = LinearOutSlowInEasing,
+    )
+    return slide + fadeIn(fade)
+}
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitTab(): ExitTransition? =
-    tabDirection?.let { slideOutOfContainer(it, tween(TRANSITION_MS)) }
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitTab(shiftPx: Int): ExitTransition? {
+    val direction = tabDirection ?: return null
+    val slide = slideOutOfContainer(direction, tween(TRANSITION_MS)) { it.sign * shiftPx }
+    return slide + fadeOut(tween(TAB_FADE_OUT_MS, easing = FastOutLinearInEasing))
+}
 
 private val AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection: SlideDirection?
     get() {
         val source = initialState.destination.bottomNavigationTab ?: return null
         val target = targetState.destination.bottomNavigationTab ?: return null
-        return if (target > source) SlideDirection.Left else SlideDirection.Right
+        return if (target > source) SlideDirection.Start else SlideDirection.End
     }
