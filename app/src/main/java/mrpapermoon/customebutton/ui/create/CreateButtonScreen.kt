@@ -1,6 +1,7 @@
 package mrpapermoon.customebutton.ui.create
 
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -10,24 +11,24 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.ButtonUiState
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.entity.Screen
+import mrpapermoon.customebutton.navigation.ButtonRoute
+import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.create.draft.CreateButtonDraft
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.CreatorScaffold
+import mrpapermoon.customebutton.widget.hexColor
+import mrpapermoon.customebutton.widget.rgbHex
 
 @Composable
-internal fun CreateButtonScreen(viewModel: CreateButtonViewModel) {
+internal fun CreateButtonScreen(viewModel: CreateButtonViewModel, navigation: Navigator) {
     val draft by viewModel.draftState.collectAsStateWithLifecycle()
-    val navigation = LocalNavigationEventHandler.current
     CreateButtonForm(
         draft = draft,
         eventHandler = viewModel,
-        onClose = { navigation.onNavigationEvent(NavigationEvent.PopBackStack) },
-        onReview = { navigation.onNavigationEvent(NavigationEvent.NavigateTo(Screen.Review)) },
+        onClose = navigation::back,
+        onReview = { navigation.open(ButtonRoute.Review) },
     )
 }
 
@@ -39,12 +40,15 @@ private fun CreateButtonForm(
     onReview: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
+    val colorCode = rememberTextFieldState(draft.color.rgbHex())
     CreatorScaffold(
         title = R.string.new_button,
         navigationIcon = R.drawable.round_close_24,
         navigationLabel = R.string.creator_close,
         action = R.string.creator_next,
         actionColor = Color(draft.color),
+        actionEnabled = colorCode.hexColor != null,
+        pinAction = false,
         onNavigateUp = onClose,
         onAction = {
             focus.clearFocus()
@@ -54,7 +58,7 @@ private fun CreateButtonForm(
             detectTapGestures(onTap = { focus.clearFocus() })
         },
     ) {
-        CreateButtonDraft(draft, eventHandler)
+        CreateButtonDraft(draft, colorCode, eventHandler)
     }
 }
 

@@ -51,6 +51,7 @@ class ShareButtonTest {
         val actor = ShareButtonActor(
             repository = repository,
             buttonId = button.id,
+            published = null,
             invitation = InvitationActor(clipboard = {}, shareInvitation = {}),
             qrGenerator = { QrImage(1, 1, intArrayOf(0)) },
             pressButton = { id ->
@@ -59,7 +60,7 @@ class ShareButtonTest {
             },
         )
         val vm = ShareButtonViewModel(actor)
-        store.put("share", vm)
+        store.put("button", vm)
 
         vm.onEvent(ShareButtonEvent.Press)
         runCurrent()
@@ -75,9 +76,10 @@ class ShareButtonTest {
 
         firstRequest.completeExceptionally(IllegalStateException("Unavailable"))
         runCurrent()
-        assertEquals(UiError.State, (vm.viewState.value.effect as InvitationEffect.Failure).error)
+        assertEquals(UiError.State, (vm.effect.value as InvitationEffect.Failure).error)
         vm.onEvent(InvitationEvent.MessageShown)
         runCurrent()
+        assertEquals(null, vm.effect.value)
         assertEquals(ready, vm.viewState.value)
 
         vm.onEvent(ShareButtonEvent.Press)

@@ -39,6 +39,7 @@ import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
 import mrpapermoon.customebutton.widget.shimmer
 
+/** Keeps guest entry disabled during sign-in and until the active session replaces this screen. */
 @Composable
 internal fun WelcomeScreen(viewModel: WelcomeViewModel) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()

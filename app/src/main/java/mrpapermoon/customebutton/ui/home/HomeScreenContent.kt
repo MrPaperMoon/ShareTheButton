@@ -9,7 +9,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.lifecycle.compose.dropUnlessResumed
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.widget.ButtonTile
@@ -17,10 +16,11 @@ import mrpapermoon.customebutton.widget.EmptyListContent
 import mrpapermoon.customebutton.widget.RoundedButton
 import mrpapermoon.customebutton.widget.TileList
 
+/** Shows the notification below each title, including for older buttons with a separate action label. */
 @Composable
 internal fun HomeScreenContent(
     buttons: List<SharedButton>,
-    onOpen: (String) -> Unit,
+    onShareButton: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (buttons.isEmpty()) {
@@ -36,15 +36,15 @@ internal fun HomeScreenContent(
             items(buttons, key = { it.id }) { button ->
                 ButtonTile(
                     title = button.title,
-                    subtitle = button.actionText,
                     color = Color(button.color),
                     modifier = Modifier
                         .clip(MaterialTheme.shapes.extraLarge)
                         .clickable(
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.open_action),
-                            onClick = dropUnlessResumed { onOpen(button.id) },
+                            onClick = { onShareButton(button.id) },
                         ),
+                    notificationText = button.notificationText,
                 )
             }
         }

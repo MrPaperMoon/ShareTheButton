@@ -10,23 +10,25 @@ import mrpapermoon.customebutton.ui.Event
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.util.asStateAccess
 
-/**
- * The creation graph owns one ViewModel for both form and review. Edits and save requests
- * share a queue, so the actor sees the edits accepted before confirmation.
- */
+/** The form entry owns the draft and save attempt shared with its review screen. */
 @Inject
 class CreateButtonViewModel(actor: CreateButtonActor) : ViewModel(), EventHandler {
-    /** Validation and save status. */
+    /** Availability of editing, saving and returning from review. */
     val viewState: StateFlow<CreateButtonViewState>
         field = MutableStateFlow(CreateButtonViewState())
 
-    /** Editable fields retained when returning from review. */
+    /** Editable text and color. */
     val draftState: StateFlow<ButtonUiState>
         field = MutableStateFlow(ButtonUiState())
+
+    /** Feedback to dismiss or a pending invitation once the review resumes. */
+    val effect: StateFlow<CreateButtonEffect?>
+        field = MutableStateFlow<CreateButtonEffect?>(null)
 
     private val reducer = CreateButtonEventReducer(
         viewState.asStateAccess(),
         draftState.asStateAccess(),
+        effect.asStateAccess(),
         actor,
         viewModelScope,
     )

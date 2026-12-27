@@ -28,21 +28,19 @@ import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.widget.ButtonTile
 import mrpapermoon.customebutton.widget.RoundedButton
 
-/** Renders the reviewed values without handlers for pressing, sharing or posting a notification. */
+/** Shows the draft as entered, leaving empty values blank. The examples have no click actions. */
 @Composable
 internal fun ButtonPreview(draft: ButtonUiState) {
     val color = Color(draft.color)
-    val title = draft.title.ifEmpty { "—" }
-    val label = draft.actionText.ifEmpty { "—" }
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         PreviewSection(R.string.creator_button_preview) {
-            RoundedButton(text = label, containerColor = color)
+            RoundedButton(text = draft.title, containerColor = color)
         }
         PreviewSection(R.string.creator_list_preview) {
-            ButtonTile(title = title, subtitle = label, color = color)
+            ButtonTile(title = draft.title, color = color, notificationText = draft.notificationText)
         }
         PreviewSection(R.string.creator_notification_preview) {
-            NotificationPreview(title = title, message = draft.notificationText.ifEmpty { "—" })
+            NotificationPreview(title = draft.title, message = draft.notificationText)
         }
     }
 }

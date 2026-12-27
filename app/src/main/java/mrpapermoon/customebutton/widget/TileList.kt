@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/** Keeps the final card clear of the add button in either tab. */
 @Composable
 internal fun TileList(
     modifier: Modifier = Modifier,

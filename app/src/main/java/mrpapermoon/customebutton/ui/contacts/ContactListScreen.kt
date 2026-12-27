@@ -19,15 +19,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.entity.Screen
+import mrpapermoon.customebutton.navigation.ContactsRoute
+import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.repository.Contact
-import mrpapermoon.customebutton.ui.EventHandler
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.ContactColor
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.ui.theme.contentColor
@@ -37,34 +33,42 @@ import mrpapermoon.customebutton.widget.ListScaffold
 import mrpapermoon.customebutton.widget.TileList
 import mrpapermoon.customebutton.widget.messageResource
 
+/** Reuses the preloaded list. Both a pull gesture and a retry request [ContactListEvent.Refresh]. */
 @Composable
-internal fun ContactListScreen(viewModel: ContactListViewModel) {
+internal fun ContactListScreen(
+    viewModel: ContactListViewModel,
+    navigation: Navigator,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.onEvent(ContactListEvent.Started)
-    }
-    val navigation = LocalNavigationEventHandler.current
-    ContactListScreen(state, viewModel) {
-        navigation.onNavigationEvent(NavigationEvent.NavigateTo(Screen.ContactInvite))
-    }
+    ContactListScreen(
+        state = state,
+        onRefresh = { viewModel.onEvent(ContactListEvent.Refresh) },
+        onInvite = { navigation.open(ContactsRoute.Invite) },
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun ContactListScreen(
     state: ContactListState,
-    eventHandler: EventHandler,
+    onRefresh: () -> Unit,
     onInvite: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     ListScaffold(
         title = R.string.my_people,
         subtitle = R.string.people_tagline,
         actionLabel = R.string.share_contact,
         onAdd = onInvite,
+        modifier = modifier,
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = state is ContactListState.Ready && state.isRefreshing,
-            onRefresh = { eventHandler.onEvent(ContactListEvent.Refresh) },
-            modifier = Modifier.fillMaxSize().padding(padding),
+            onRefresh = onRefresh,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
             contentAlignment = Alignment.Center,
         ) {
             when (state) {
@@ -72,7 +76,7 @@ private fun ContactListScreen(
                 is ContactListState.Failed -> EmptyListContent(
                     title = state.error.messageResource(),
                     action = {
-                        TextButton(onClick = { eventHandler.onEvent(ContactListEvent.Retry) }) {
+                        TextButton(onClick = onRefresh) {
                             Text(stringResource(R.string.retry))
                         }
                     },
@@ -90,7 +94,10 @@ private fun ContactList(people: List<Contact>) {
             Icon(
                 painterResource(R.drawable.emoji_people_24),
                 contentDescription = null,
-                modifier = Modifier.size(144.dp).background(ContactColor, CircleShape).padding(44.dp),
+                modifier = Modifier
+                    .size(144.dp)
+                    .background(ContactColor, CircleShape)
+                    .padding(44.dp),
                 tint = ContactColor.contentColor,
             )
         }
@@ -107,6 +114,6 @@ private fun ContactList(people: List<Contact>) {
 @Composable
 private fun ContactsPreview() {
     STBTheme {
-        ContactListScreen(ContactListState.Ready(emptyList()), EventHandler, onInvite = {})
+        ContactListScreen(ContactListState.Ready(emptyList()), onRefresh = {}, onInvite = {})
     }
 }

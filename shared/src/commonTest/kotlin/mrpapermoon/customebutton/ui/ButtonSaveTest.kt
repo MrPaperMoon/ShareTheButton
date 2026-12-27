@@ -2,7 +2,7 @@ package mrpapermoon.customebutton.ui
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -13,6 +13,7 @@ import mrpapermoon.customebutton.ButtonUiState
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.ui.create.CreateButtonActor
+import mrpapermoon.customebutton.ui.create.CreateButtonEffect
 import mrpapermoon.customebutton.ui.create.CreateButtonEvent
 import mrpapermoon.customebutton.ui.create.CreateButtonEventReducer
 import mrpapermoon.customebutton.ui.create.CreateButtonViewState
@@ -23,11 +24,11 @@ class ButtonSaveTest {
     private val repository = FakeButtons()
     private val initialDraft = ButtonUiState(
         title = "Hug",
-        actionText = "Send",
         notificationText = "Miss you!",
     )
     private val draft = TestState(initialDraft)
     private val state = TestState(CreateButtonViewState())
+    private val effect = TestState<CreateButtonEffect?>(null)
 
     @Test
     fun savesOnceAndCompletesOnlyAfterSuccess() = runTest {
@@ -36,28 +37,29 @@ class ButtonSaveTest {
         val reducer = CreateButtonEventReducer(
             state.access,
             draft.access,
+            effect.access,
             CreateButtonActor(repository),
             backgroundScope,
         )
         val prefix = "A".repeat(22)
         reducer(DraftButtonEvent.TitleChanged("  $prefix  B "))
-        reducer(DraftButtonEvent.ActionChanged(" \tSend  now\u00A0"))
         reducer(DraftButtonEvent.NotificationChanged(" Miss\t\n\u00A0you!\u0085"))
         reducer(CreateButtonEvent.Save)
         reducer(CreateButtonEvent.Save)
         reducer(DraftButtonEvent.TitleChanged("Too late"))
         runCurrent()
 
-        assertNull(state.value.createdButtonId)
-        assertEquals(1, repository.attempts.size)
+        assertEquals("$prefix B ", draft.value.title)
+        assertNull(effect.value)
         val saved = repository.attempts.single()
         assertEquals("$prefix B", saved.title)
-        assertEquals("Send now", saved.actionText)
+        assertEquals(saved.title, saved.actionText)
         assertEquals("Miss you!", saved.notificationText)
 
         gate.complete(Unit)
         runCurrent()
-        assertEquals(saved.id, state.value.createdButtonId)
+        assertEquals(CreateButtonEffect.OpenInvitation(saved.copy(title = "Published")), effect.value)
+        assertEquals(false, state.value.enabled)
         assertEquals(1, repository.attempts.size)
     }
 
@@ -66,23 +68,23 @@ class ButtonSaveTest {
         val reducer = CreateButtonEventReducer(
             state.access,
             draft.access,
+            effect.access,
             CreateButtonActor(repository),
             backgroundScope,
         )
         repository.fail = true
         reducer(CreateButtonEvent.Save)
         runCurrent()
-        assertNull(state.value.createdButtonId)
+        assertEquals(true, state.value.enabled)
         assertEquals(initialDraft, draft.value)
-        assertNotNull(state.value.error)
+        assertIs<CreateButtonEffect.ShowError>(effect.value)
         val firstAttempt = repository.attempts.single()
 
         repository.fail = false
         reducer(CreateButtonEvent.Save)
         runCurrent()
         assertEquals(listOf(firstAttempt, firstAttempt), repository.attempts)
-        assertEquals(firstAttempt.id, state.value.createdButtonId)
-        assertNull(state.value.error)
+        assertEquals(CreateButtonEffect.OpenInvitation(firstAttempt.copy(title = "Published")), effect.value)
     }
 
     private class FakeButtons : ButtonRepository {
@@ -90,10 +92,11 @@ class ButtonSaveTest {
         var fail = false
         var gate: CompletableDeferred<Unit>? = null
 
-        override suspend fun add(button: SharedButton) {
+        override suspend fun add(button: SharedButton): SharedButton {
             attempts += button
             gate?.await()
             if (fail) error("No response")
+            return button.copy(title = "Published")
         }
 
         override val buttons = MutableStateFlow(emptyList<SharedButton>())

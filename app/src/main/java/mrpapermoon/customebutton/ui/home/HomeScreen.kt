@@ -7,47 +7,58 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.entity.Screen
 import mrpapermoon.customebutton.entity.SharedButton
+import mrpapermoon.customebutton.navigation.ButtonRoute
+import mrpapermoon.customebutton.navigation.Navigator
+import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.UiError
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.ListScaffold
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
 
+/** Opens a saved button by ID and reports list errors independently of the visible cards. */
 @Composable
-internal fun HomeScreen(viewModel: HomeViewModel) {
+internal fun HomeScreen(
+    viewModel: HomeViewModel,
+    navigation: Navigator,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
-    val navigation = LocalNavigationEventHandler.current
     HomeScreen(
         state = state,
         error = error,
-        onErrorShown = { viewModel.onEvent(HomeEvent.ErrorShown) },
-        onNavigate = { navigation.onNavigationEvent(NavigationEvent.NavigateTo(it)) },
+        eventHandler = viewModel,
+        onCreateButton = { navigation.open(ButtonRoute.Create) },
+        onShareButton = { id -> navigation.open(ButtonRoute.Share(id)) },
+        modifier = modifier,
     )
 }
 
 @Composable
 private fun HomeScreen(
     state: HomeViewState,
-    error: UiError?,
-    onErrorShown: () -> Unit,
-    onNavigate: (Screen) -> Unit,
+    onCreateButton: () -> Unit,
+    onShareButton: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    error: UiError? = null,
+    eventHandler: EventHandler = EventHandler,
 ) {
     ListScaffold(
         title = R.string.my_buttons,
         subtitle = R.string.home_tagline,
         actionLabel = R.string.add_button,
-        onAdd = { onNavigate(Screen.Create) },
-        snackbarHost = { ScreenSnackbarHost(error?.messageResource(), onShown = onErrorShown) },
+        onAdd = onCreateButton,
+        modifier = modifier,
+        snackbarHost = {
+            ScreenSnackbarHost(error?.messageResource()) { eventHandler.onEvent(HomeEvent.ErrorShown) }
+        },
     ) { padding ->
         HomeScreenContent(
             buttons = state.buttons,
-            onOpen = { onNavigate(Screen.Share(it)) },
+            onShareButton = onShareButton,
             modifier = Modifier.padding(padding),
         )
     }
@@ -57,7 +68,7 @@ private fun HomeScreen(
 @Composable
 private fun HomeEmptyPreview() {
     STBTheme {
-        HomeScreen(HomeViewState(), error = null, onErrorShown = {}, onNavigate = {})
+        HomeScreen(HomeViewState(), onCreateButton = {}, onShareButton = {})
     }
 }
 
@@ -70,17 +81,17 @@ private fun HomeWithButtonsPreview() {
                 "preview-miss",
                 0xFFF4A7C1.toInt(),
                 stringResource(R.string.example_title),
-                stringResource(R.string.example_action),
+                stringResource(R.string.example_title),
                 stringResource(R.string.example_notification),
             ),
             SharedButton(
                 "preview-hug",
                 0xFF9DE0C3.toInt(),
                 stringResource(R.string.example_hug_title),
-                stringResource(R.string.example_hug_action),
+                stringResource(R.string.example_hug_title),
                 stringResource(R.string.example_hug_notification),
             ),
         )
-        HomeScreen(HomeViewState(buttons), error = null, onErrorShown = {}, onNavigate = {})
+        HomeScreen(HomeViewState(buttons), onCreateButton = {}, onShareButton = {})
     }
 }

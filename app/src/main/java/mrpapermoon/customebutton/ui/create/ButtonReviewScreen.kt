@@ -2,52 +2,54 @@ package mrpapermoon.customebutton.ui.create
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.withResumed
 import mrpapermoon.customebutton.ButtonUiState
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
+import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.UiError
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.CreatorScaffold
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
 
 @Composable
-internal fun ButtonReviewScreen(viewModel: CreateButtonViewModel) {
+internal fun ButtonReviewScreen(
+    viewModel: CreateButtonViewModel,
+    onBack: () -> Unit,
+    onOpenInvitation: (SharedButton) -> Unit,
+) {
     val draft by viewModel.draftState.collectAsStateWithLifecycle()
     val state by viewModel.viewState.collectAsStateWithLifecycle()
-    val navigation = LocalNavigationEventHandler.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val effect = viewModel.effect.collectAsStateWithLifecycle().value
 
     BackHandler(enabled = !state.enabled) { /* Keep the pending save attached to this flow. */ }
-    LaunchedEffect(state.createdButtonId, lifecycle) {
-        val id = state.createdButtonId ?: return@LaunchedEffect
-        lifecycle.withResumed {
-            navigation.onNavigationEvent(NavigationEvent.ButtonCreated(id))
+    if (effect is CreateButtonEffect.OpenInvitation) {
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            onOpenInvitation(effect.button)
         }
     }
 
     ButtonReview(
         draft = draft.forReview(),
-        state = state,
+        enabled = state.enabled,
+        error = (effect as? CreateButtonEffect.ShowError)?.error,
         eventHandler = viewModel,
-        onBack = { navigation.onNavigationEvent(NavigationEvent.PopBackStack) },
+        onBack = onBack,
     )
 }
 
 @Composable
 private fun ButtonReview(
     draft: ButtonUiState,
-    state: CreateButtonViewState,
+    enabled: Boolean,
+    error: UiError?,
     eventHandler: EventHandler,
     onBack: () -> Unit,
 ) {
@@ -57,15 +59,14 @@ private fun ButtonReview(
         navigationLabel = R.string.back,
         action = R.string.create,
         actionColor = Color(draft.color),
-        enabled = state.enabled,
-        saving = state.isSaving,
+        saving = !enabled,
         onNavigateUp = onBack,
         onAction = { eventHandler.onEvent(CreateButtonEvent.Save) },
         snackbarHost = {
-            val message = if (state.error == UiError.Input && draft.hasEmptyFields) {
+            val message = if (error == UiError.Input && draft.hasEmptyFields) {
                 R.string.creator_complete_text
             } else {
-                state.error?.messageResource()
+                error?.messageResource()
             }
             ScreenSnackbarHost(message) { eventHandler.onEvent(CreateButtonEvent.DismissError) }
         },
@@ -81,10 +82,10 @@ private fun ButtonReviewPreview() {
         ButtonReview(
             draft = ButtonUiState(
                 title = stringResource(R.string.example_title),
-                actionText = stringResource(R.string.example_action),
                 notificationText = stringResource(R.string.example_notification),
             ),
-            state = CreateButtonViewState(),
+            enabled = true,
+            error = null,
             eventHandler = EventHandler,
             onBack = {},
         )

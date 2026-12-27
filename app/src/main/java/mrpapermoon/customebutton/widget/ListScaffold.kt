@@ -12,25 +12,40 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.dropUnlessResumed
 import mrpapermoon.customebutton.R
 
-// Leave room for the default FAB and its two 16 dp margins at the end of a scroll.
-internal val ListContentPadding = PaddingValues(top = 16.dp, bottom = 88.dp)
+// A 56 dp FAB and a 16 dp gap on either side.
+private val FabClearance = 88.dp
 
+/** Use the same compact height for the list and the card preview. */
+internal val isCompactListHeight: Boolean
+    @Composable get() = LocalWindowInfo.current.containerDpSize.height < 480.dp
+
+/** In a short window, leave space beside the FAB so the last row stays in view at the end of a scroll. */
+internal val ListContentPadding: PaddingValues
+    @Composable get() = if (isCompactListHeight) {
+        PaddingValues(top = 8.dp, end = FabClearance, bottom = 8.dp)
+    } else {
+        PaddingValues(top = 16.dp, bottom = FabClearance)
+    }
+
+/** Applies the tab's [modifier] around the list header, content and add action. */
 @Composable
 internal fun ListScaffold(
     @StringRes title: Int,
     @StringRes subtitle: Int,
     @StringRes actionLabel: Int,
     onAdd: () -> Unit,
+    modifier: Modifier = Modifier,
     snackbarHost: @Composable () -> Unit = { ScreenSnackbarHost(message = null) },
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
+        modifier = modifier,
         snackbarHost = snackbarHost,
         topBar = {
             Column(
@@ -49,7 +64,7 @@ internal fun ListScaffold(
             }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = dropUnlessResumed(block = onAdd)) {
+            FloatingActionButton(onClick = onAdd) {
                 Icon(painterResource(R.drawable.baseline_add_24), stringResource(actionLabel))
             }
         },

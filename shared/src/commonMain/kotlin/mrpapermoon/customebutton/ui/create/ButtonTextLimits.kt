@@ -1,6 +1,6 @@
 package mrpapermoon.customebutton.ui.create
 
-/** Maximum [String.length] of each button title and action label. */
+/** Maximum [String.length] of the text on the button. */
 const val BUTTON_LIMIT = 24
 
 /** Maximum [String.length] of the notification text. */

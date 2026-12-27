@@ -17,14 +17,14 @@
     <string name="open_action">Abrir acción</string>
     <string name="new_button">Nuevo botón</string>
     <string name="color">Color</string>
+    <string name="hex_color_code">Código de color HEX</string>
+    <string name="hex_color_hint">Introduce 6 caracteres del 0 al 9 o de la A a la F.</string>
     <string name="button_name">Nombre del botón</string>
-    <string name="action_name">Texto del botón</string>
     <string name="notification_text">Texto de la notificación</string>
+    <string name="quoted_notification">«%1$s»</string>
     <string name="example_title">Te extraño</string>
-    <string name="example_action">SOS</string>
     <string name="example_notification">¡Te extraño!</string>
     <string name="example_hug_title">Abrazo</string>
-    <string name="example_hug_action">Te abrazo</string>
     <string name="example_hug_notification">¡Te mando un abrazo!</string>
     <string name="create">Crear</string>
     <string name="character_count">%1$d / %2$d</string>
@@ -35,7 +35,7 @@
     <string name="creator_list_preview">En la lista</string>
     <string name="creator_notification_preview">Notificación</string>
     <string name="creator_notification_header">%1$s  ·  ahora</string>
-    <string name="creator_complete_text">Completa los tres textos antes de confirmar.</string>
+    <string name="creator_complete_text">Escribe el nombre del botón y el texto de la notificación.</string>
     <string name="share_button">Compartir botón</string>
     <string name="share_button_success">¡Genial! Has creado un nuevo botón. Es hora de compartirlo</string>
     <string name="share_button_loading">Preparando la invitación…</string>
