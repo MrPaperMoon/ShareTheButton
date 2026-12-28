@@ -2,11 +2,11 @@ package mrpapermoon.customebutton.ui.create
 
 import mrpapermoon.customebutton.ui.Event
 
-/** Step changes and actions on the creation wizard. */
+/** User actions on the review page. Android owns the navigation stack. */
 sealed interface CreateButtonEvent : Event {
-    data class SelectStep(val step: CreateButtonStep) : CreateButtonEvent
-    data object Next : CreateButtonEvent
-    data object Previous : CreateButtonEvent
+    /** Submit the reviewed draft once, unless a previous request is still in progress or succeeded. */
     data object Save : CreateButtonEvent
+
+    /** Acknowledge the currently displayed error. */
     data object DismissError : CreateButtonEvent
 }

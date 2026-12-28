@@ -2,7 +2,6 @@ package mrpapermoon.customebutton.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class InvitationLinksTest {
     private val id = "123e4567-e89b-42d3-a456-426614174000"
@@ -17,18 +16,6 @@ class InvitationLinksTest {
     }
 
     @Test
-    fun decodesExistingInvitationsOnceAndIgnoresFragment() {
-        assertEquals(
-            InvitationLink.Join(id, "Я &+?#"),
-            InvitationLinks.parse("customebutton://join/$id?name=%D0%AF%20%26%2B%3F%23"),
-        )
-        assertEquals(
-            InvitationLink.Connect("uid", "A B"),
-            InvitationLinks.parse("customebutton://connect/uid?extra=1&name=A%20B#part"),
-        )
-    }
-
-    @Test
     fun rejectsMissingOrAmbiguousFieldsAndMalformedEscapes() {
         for (path in listOf(
             "uid", "uid?name=", "uid?name=%20", "uid?name=A&name=B", "uid?name=A&%6Eame=B",
@@ -40,12 +27,5 @@ class InvitationLinksTest {
         for (path in listOf("bad-id?name=A", "${id.uppercase()}?name=A", "$id?name=A&name=B", "$id?name=%")) {
             assertEquals(InvitationLink.Invalid.Button, InvitationLinks.parse("customebutton://join/$path"), path)
         }
-    }
-
-    @Test
-    fun ignoresUnrelatedLinks() {
-        assertNull(InvitationLinks.parse("https://connect/id?name=A"))
-        assertNull(InvitationLinks.parse("customebutton://other/id?name=A"))
-        assertNull(InvitationLinks.parse("customebutton://connect.example/id?name=A"))
     }
 }

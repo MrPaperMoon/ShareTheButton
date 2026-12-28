@@ -12,13 +12,14 @@ import mrpapermoon.customebutton.ui.create.draft.DraftButtonEvent
 import mrpapermoon.customebutton.ui.create.draft.DraftButtonEventReducer
 
 /**
- * Coordinates the two independently observed snapshots owned by the native ViewModel.
+ * Keeps editor state, the draft and pending effects independently observable.
  * A missing field can be reported immediately. [CreateButtonActor] decides whether
  * the completed draft is valid and may be persisted.
  */
 class CreateButtonEventReducer(
     state: StateAccess<CreateButtonViewState>,
     private val draft: StateAccess<ButtonUiState>,
+    private val effect: StateAccess<CreateButtonEffect?>,
     actor: Actor,
     scope: CoroutineScope,
 ) : EventReducer<CreateButtonViewState>(state, actor, scope) {
@@ -30,44 +31,38 @@ class CreateButtonEventReducer(
         when (event) {
             is DraftButtonEvent -> edit(event)
             CreateButtonEvent.Save -> submit()
-            is CreateButtonEvent.SelectStep -> state.updateIf({ it.enabled }) { it.copy(step = event.step) }
-            CreateButtonEvent.Next -> state.updateIf({ it.enabled && it.canGoNext }) {
-                it.copy(step = CreateButtonStep.entries[it.step.ordinal + 1])
+            CreateButtonEvent.DismissError -> effect.update { null }
+        }
+    }
+
+    override fun onResult(request: Event, result: InternalEvent) {
+        when (result) {
+            is CreateButtonInternalEvent.Saved -> {
+                effect.update { CreateButtonEffect.OpenInvitation(result.button) }
             }
-            CreateButtonEvent.Previous -> state.updateIf({ it.enabled && it.canGoBack }) {
-                it.copy(step = CreateButtonStep.entries[it.step.ordinal - 1])
+            is CreateButtonInternalEvent.Failed -> {
+                state.update { it.copy(enabled = true) }
+                effect.update { CreateButtonEffect.ShowError(result.error) }
             }
-            CreateButtonEvent.DismissError -> state.update { it.copy(error = null) }
         }
     }
 
     private fun edit(event: DraftButtonEvent) {
         draftReducer.reduce(event)
-        if (state().error == UiError.Input && !draft().hasEmptyFields) {
-            state.updateIf({ it.error == UiError.Input }) { it.copy(error = null) }
-        }
+        if (effect() is CreateButtonEffect.ShowError) effect.update { null }
     }
 
     private fun submit() {
-        val snapshot = draft()
+        val snapshot = draft().forReview()
         if (snapshot.hasEmptyFields) {
-            state.updateIf({ it.enabled }) { it.copy(error = UiError.Input) }
+            effect.update { CreateButtonEffect.ShowError(UiError.Input) }
             return
         }
 
-        val accepted = state.updateIf({ it.enabled && it.createdButtonId == null }) {
-            it.copy(enabled = false, error = null)
-        }
-        if (accepted) act(SaveDraft(snapshot))
-    }
+        val accepted = state.updateIf({ it.enabled }) { it.copy(enabled = false) }
+        if (!accepted) return
 
-    override fun onResult(request: Event, result: InternalEvent) {
-        state.updateIf({ it.isSaving }) { current ->
-            when (result) {
-                is CreateButtonInternalEvent.Saved -> current.copy(createdButtonId = result.id)
-                is CreateButtonEffect.ShowError -> current.copy(enabled = true, error = result.error)
-                else -> current
-            }
-        }
+        effect.update { null }
+        act(SaveDraft(snapshot))
     }
 }

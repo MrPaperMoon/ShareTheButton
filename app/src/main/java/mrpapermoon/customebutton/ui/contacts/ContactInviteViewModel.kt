@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import mrpapermoon.customebutton.ui.Event
 import mrpapermoon.customebutton.ui.EventHandler
+import mrpapermoon.customebutton.ui.share.InvitationEffect
 import mrpapermoon.customebutton.ui.share.InvitationEvent
 import mrpapermoon.customebutton.util.asStateAccess
 
@@ -19,11 +20,20 @@ import mrpapermoon.customebutton.util.asStateAccess
  */
 @Inject
 class ContactInviteViewModel(actor: ContactInviteActor) : ViewModel(), EventHandler {
-    /** Contact invitation and feedback awaiting acknowledgement. */
+    /** Contact preview, link and QR code. */
     val viewState: StateFlow<ContactInviteState>
         field = MutableStateFlow(ContactInviteState())
 
-    private val reducer = ContactInviteEventReducer(viewState.asStateAccess(), actor, viewModelScope)
+    /** Feedback awaiting acknowledgement by the invitation screen. */
+    val effect: StateFlow<InvitationEffect?>
+        field = MutableStateFlow<InvitationEffect?>(null)
+
+    private val reducer = ContactInviteEventReducer(
+        viewState.asStateAccess(),
+        effect.asStateAccess(),
+        actor,
+        viewModelScope,
+    )
 
     init {
         onEvent(InvitationEvent.Started)

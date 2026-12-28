@@ -10,12 +10,12 @@ import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.util.asStateAccess
 
 /**
- * The activity owns the session and invitation collections across destination changes.
- * Replacing the incoming intent only cancels the previous link collection.
+ * The activity keeps observing the session while it handles invitations and notification taps.
+ * Each new invitation supersedes the last one independently of any pending notification.
  */
 @Inject
 class STBViewModel(actor: STBActor) : ViewModel(), EventHandler {
-    /** Session status and the latest invitation feedback shared across screens. */
+    /** Session, invitation feedback and the most recent tap awaiting navigation. */
     val viewState: StateFlow<STBState>
         field = MutableStateFlow(STBState())
 

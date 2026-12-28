@@ -3,8 +3,7 @@ package mrpapermoon.customebutton.ui.share
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -14,46 +13,59 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.collectLatest
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.SharedButton
-import mrpapermoon.customebutton.navigation.NavigationDispatcher
+import mrpapermoon.customebutton.navigation.Navigator
 import mrpapermoon.customebutton.ui.EventHandler
 import mrpapermoon.customebutton.ui.theme.STBTheme
-import mrpapermoon.customebutton.widget.LocalSnackbarHostState
 import mrpapermoon.customebutton.widget.RoundedButton
+import mrpapermoon.customebutton.widget.isSnackbarVisible
 import mrpapermoon.customebutton.widget.shimmer
 
 @Composable
-fun ShareButtonScreen(viewModel: ShareButtonViewModel) {
+internal fun ShareButtonScreen(viewModel: ShareButtonViewModel, navigation: Navigator) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
-    val host = LocalSnackbarHostState.current
-    if (host != null && !state.isSending) {
-        val sent = stringResource(R.string.button_press_sent)
-        LaunchedEffect(viewModel, host, sent) {
-            viewModel.pressConfirmations.collectLatest { host.showSnackbar(sent) }
+    val effect = viewModel.effect.collectAsStateWithLifecycle().value
+    if (effect == InvitationEffect.Close) {
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME, onEvent = navigation::back)
+    }
+    // A confirmation queued behind an invitation notice must survive rotation until it is visible.
+    if (effect is InvitationEffect.PressSent && isSnackbarVisible(effect)) {
+        DisposableEffect(viewModel, effect) {
+            onDispose {
+                if (viewModel.effect.value === effect) viewModel.onEvent(InvitationEvent.MessageShown)
+            }
         }
     }
-    ShareButtonScreen(state, viewModel)
+    ShareButtonScreen(state, effect, viewModel, onBack = navigation::back)
 }
 
 @Composable
 private fun ShareButtonScreen(
     state: ShareButtonViewState,
+    effect: InvitationEffect?,
     eventHandler: EventHandler,
+    onBack: () -> Unit,
 ) {
     InvitationScreen(
         linkState = state.linkState,
         qr = state.qr,
-        effect = state.effect,
+        effect = effect,
         eventHandler = eventHandler,
+        onBack = onBack,
         title = R.string.new_button,
         shareLabel = R.string.share_button,
-        message = R.string.button_press_hint,
+        message = when {
+            !state.button.isStub -> R.string.button_press_hint
+            state.linkState == InvitationLinkState.Failed -> R.string.button_load_failed
+            else -> null
+        },
         qrLabel = R.string.share_button_qr,
     ) {
+        if (state.button.isStub) return@InvitationScreen
         if (state.isSending) {
             RoundedButton(
                 text = "",
@@ -64,7 +76,7 @@ private fun ShareButtonScreen(
             )
         } else {
             RoundedButton(
-                text = state.button.actionText,
+                text = state.button.title,
                 containerColor = Color(state.button.color),
                 modifier = Modifier.clickable(
                     enabled = state.canPress,
@@ -87,23 +99,22 @@ private fun SendingButtonPreview() = ShareButtonPreview(isSending = true)
 @Composable
 private fun ShareButtonPreview(isSending: Boolean) {
     STBTheme {
-        CompositionLocalProvider(LocalNavigationEventHandler provides NavigationDispatcher {}) {
-            ShareButtonScreen(
-                state = ShareButtonViewState(
-                    button = SharedButton(
-                        id = "preview",
-                        color = 0xFFF4A7C1.toInt(),
-                        title = stringResource(R.string.example_title),
-                        actionText = stringResource(R.string.example_action),
-                        notificationText = stringResource(R.string.example_notification),
-                    ),
-                    linkState = InvitationLinkState.Ready(
-                        "customebutton://join/123e4567-e89b-42d3-a456-426614174000?name=Preview",
-                    ),
-                    isSending = isSending,
+        ShareButtonScreen(
+            ShareButtonViewState(
+                button = SharedButton(
+                    "preview", 0xFFF4A7C1.toInt(),
+                    stringResource(R.string.example_title),
+                    stringResource(R.string.example_title),
+                    stringResource(R.string.example_notification)
                 ),
-                eventHandler = EventHandler,
-            )
-        }
+                linkState = InvitationLinkState.Ready(
+                    "customebutton://join/123e4567-e89b-42d3-a456-426614174000?name=Preview"
+                ),
+                isSending = isSending,
+            ),
+            effect = null,
+            eventHandler = EventHandler,
+            onBack = {},
+        )
     }
 }

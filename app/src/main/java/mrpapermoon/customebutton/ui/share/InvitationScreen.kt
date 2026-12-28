@@ -2,6 +2,7 @@ package mrpapermoon.customebutton.ui.share
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,11 +40,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.qr.QrImage
 import mrpapermoon.customebutton.ui.EventHandler
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.widget.BackTopAppBar
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
@@ -55,13 +54,13 @@ internal fun InvitationScreen(
     qr: QrImage?,
     effect: InvitationEffect?,
     eventHandler: EventHandler,
-    title: Int,
-    shareLabel: Int,
-    message: Int,
-    qrLabel: Int,
+    onBack: () -> Unit,
+    @StringRes title: Int,
+    @StringRes shareLabel: Int,
+    @StringRes message: Int?,
+    @StringRes qrLabel: Int,
     preview: @Composable () -> Unit,
 ) {
-    val navigation = LocalNavigationEventHandler.current
     val shareTitle = stringResource(shareLabel)
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val spacing = if (landscape) 8.dp else 24.dp
@@ -69,8 +68,9 @@ internal fun InvitationScreen(
         bottomBar = {
             val feedback = when (effect) {
                 InvitationEffect.OnCopyLink -> R.string.share_button_copied
+                is InvitationEffect.PressSent -> R.string.button_press_sent
                 is InvitationEffect.Failure -> effect.error.messageResource()
-                null -> null
+                InvitationEffect.Close, null -> null
             }
             Box(
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
@@ -82,10 +82,7 @@ internal fun InvitationScreen(
             }
         },
         topBar = {
-            BackTopAppBar(
-                title = title,
-                onBack = { navigation.onNavigationEvent(NavigationEvent.PopBackStack) },
-            ) {
+            BackTopAppBar(title = title, onBack = onBack) {
                 IconButton(
                     enabled = linkState is InvitationLinkState.Ready,
                     onClick = {
@@ -107,13 +104,15 @@ internal fun InvitationScreen(
             verticalArrangement = Arrangement.spacedBy(spacing)
         ) {
             preview()
-            Text(
-                stringResource(message),
-                style = if (landscape) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center
-            )
+            if (message != null) {
+                Text(
+                    stringResource(message),
+                    style = if (landscape) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                )
+            }
             when (linkState) {
-                InvitationLinkState.Loading -> {
+                InvitationLinkState.Initial, InvitationLinkState.Loading -> {
                     CircularProgressIndicator()
                     Text(stringResource(R.string.share_button_loading))
                 }
@@ -158,7 +157,6 @@ internal fun InvitationScreen(
             }
         }
     }
-
 }
 
 @Composable

@@ -40,7 +40,7 @@ class STBActor(
         return flow {
             sessionRepository.activeAccounts()
                 .retryWhen { failure, attempt ->
-                    if (failure !is Exception || failure is CancellationException && attempt > 3) throw failure
+                    if (failure !is Exception || failure is CancellationException) throw failure
                     if (attempt == 0L) {
                         val uiError = failure.reportFailure { "Restoring session failed" }
                         emit(STBInternalEvent.SessionFailed(uiError))

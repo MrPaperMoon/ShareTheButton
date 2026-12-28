@@ -7,8 +7,8 @@ import kotlinx.serialization.Serializable
  *
  * @property id Public button UUID used in invitations and presses.
  * @property color Packed ARGB accent.
- * @property title Name checked when joining the button.
- * @property actionText Label shown on the button.
+ * @property title Label shown on the button and name checked when accepting an invitation.
+ * @property actionText API field that repeats [title] on new buttons.
  * @property notificationText Message sent on each press.
  */
 @Serializable

@@ -4,7 +4,7 @@ import androidx.datastore.core.IOException
 import kotlinx.coroutines.flow.Flow
 
 interface SessionRepository {
-    /** Emits the authenticated account and its public contact ID after registration. */
+    /** Emits the registered account, or null until both IDs are available for the current user. */
     fun activeAccounts(): Flow<RegisteredAccount?>
 
     /** Persists the registered account if it is still active. */

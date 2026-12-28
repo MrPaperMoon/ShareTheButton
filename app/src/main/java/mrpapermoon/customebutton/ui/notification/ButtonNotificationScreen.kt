@@ -30,9 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import mrpapermoon.customebutton.LocalNavigationEventHandler
 import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.ui.navigation.NavigationEvent
 import mrpapermoon.customebutton.ui.theme.ContactColor
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.BackTopAppBar
@@ -44,9 +42,8 @@ private const val PRESS_DURATION_MS = 1_850
 
 /** Displays the verified sender and message immediately, without reloading the button or contact. */
 @Composable
-internal fun ButtonNotificationScreen(viewModel: ButtonNotificationViewModel) {
+internal fun ButtonNotificationScreen(viewModel: ButtonNotificationViewModel, onBack: () -> Unit) {
     val press = viewModel.press
-    val navigation = LocalNavigationEventHandler.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val progress = remember(press.id) { Animatable(0f) }
 
@@ -64,7 +61,7 @@ internal fun ButtonNotificationScreen(viewModel: ButtonNotificationViewModel) {
         message = press.message,
         accent = Color(press.color),
         progress = { progress.value },
-        onBack = { navigation.onNavigationEvent(NavigationEvent.PopBackStack) },
+        onBack = onBack,
     )
 }
 

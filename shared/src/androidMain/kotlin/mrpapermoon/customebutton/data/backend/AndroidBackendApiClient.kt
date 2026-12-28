@@ -5,16 +5,14 @@ import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpTimeout
 import mrpapermoon.customebutton.repository.AuthRepository
-import java.io.EOFException
-import java.net.SocketException
 import okhttp3.RequestBody
 import okio.BufferedSink
+import java.io.EOFException
+import java.net.SocketException
 
 /**
- * Builds an Android API client that never automatically resends a button press.
- *
- * Ktor can retry a dropped connection once for operations explicitly marked as replay-safe.
- * OkHttp gets one attempt per request body, including the empty POST used for a press.
+ * Builds the Android API client. Only reads marked [ReplaySafe] can retry a dropped connection once.
+ * A write, including a press with a lost response, is never replayed automatically.
  */
 fun createAndroidBackendApiClient(config: BackendConfig, auth: AuthRepository): BackendApiClient {
     val http = HttpClient(OkHttp) {
@@ -39,7 +37,7 @@ fun createAndroidBackendApiClient(config: BackendConfig, auth: AuthRepository): 
             noRetry()
             retryOnExceptionIf(maxRetries = 1) { request, error ->
                 request.attributes.contains(ReplaySafe) && generateSequence(error) { it.cause }.any {
-                    it is SocketException || it is EOFException
+                    it is EOFException || it is SocketException
                 }
             }
             delayMillis { 0L }

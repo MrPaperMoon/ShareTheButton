@@ -2,7 +2,6 @@ package mrpapermoon.customebutton.usecase
 
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
-import mrpapermoon.customebutton.repository.ContactRepository
 import mrpapermoon.customebutton.repository.DeviceRepository
 import mrpapermoon.customebutton.repository.PushRepository
 import mrpapermoon.customebutton.repository.SessionRepository
@@ -12,18 +11,16 @@ class SyncPushTokenUseCase(
     private val session: SessionRepository,
     private val push: PushRepository,
     private val devices: DeviceRepository,
-    private val contacts: ContactRepository,
 ) {
+    /**
+     * Synchronize this installation for the active account. Disabled notifications release the
+     * registration. Only an ownership conflict requires a new token from the push provider.
+     */
     suspend operator fun invoke(notificationsEnabled: Boolean) {
-        val account = session.activeAccounts().first() ?: return
-        val userId = account.userId
+        val userId = session.activeAccounts().first()?.userId ?: return
         if (!notificationsEnabled) {
             devices.unregisterDevice(userId)
             return
-        }
-        if (account.contactId == null) {
-            // Upgrade sessions saved before the public recipient ID was persisted.
-            session.markRegistered(userId, contacts.myContact().userId)
         }
         try {
             registerCurrentToken(userId)

@@ -31,6 +31,7 @@ internal fun Intent.buttonNotificationTap(): STBEvent.NotificationOpened? {
     return getStringExtra(PAYLOAD)?.let(STBEvent::NotificationOpened)
 }
 
+/** Displays data messages for the signed-in contact and opens their original snapshot on tap. */
 @Inject
 @SingleIn(AppScope::class)
 class ButtonNotifications(

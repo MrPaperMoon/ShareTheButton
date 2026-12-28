@@ -10,6 +10,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,9 +21,8 @@ import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.LocalSnackbarHostState
 
 class STBActivity : ComponentActivity() {
-    private val screenViewModelFactory by lazy {
-        STBApplication.graph(this).viewModelFactory()
-    }
+    private val graph by lazy { STBApplication.graph(this) }
+    private val screenViewModelFactory by lazy { graph.viewModelFactory() }
     private val stbViewModel: STBViewModel by viewModels { screenViewModelFactory }
 
     override fun onNewIntent(intent: Intent) {
@@ -44,7 +44,7 @@ class STBActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        splashScreen.setKeepOnScreenCondition { stbViewModel.viewState.value.isLoggedIn == null }
+        splashScreen.setKeepOnScreenCondition { !stbViewModel.viewState.value.restored }
         if (savedInstanceState == null) handleIntent(intent)
         enableEdgeToEdge()
         setContent {
@@ -53,9 +53,14 @@ class STBActivity : ComponentActivity() {
             STBTheme {
                 CompositionLocalProvider(LocalSnackbarHostState provides host) {
                     if (state.restored) {
-                        NotificationPermission(state.account, STBApplication.graph(this).buttonNotifications)
-                        STBNavigation(state.account, screenViewModelFactory, state.pendingNavigation) { navigation ->
-                            stbViewModel.onEvent(STBEvent.NavigationHandled(navigation))
+                        NotificationPermission(state.account, graph.buttonNotifications)
+                        key(state.account?.contactId) {
+                            STBContent(
+                                state = state,
+                                factory = screenViewModelFactory,
+                                shareFactory = graph.shareButtonActorFactory,
+                                onNotificationHandled = { stbViewModel.onEvent(STBEvent.NotificationHandled(it)) },
+                            )
                         }
                     }
                 }

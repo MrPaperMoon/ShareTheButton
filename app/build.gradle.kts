@@ -29,11 +29,11 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".debug"
             buildConfigField("String", "BUTTON_API_ORIGIN", "\"" + (apiOrigin ?: "http://10.0.2.2:8080") + "\"")
         }
         release {
@@ -69,15 +69,9 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel)
-    implementation(libs.androidx.lifecycle.viewmodel.savedstate)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.navigation.compose)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.test.runner)
+    implementation(project(":navigation"))
     testImplementation(libs.junit)
-    testImplementation(libs.androidx.datastore.core.okio)
     testImplementation(libs.kotlinx.coroutines.test)
     implementation(project(":shared"))
     implementation(platform(libs.androidx.compose.bom))
@@ -95,6 +89,5 @@ dependencies {
         exclude(group = "org.jetbrains.compose.ui")
     }
     implementation(libs.zxing.core)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

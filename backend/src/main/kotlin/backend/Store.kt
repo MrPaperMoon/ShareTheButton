@@ -161,12 +161,6 @@ class Store(path: String) : AutoCloseable {
                WHERE m.uid = ? AND b.id = ?""", uid, id
         ) { asButton() } ?: throw ApiError(404)
 
-    /**
-     * Create a button and its owner's membership, or replace the owner's existing button.
-     * Edits keep all memberships. Invalid fields leave the stored button unchanged.
-     *
-     * @throws ApiError for invalid fields (400), a different owner (404) or a full button list (409).
-     */
     fun putButton(uid: String, button: Button): Button = write {
         if (runCatching { UUID.fromString(button.id).toString() }.getOrNull() != button.id) throw ApiError(400)
         checkText(button.title, 40)
@@ -297,11 +291,7 @@ class Store(path: String) : AutoCloseable {
     }
 
     private fun ResultSet.asButton() = Button(
-        id = getString("id"),
-        color = getInt("color"),
-        title = getString("title"),
-        actionText = getString("action_text"),
-        notificationText = getString("notification_text"),
+        getString("id"), getInt("color"), getString("title"), getString("action_text"), getString("notification_text")
     )
 
     private fun update(sql: String, vararg args: Any) = db.prepareStatement(sql).use { stmt ->

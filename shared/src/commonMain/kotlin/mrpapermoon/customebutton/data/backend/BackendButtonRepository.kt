@@ -11,14 +11,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import mrpapermoon.customebutton.data.database.ButtonEntity
-import mrpapermoon.customebutton.data.database.toEntity
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.repository.AuthRepository
 import mrpapermoon.customebutton.repository.ButtonRepository
 import mrpapermoon.customebutton.repository.DeliveryReport
 import kotlin.uuid.Uuid
 
+/** Reads buttons from the API and exposes cached results only to the account that fetched them. */
 @Inject
 @SingleIn(AppScope::class)
 class BackendButtonRepository(
@@ -38,27 +37,25 @@ class BackendButtonRepository(
         snapshot.value = current to rows
     }
 
-    override suspend fun get(id: String): ButtonEntity? {
+    override suspend fun get(id: String): SharedButton? {
         val path = buttonPath(id)
         return try {
-            val button = api.call<SharedButton>(auth.requireUser().id, HttpMethod.Get, path, replaySafe = true)
-            button.toEntity(isOwned = false)
+            api.call<SharedButton>(auth.requireUser().id, HttpMethod.Get, path, replaySafe = true)
         } catch (error: ApiFailure) {
             if (error.status == 404) null else throw error
         }
     }
 
-    override suspend fun add(button: ButtonEntity) {
-        buttonLock.withLock {
-            val current = auth.requireUser().id
-            val saved = api.call<SharedButton>(
-                current,
-                HttpMethod.Put,
-                buttonPath(button.id),
-                Json.encodeToString(button.toButton()),
-            )
-            remember(current, saved)
-        }
+    override suspend fun add(button: SharedButton): SharedButton = buttonLock.withLock {
+        val current = auth.requireUser().id
+        val saved = api.call<SharedButton>(
+            current,
+            HttpMethod.Put,
+            buttonPath(button.id),
+            Json.encodeToString(button),
+        )
+        remember(current, saved)
+        saved
     }
 
     override suspend fun join(buttonId: String, buttonName: String): SharedButton = buttonLock.withLock {
@@ -80,8 +77,14 @@ class BackendButtonRepository(
         snapshot.value = current to (rows + button)
     }
 
-    suspend fun press(id: String): DeliveryReport =
-        api.call(auth.requireUser().id, HttpMethod.Post, "${buttonPath(id)}/press")
+    /**
+     * Issues one [id] press. A lost response leaves delivery unknown and never schedules a second press.
+     * An explicit new call sends a new event. See [DeliveryReport] for per-device counts.
+     */
+    suspend fun press(id: String): DeliveryReport {
+        val path = "${buttonPath(id)}/press"
+        return api.call(auth.requireUser().id, HttpMethod.Post, path)
+    }
 
     private fun buttonPath(id: String): String {
         require(Uuid.parseOrNull(id)?.toString() == id) { "Invalid button ID" }

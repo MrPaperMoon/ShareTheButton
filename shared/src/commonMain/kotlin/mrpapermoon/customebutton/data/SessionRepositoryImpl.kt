@@ -31,7 +31,9 @@ class SessionRepositoryImpl(
     }
 
     override fun activeAccounts() = combine(auth.userIds, savedSessions) { uid, stored ->
-        if (uid != null && uid == stored[registeredUid]) RegisteredAccount(uid, stored[registeredContactId]) else null
+        if (uid == null || uid != stored[registeredUid] || uid != auth.currentUser?.id) return@combine null
+        val contactId = stored[registeredContactId]?.takeIf(String::isNotBlank) ?: return@combine null
+        RegisteredAccount(uid, contactId)
     }.distinctUntilChanged()
 
     override suspend fun markRegistered(userId: String, contactId: String) {

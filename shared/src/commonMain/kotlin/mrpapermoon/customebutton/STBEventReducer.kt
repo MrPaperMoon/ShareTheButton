@@ -16,8 +16,9 @@ import mrpapermoon.customebutton.ui.StateAccess
 import mrpapermoon.customebutton.ui.UiError
 
 /**
- * Only incoming links replace one another. The session subscription continues when the
- * platform delivers another intent, even if the previous link was waiting for sign-in.
+ * An invitation can wait for sign-in while the session subscription continues.
+ * A notification tap waits only for session restoration. A different or absent recipient
+ * discards the tap, and acknowledging an older press cannot clear a newer one.
  */
 class STBEventReducer(
     state: StateAccess<STBState>,
@@ -41,7 +42,7 @@ class STBEventReducer(
                     it.copy(pendingPress = press)
                 }
             }
-            is STBEvent.NavigationHandled -> state.updateIf({ it.pendingNavigation == event.navigation }) {
+            is STBEvent.NotificationHandled -> state.updateIf({ it.pendingPress?.id == event.pressId }) {
                 it.copy(pendingPress = null)
             }
             is DeepLinkReceived -> {

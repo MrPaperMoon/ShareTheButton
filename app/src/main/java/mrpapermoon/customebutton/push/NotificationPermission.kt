@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.repository.RegisteredAccount
 
+/** Ask once per installation after sign-in. Returning from Settings can change device registration. */
 @Composable
 internal fun NotificationPermission(account: RegisteredAccount?, notifications: ButtonNotifications) {
     LaunchedEffect(account?.contactId) {
@@ -48,7 +49,7 @@ internal fun NotificationPermission(account: RegisteredAccount?, notifications: 
     var requested by remember { mutableStateOf(settings.getBoolean("requested", false)) }
     if (requested) return
 
-    fun finishOnboarding() {
+    val finishOnboarding: () -> Unit = {
         settings.edit { putBoolean("requested", true) }
         requested = true
     }
@@ -62,7 +63,7 @@ internal fun NotificationPermission(account: RegisteredAccount?, notifications: 
                 finishOnboarding()
                 launcher.launch(permission)
             },
-            onSkip = ::finishOnboarding,
+            onSkip = finishOnboarding,
         )
     }
 }
