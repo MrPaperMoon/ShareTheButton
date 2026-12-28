@@ -39,7 +39,7 @@ import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
 import mrpapermoon.customebutton.widget.shimmer
 
-/** Keeps guest entry disabled during sign-in and until the active session replaces this screen. */
+/** Shows sign-in progress even without animations and blocks a second attempt until failure or entry. */
 @Composable
 internal fun WelcomeScreen(viewModel: WelcomeViewModel) {
     val state by viewModel.viewState.collectAsStateWithLifecycle()
@@ -127,7 +127,7 @@ private fun GuestEnterButton(state: WelcomeViewState, onEnter: () -> Unit) {
                 if (busy) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
             },
     ) {
-        Text(stringResource(R.string.skip))
+        Text(stringResource(if (busy) R.string.signing_in else R.string.skip), textAlign = TextAlign.Center)
     }
 }
 

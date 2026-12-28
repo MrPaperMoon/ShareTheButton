@@ -4,6 +4,7 @@
     <string name="continue_google">Продолжить с Google</string>
     <string name="continue_apple">Продолжить с Apple</string>
     <string name="skip">Пропустить</string>
+    <string name="signing_in">Входим…</string>
     <string name="retry">Повторить</string>
     <string name="back">Назад</string>
     <string name="nav_home">Главная</string>

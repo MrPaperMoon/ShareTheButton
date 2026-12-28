@@ -7,6 +7,7 @@
     <string name="continue_google">Continue with Google</string>
     <string name="continue_apple">Continue with Apple</string>
     <string name="skip">Skip</string>
+    <string name="signing_in">Signing in…</string>
     <string name="retry">Try again</string>
     <string name="back">Back</string>
     <string name="nav_home">Home</string>

@@ -4,6 +4,7 @@
     <string name="continue_google">Google ile devam et</string>
     <string name="continue_apple">Apple ile devam et</string>
     <string name="skip">Atla</string>
+    <string name="signing_in">Giriş yapılıyor…</string>
     <string name="retry">Tekrar dene</string>
     <string name="back">Geri</string>
     <string name="nav_home">Ana sayfa</string>

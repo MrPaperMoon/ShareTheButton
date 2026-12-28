@@ -4,6 +4,7 @@
     <string name="continue_google">Continuar con Google</string>
     <string name="continue_apple">Continuar con Apple</string>
     <string name="skip">Omitir</string>
+    <string name="signing_in">Iniciando sesión…</string>
     <string name="retry">Reintentar</string>
     <string name="back">Volver</string>
     <string name="nav_home">Inicio</string>
