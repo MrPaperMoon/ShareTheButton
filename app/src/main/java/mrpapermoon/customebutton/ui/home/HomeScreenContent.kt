@@ -41,7 +41,7 @@ internal fun HomeScreenContent(
                         .clip(MaterialTheme.shapes.extraLarge)
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = stringResource(R.string.open_action),
+                            onClickLabel = stringResource(R.string.share_button),
                             onClick = { onShareButton(button.id) },
                         ),
                     notificationText = button.notificationText,

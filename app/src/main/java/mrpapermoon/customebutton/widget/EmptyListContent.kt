@@ -22,6 +22,7 @@ internal fun EmptyListContent(
     @StringRes title: Int,
     modifier: Modifier = Modifier,
     @StringRes description: Int? = null,
+    titleModifier: Modifier = Modifier,
     action: @Composable () -> Unit = {},
     illustration: @Composable () -> Unit = {},
 ) {
@@ -37,7 +38,7 @@ internal fun EmptyListContent(
         illustration()
         Text(
             stringResource(title),
-            modifier = Modifier.padding(top = 24.dp),
+            modifier = titleModifier.padding(top = 24.dp),
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )

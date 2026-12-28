@@ -17,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,6 +78,7 @@ private fun ContactListScreen(
                 ContactListState.Initial, ContactListState.Loading -> CircularProgressIndicator()
                 is ContactListState.Failed -> EmptyListContent(
                     title = state.error.messageResource(),
+                    titleModifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     action = {
                         TextButton(onClick = onRefresh) {
                             Text(stringResource(R.string.retry))
