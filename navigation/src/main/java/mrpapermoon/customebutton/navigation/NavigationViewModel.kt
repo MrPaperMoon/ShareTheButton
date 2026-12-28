@@ -17,10 +17,7 @@ internal class NavigationViewModel : ViewModel() {
         }
     }
 
-    fun forEntry(sourceId: String, isCurrentEntry: () -> Boolean): Navigator = object : Navigator {
-        override val isCurrent: Boolean
-            get() = isCurrentEntry()
-
+    fun forEntry(sourceId: String): Navigator = object : Navigator {
         override fun open(route: TabRoute, replace: TabRoute?) {
             submit(sourceId, NavigationCommand.Open(route, replace))
         }

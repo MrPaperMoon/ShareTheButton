@@ -18,8 +18,7 @@ internal fun NavGraphBuilder.homeGraph(
 ) {
     navigation<HomeGraph>(startDestination = HomeRoute.Buttons) {
         composable<HomeRoute.Buttons> { entry ->
-            val navigation = controller.navigator(entry)
-            screens.Buttons(navigation, listModifier.blockGesturesOnExit(navigation))
+            screens.Buttons(controller.navigator(entry), listModifier)
         }
         buttonGraph(controller, screens)
     }

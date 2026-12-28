@@ -21,7 +21,7 @@ internal fun NavGraphBuilder.contactsGraph(
         composable<ContactsRoute.People> { entry ->
             val navigation = controller.navigator(entry)
             BackHandler { navigation.selectTab(STBBottomNavigationTab.Home) }
-            screens.Contacts(navigation, listModifier.blockGesturesOnExit(navigation))
+            screens.Contacts(navigation, listModifier)
         }
         composable<ContactsRoute.Invite> { entry ->
             screens.InviteContact(controller.navigator(entry))

@@ -36,7 +36,7 @@ internal fun ButtonTile(
         shape = MaterialTheme.shapes.extraLarge,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = if (isCompactListHeight) 8.dp else 24.dp)) {
+        Column(Modifier.padding(24.dp)) {
             Text(
                 title,
                 style = MaterialTheme.typography.headlineSmall,

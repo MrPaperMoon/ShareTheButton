@@ -15,30 +15,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 
-/** Displays a scrollable empty state with an optional [action] below its message. */
 @Composable
 internal fun EmptyListContent(
     @StringRes title: Int,
     modifier: Modifier = Modifier,
     @StringRes description: Int? = null,
-    titleModifier: Modifier = Modifier,
-    action: @Composable () -> Unit = {},
-    illustration: @Composable () -> Unit = {},
+    illustration: @Composable () -> Unit,
 ) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(ListContentPadding)
-            .padding(horizontal = 16.dp),
+            .verticalScroll(rememberScrollState(), enabled = lifecycle.value == Lifecycle.State.RESUMED)
+            .padding(16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         illustration()
         Text(
             stringResource(title),
-            modifier = titleModifier.padding(top = 24.dp),
+            modifier = Modifier.padding(top = 24.dp),
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
         )
@@ -50,6 +50,5 @@ internal fun EmptyListContent(
                 textAlign = TextAlign.Center,
             )
         }
-        action()
     }
 }

@@ -22,9 +22,7 @@ internal fun NavHostController.navigationViewModel(entry: NavBackStackEntry): Na
 @Composable
 internal fun NavHostController.navigator(entry: NavBackStackEntry): Navigator {
     val navigation = navigationViewModel(entry)
-    return remember(this, navigation, entry) {
-        navigation.forEntry(entry.id) { currentBackStackEntry === entry }
-    }
+    return remember(navigation, entry) { navigation.forEntry(entry.id) }
 }
 
 internal fun NavHostController.execute(request: NavigationViewModel.Request) {
