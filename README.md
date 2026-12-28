@@ -11,6 +11,10 @@
 
 Android открывает входящие ссылки и добавляет кнопку после сверки названия. QR можно открыть внешним сканером. Google и Apple на экране входа показаны как недоступные опции. Push-уведомления ещё не подключены.
 
+На снимках показаны экран входа и вкладки пользователя, который уже создал две кнопки и добавил контакт.
+
+<img src="docs/images/tabs/welcome.png" width="230" alt="Вход гостем через «Пропустить»"> <img src="docs/images/tabs/home.png" width="230" alt="Главная с кнопками «Маяк» и «Обнять»"> <img src="docs/images/tabs/contacts.png" width="230" alt="Вкладка «Контакты» со списком «Мои люди»">
+
 [Создание кнопки](docs/features/create-button.md) · [Правила ввода и примеры](docs/requirements.md)
 
 ## Запуск
@@ -19,9 +23,7 @@ Android открывает входящие ссылки и добавляет �
 
 Для гостевого входа в **debug** настройте Google Services для пакета `mrpapermoon.customebutton.debug` в `app/src/debug/google-services.json` и включите анонимный вход в Firebase Authentication. Для входа и сохранения кнопки нужен [сервер](backend/src/main/kotlin/backend/Server.kt). Укажите `FIREBASE_PROJECT_ID` того же проекта, настройте Google Application Default Credentials и запустите `./gradlew -p backend run`.
 
-Установите приложение и выберите «Пропустить» для гостевого входа. На «Главной» нажмите «+», чтобы создать кнопку, или откройте готовую карточку, чтобы поделиться этой кнопкой.
-
-<img src="docs/images/tabs/welcome.png" width="230" alt="Вход гостем через «Пропустить»"> <img src="docs/images/tabs/home.png" width="230" alt="Главная с кнопками «Маяк» и «Обнять»"> <img src="docs/images/tabs/contacts.png" width="230" alt="Вкладка «Контакты» со списком «Мои люди»">
+Установите приложение, выберите «Пропустить» и нажмите «+» на «Главной».
 
 ```bash
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:jvmTest :app:lintDebug

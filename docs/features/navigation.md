@@ -22,11 +22,11 @@
 | --- | --- | --- |
 | ![Гостевой вход](../images/tabs/welcome.png) | ![Кнопки с текстом уведомления в кавычках](../images/tabs/home.png) | ![Карточка контакта с именем](../images/tabs/contacts.png) |
 
-На «Главной» откройте карточку «Обнять» или другую [созданную кнопку](create-button.md). Появится приглашение к этой кнопке. Вернитесь назад и нажмите «+» в «Контактах». Здесь откроется приглашение добавить друг друга в контакты.
+Нажмите «+» на «Главной» и [создайте кнопку](create-button.md). Откроется приглашение. Вернитесь назад и откройте созданную карточку, чтобы снова увидеть приглашение. В «Контактах» кнопка «+» открывает приглашение добавить друг друга в контакты.
 
-В низком окне потяните шапку вверх, чтобы освободить место для списка. В обеих вкладках прокрутите длинный список до конца. Последняя карточка должна оказаться над «+», а в низком окне — рядом с ним.
+Прокрутите длинный список. Карточки проходят под плавающей кнопкой «+». При переключении вкладок список сохраняет позицию.
 
-Перейдите из «Контактов» на «Главную» и сразу потяните список вниз. Вернитесь в «Контакты». Список должен сохранить позицию. Чтобы обновить его, потяните вниз в самих «Контактах». При ошибке рядом с сообщением останется «Повторить».
+Потяните «Контакты» вниз и нажмите «Назад», удерживая палец. Запрос не должен уйти. Вернитесь в «Контакты» и потяните вниз ещё раз. Если обновление не удалось, на экране останется последний загруженный список, а об ошибке сообщит snackbar. Кнопка «Повторить» появляется, только если список ещё ни разу не загрузился.
 
 ## Подключить экран
 
@@ -50,8 +50,8 @@
 
 ## Добавить вкладку
 
-Укажите граф и порядок вкладки в [STBBottomNavigationTab](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/STBBottomNavigationTab.kt), а подпись и значок в [STBBottomNavigationBar](../../app/src/main/java/mrpapermoon/customebutton/widget/STBBottomNavigationBar.kt). Подключите граф в [MainTabs](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/MainTabs.kt). Корневому списку передайте `listModifier.blockGesturesOnExit(navigation)`, как в [ContactsGraph](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/ContactsGraph.kt). Он применяет отступы `Scaffold` и прекращает обработку жестов при уходе с вкладки. Вложенный экран занимает всю область и при закрытии открывает неподвижные список и панель.
+Укажите граф и порядок вкладки в [STBBottomNavigationTab](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/STBBottomNavigationTab.kt), а подпись и значок в [STBBottomNavigationBar](../../app/src/main/java/mrpapermoon/customebutton/widget/STBBottomNavigationBar.kt). Подключите граф в [MainTabs](../../navigation/src/main/java/mrpapermoon/customebutton/navigation/MainTabs.kt). Только корневому списку передайте `listModifier` с отступами `Scaffold`. Вложенный экран занимает всю область и при закрытии открывает неподвижные список и панель.
 
 Добавьте `Deferred` для модели списка в [TabViewModels](../../app/src/main/java/mrpapermoon/customebutton/di/TabViewModels.kt) и запустите его в `preload()`. Каждая модель сразу начинает загрузку данных. В [AppTabScreens](../../app/src/main/java/mrpapermoon/customebutton/AppTabScreens.kt) используйте `WithViewModel` в корневом экране новой вкладки. Он ждёт только её модель через `await()`.
 
-[Список контактов](../../app/src/main/java/mrpapermoon/customebutton/ui/contacts/ContactListScreen.kt) использует результат предзагрузки при каждом возврате. Жест обновления и кнопка повтора вызывают один обработчик. Перед отправкой `Refresh` он проверяет `navigation.isCurrent`, поскольку жест может завершиться уже после перехода на «Главную». [Редьюсер](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/contacts/ContactListEventReducer.kt) игнорирует повторный запрос во время загрузки. Успешный `connect` отдельно обновляет список через репозиторий.
+[Список контактов](../../app/src/main/java/mrpapermoon/customebutton/ui/contacts/ContactListScreen.kt) использует результат предзагрузки при каждом возврате. Жест обновления и кнопка повтора после ошибки отправляют одно событие `Refresh`, только пока экран в состоянии `RESUMED`. [Редьюсер](../../shared/src/commonMain/kotlin/mrpapermoon/customebutton/ui/contacts/ContactListEventReducer.kt) игнорирует повторный запрос во время загрузки. Успешный `connect` отдельно обновляет список через репозиторий.
