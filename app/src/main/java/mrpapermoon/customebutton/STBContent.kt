@@ -4,7 +4,6 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.ViewModelProvider
@@ -13,20 +12,23 @@ import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mrpapermoon.customebutton.di.TabViewModels
 import mrpapermoon.customebutton.navigation.MainTabs
+import mrpapermoon.customebutton.navigation.NotificationRequest
 import mrpapermoon.customebutton.ui.share.ShareButtonActor
 import mrpapermoon.customebutton.ui.welcome.WelcomeScreen
 import mrpapermoon.customebutton.ui.welcome.WelcomeViewModel
 import mrpapermoon.customebutton.widget.STBBottomNavigationBar
 
-/** Sign-in and the tab host each release their ViewModels when the session changes. */
+/** The activity keys this host by account, including its view models and restored tab stacks. */
 @Composable
 internal fun STBContent(
-    isLoggedIn: Boolean,
+    state: STBState,
     factory: ViewModelProvider.Factory,
     shareFactory: ShareButtonActor.Factory,
+    onNotificationHandled: (String) -> Unit,
 ) {
-    val owner = key(isLoggedIn) { rememberViewModelStoreOwner() }
-    if (!isLoggedIn) {
+    val owner = rememberViewModelStoreOwner()
+    val account = state.account
+    if (account == null) {
         WelcomeScreen(viewModel<WelcomeViewModel>(viewModelStoreOwner = owner, factory = factory))
         return
     }
@@ -36,9 +38,19 @@ internal fun STBContent(
     val tabs = remember(owner, factory, scope) { TabViewModels(owner, factory, scope) }
     LaunchedEffect(tabs) { tabs.preload() }
 
-    val screens = remember(tabs, factory, shareFactory) { AppTabScreens(tabs, factory, shareFactory) }
+    val screens = remember(tabs, factory, shareFactory, account) {
+        AppTabScreens(tabs, factory, shareFactory, account.contactId)
+    }
+    val notification = remember(state.pendingPress) {
+        state.pendingPress?.let { NotificationRequest(it.id, it.encode()) }
+    }
     CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
-        MainTabs(screens = screens, contentInsets = contentInsets) { selected, onSelect ->
+        MainTabs(
+            screens = screens,
+            contentInsets = contentInsets,
+            notification = notification,
+            onNotificationHandled = onNotificationHandled,
+        ) { selected, onSelect ->
             STBBottomNavigationBar(selected, onSelect)
         }
     }

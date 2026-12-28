@@ -13,11 +13,6 @@ class STBApplication : Application(), Configuration.Provider {
             .setWorkerFactory(graph(this).workerFactory)
             .build()
 
-    override fun onCreate() {
-        super.onCreate()
-        graph(this).pushSyncScheduler
-    }
-
     internal companion object {
         private var instance: STBAndroidGraph? = null
 

@@ -29,4 +29,8 @@ interface TabScreens {
     /** The contact invitation belongs to the contacts tab. */
     @Composable
     fun InviteContact(navigation: Navigator)
+
+    /** Verify [snapshot] against [pressId] and the active account before displaying it. */
+    @Composable
+    fun Notification(navigation: Navigator, pressId: String, snapshot: String?)
 }

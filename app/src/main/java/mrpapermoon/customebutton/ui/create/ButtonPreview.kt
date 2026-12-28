@@ -1,15 +1,10 @@
 package mrpapermoon.customebutton.ui.create
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -17,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -71,25 +65,17 @@ private fun NotificationPreview(title: String, message: String) {
         shape = MaterialTheme.shapes.extraLarge,
         color = colors.surfaceContainerHigh,
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(18.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.notification_24),
-                contentDescription = null,
-                tint = colors.onPrimary,
-                modifier = Modifier.size(36.dp).background(colors.primary, CircleShape).padding(8.dp),
+            Text(
+                text = stringResource(R.string.creator_notification_header, stringResource(R.string.app_name)),
+                style = typography.labelMedium,
+                color = colors.onSurfaceVariant,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(R.string.creator_notification_header, stringResource(R.string.app_name)),
-                    style = typography.labelMedium,
-                    color = colors.onSurfaceVariant,
-                )
-                Text(text = title, style = typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(text = message, style = typography.bodyMedium)
-            }
+            Text(text = title, style = typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(text = message, style = typography.bodyMedium)
         }
     }
 }

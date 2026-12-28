@@ -22,6 +22,7 @@ import mrpapermoon.customebutton.util.runCatchingExceptions
 /**
  * Prepares the invitation and sends presses for the [buttonId] in the route.
  * Only a matching [published] response can supply the first invitation without a fresh lookup.
+ * A press produces one result. A partial failure takes precedence over accepted pushes.
  */
 @AssistedInject
 class ShareButtonActor(
@@ -42,19 +43,20 @@ class ShareButtonActor(
 
     private fun sendPress(): Flow<InternalEvent> {
         return flow {
-            val result = runCatchingExceptions {
-                val report = pressButton(buttonId)
-                if (report.failed > 0) {
+            val report = runCatchingExceptions { pressButton(buttonId) }.getOrElse { cause ->
+                val error = cause.reportFailure { "Sending button press failed" }
+                emit(InvitationInternalEvent.ActionFailed(error, cause))
+                return@flow
+            }
+            val result = when {
+                report.failed > 0 -> {
                     logNonFatal { "Push service reported ${report.failed} failed deliveries" }
                     InvitationInternalEvent.ActionFailed(UiError.Server, cause = null)
-                } else null
+                }
+                report.accepted > 0 -> ShareButtonInternalEvent.PressSent
+                else -> ShareButtonInternalEvent.PressFinished
             }
-            val failure = result.getOrElse { cause ->
-                val uiError = cause.reportFailure { "Sending button press failed" }
-                InvitationInternalEvent.ActionFailed(uiError, cause = cause)
-            }
-            if (failure != null) emit(failure)
-            emit(ShareButtonInternalEvent.PressFinished)
+            emit(result)
         }
     }
 

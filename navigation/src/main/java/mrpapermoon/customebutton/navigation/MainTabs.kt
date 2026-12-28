@@ -33,11 +33,17 @@ private const val TRANSITION_MS = 300
 @Serializable
 internal data object MainGraph
 
-/** Hosts both tab stacks. Only the root lists reserve space for [bottomBar]. */
+/**
+ * Hosts both tab stacks. Only the root lists reserve space for [bottomBar].
+ * An external [notification] can arrive before any screen has resumed. Acknowledge it with
+ * [onNotificationHandled] once the destination owns the snapshot, leaving the tab stack intact.
+ */
 @Composable
 fun MainTabs(
     screens: TabScreens,
     contentInsets: WindowInsets,
+    notification: NotificationRequest?,
+    onNotificationHandled: (String) -> Unit,
     bottomBar: @Composable (STBBottomNavigationTab, (STBBottomNavigationTab) -> Unit) -> Unit,
 ) {
     val controller = rememberNavController()
@@ -56,6 +62,12 @@ fun MainTabs(
 
     LaunchedEffect(controller, navigation) {
         navigation?.collectCommands(controller::execute)
+    }
+    LaunchedEffect(controller, notification) {
+        if (notification != null) {
+            controller.openNotification(notification)
+            onNotificationHandled(notification.pressId)
+        }
     }
 
     SharedTransitionLayout {
@@ -89,6 +101,7 @@ fun MainTabs(
             ) {
                 homeGraph(controller, screens, listModifier)
                 contactsGraph(controller, screens, listModifier)
+                notificationDestination(controller, screens)
             }
         }
     }

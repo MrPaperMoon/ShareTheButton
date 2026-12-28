@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.metro)
     alias(libs.plugins.android.kmp.library)
+    alias(libs.plugins.dokka)
 }
 
 kotlin {
@@ -64,4 +65,19 @@ dependencies {
 
 room {
     schemaDirectory("$projectDir/schemas")
+}
+
+dokka {
+    dokkaPublications.html {
+        offlineMode.set(true)
+    }
+}
+
+tasks.register<Zip>("apiDocs") {
+    group = "documentation"
+    description = "Package the shared Kotlin API reference for offline reading."
+    dependsOn("dokkaGeneratePublicationHtml")
+    from(layout.buildDirectory.dir("dokka/html"))
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+    archiveFileName.set("api-docs.zip")
 }

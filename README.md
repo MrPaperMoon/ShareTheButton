@@ -7,22 +7,23 @@
 - После гостевого входа приложение загружает список кнопок с сервера.
 - На форме можно задать название кнопки, текст уведомления и цвет. На проверке видны круглая кнопка, её карточка в списке и пример уведомления.
 - После сохранения открывается экран приглашения. Готовую ссылку можно скопировать или отправить через системное меню Android. Тот же URI отображается как QR-код.
-- «My People» показывает контакты. Когда получатель открывает ссылку или QR-приглашение, оба пользователя появляются в списках друг друга.
+- «Мои люди» показывает контакты. Когда получатель открывает ссылку или QR-приглашение, оба пользователя появляются в списках друг друга.
+- Нажатие общей кнопки отправляет сообщение тем контактам, которые приняли приглашение на эту кнопку.
 
-Android открывает входящие ссылки и добавляет кнопку после сверки названия. QR можно открыть внешним сканером. Google и Apple на экране входа показаны как недоступные опции. Push-уведомления ещё не подключены.
+Android открывает входящие ссылки и добавляет кнопку после сверки названия. QR можно открыть внешним сканером. Google и Apple на экране входа показаны как недоступные опции.
 
-[Создание кнопки](docs/features/create-button.md) · [Правила ввода и примеры](docs/requirements.md)
+[Создание кнопки](docs/features/create-button.md) · [Правила ввода и примеры](docs/requirements.md) · [Отправка и получение уведомлений](PUSH.md)
 
 ## Запуск
 
 Откройте проект в Android Studio с Android SDK API 37. Gradle использует JDK 25 согласно конфигурации daemon toolchain, целевая версия JVM-кода — 17. Для запуска нужен эмулятор или устройство с Android API 30 и выше. Gradle Wrapper входит в репозиторий.
 
-Для гостевого входа в **debug** настройте Google Services для пакета `mrpapermoon.customebutton.debug` в `app/src/debug/google-services.json` и включите анонимный вход в Firebase Authentication. Для входа и сохранения кнопки нужен [сервер](backend/src/main/kotlin/backend/Server.kt). Укажите `FIREBASE_PROJECT_ID` того же проекта, настройте Google Application Default Credentials и запустите `./gradlew -p backend run`.
+Для гостевого входа и уведомлений нужны Firebase Authentication с анонимным входом и Cloud Messaging. Клиент и [сервер](#сервер) должны использовать один проект Firebase. В файле Google Services нужен пакет `mrpapermoon.customebutton.debug` для debug и `mrpapermoon.customebutton` для release. Для разных конфигураций положите файлы в `app/src/debug/google-services.json` и `app/src/release/google-services.json`.
 
-Установите приложение, выберите «Пропустить» и нажмите «+» на «Главной».
+После установки нажмите «Пропустить» на экране входа, чтобы войти как гость. На принимающем устройстве с Android 13 и новее в следующем окне выберите «Продолжить» и разрешите уведомления. Если пропустили запрос, [включите уведомления в настройках Android](PUSH.md#как-воспользоваться).
 
 ```bash
-./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:jvmTest :app:lintDebug
+./gradlew :app:assembleDebug :app:testDebugUnitTest :shared:jvmTest :shared:testAndroidHostTest :app:lintDebug
 ```
 
 В Windows используйте Gradle Wrapper `gradlew.bat`. Тесты сервера запускаются отдельно.
@@ -45,20 +46,38 @@ Android открывает входящие ссылки и добавляет �
 
 <img src="docs/images/creator/form.png" width="300" alt="Название кнопки, текст уведомления и код цвета #58D9AC"> <img src="docs/images/creator/review.png" width="300" alt="Кнопка «Мы дома», карточка и уведомление с текстом «Я уже дома!»">
 
-## Варианты сборки
+## Как отправить «Я уже дома!»
 
-В обеих сборках [Android-клиент](app/src/main/java/mrpapermoon/customebutton/di/STBAndroidGraph.kt) сохраняет кнопки через HTTP API. В `debug` эмулятор по умолчанию обращается к `http://10.0.2.2:8080`. Для физического устройства или `release` укажите в [свойстве Gradle](app/build.gradle.kts) `buttonApiOrigin` доступный HTTPS-адрес без пути и завершающего слеша. У `release` адреса по умолчанию нет.
+Откройте «Контакты» → «Мои люди», нажмите «+» и передайте ссылку второму участнику. Когда он примет приглашение, отдельно поделитесь с ним кнопкой «Мы дома». На втором устройстве откройте ссылку кнопки.
+
+На «Главной» откройте «Мы дома». Если [кнопка не загрузилась](docs/images/notifications/retry.png), нажмите «Повторить». Нажмите круглую кнопку «Мы дома». Пока сервер отвечает, на её месте мерцает круг. После подтверждения отправки появляется «Пуш отправлен». На втором устройстве коснитесь уведомления, чтобы увидеть имя и сообщение. «Назад» вернёт к прежнему экрану.
+
+| Запрос выполняется | Сервер подтвердил отправку |
+| --- | --- |
+| ![Скелетон на месте кнопки](docs/images/notifications/sending.png) | ![Снекбар «Пуш отправлен»](docs/images/notifications/sent.png) |
+
+<img src="docs/images/notifications/shade.png" width="270" alt="В шторке видны имя отправителя и Я уже дома!"> <img src="docs/images/notifications/open.png" width="270" alt="Плитка контакта над сообщением, звёзды вокруг карточки">
+
+В [руководстве по уведомлениям](PUSH.md) описаны условия доставки, восстановление экрана и действия при ошибке.
+
+## Сервер
+
+Обе сборки используют HTTPS-адрес из [gradle.properties](gradle.properties). Для другой установки укажите `-PbuttonApiOrigin=https://your-host` без пути и завершающего слеша. Для доставки в debug сервер должен учитывать пакет установки при регистрации и передаче сообщения в FCM.
+
+Для запуска [Ktor API](backend/src/main/kotlin/backend/Server.kt) задайте `FIREBASE_PROJECT_ID` и настройте Google Application Default Credentials в окружении сервера. Запустите `./gradlew -p backend run`. Сервер слушает `127.0.0.1`, порт задаёт `PORT` (по умолчанию 8080). Для внешнего доступа нужен HTTPS-прокси. Путь к SQLite задаёт `BUTTON_DB` (по умолчанию `data/buttons.db`). Перед обновлением прочитайте [порядок перехода](PUSH.md#совместимость).
 
 ## Структура
 
-- [`app/`](app/) — экраны Jetpack Compose, строки и иконки в `res`, системное меню отправки и ZXing.
+- [`app/`](app/) — экраны Jetpack Compose, Android ViewModel, [граф Metro](app/src/main/java/mrpapermoon/customebutton/di/STBAndroidGraph.kt), Firebase Auth, FCM, системное меню отправки и ZXing.
 - [`navigation/`](navigation/) — графы вкладок, маршруты, переходы и контракт `Navigator` для экранов Android.
-- [`shared/src/commonMain/`](shared/src/commonMain/) — общие модели, ViewModel, граф Metro, репозитории и доступ к данным.
-- [`shared/src/androidMain/`](shared/src/androidMain/) — официальные Firebase Auth и Firestore SDK, Crashlytics и системный буфер обмена.
+- [`shared/src/commonMain/`](shared/src/commonMain/) — модели, акторы, редьюсеры, репозитории и доступ к данным.
+- [`shared/src/androidMain/`](shared/src/androidMain/) — HTTP-клиент Android, Crashlytics и системный буфер обмена.
 - [`shared/schemas/`](shared/schemas/) — экспорт схем Room для локальной базы.
 - [`SHARING.md`](SHARING.md) — детали публикации и структура документов Firestore.
 
 Модуль `shared` настроен для Android, JVM, iOS ARM64 и iOS Simulator ARM64. Готовый хост приложения есть для Android. Контракты, параметры и ошибки публичного API описаны в KDoc рядом с исходным кодом.
+
+Соберите [справочник API](PUSH.md#справочник-api) командой `./gradlew :shared:apiDocs`. Распакуйте `shared/build/distributions/api-docs.zip` и откройте `index.html`.
 
 ## Архитектура и диагностика
 

@@ -10,10 +10,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.di.viewModelFactory
+import mrpapermoon.customebutton.push.NotificationPermission
+import mrpapermoon.customebutton.push.buttonNotificationTap
 import mrpapermoon.customebutton.ui.theme.STBTheme
 import mrpapermoon.customebutton.widget.LocalSnackbarHostState
 
@@ -29,6 +32,10 @@ class STBActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
+        intent.buttonNotificationTap()?.let {
+            stbViewModel.onEvent(it)
+            return
+        }
         if (intent.action != Intent.ACTION_VIEW) return
         val link = intent.dataString ?: return
         stbViewModel.onEvent(DeepLinkReceived(link))
@@ -37,7 +44,7 @@ class STBActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        splashScreen.setKeepOnScreenCondition { stbViewModel.viewState.value.isLoggedIn == null }
+        splashScreen.setKeepOnScreenCondition { !stbViewModel.viewState.value.restored }
         if (savedInstanceState == null) handleIntent(intent)
         enableEdgeToEdge()
         setContent {
@@ -45,8 +52,16 @@ class STBActivity : ComponentActivity() {
             val host = remember { SnackbarHostState() }
             STBTheme {
                 CompositionLocalProvider(LocalSnackbarHostState provides host) {
-                    state.isLoggedIn?.let { loggedIn ->
-                        STBContent(loggedIn, screenViewModelFactory, graph.shareButtonActorFactory)
+                    if (state.restored) {
+                        NotificationPermission(state.account, graph.buttonNotifications)
+                        key(state.account?.contactId) {
+                            STBContent(
+                                state = state,
+                                factory = screenViewModelFactory,
+                                shareFactory = graph.shareButtonActorFactory,
+                                onNotificationHandled = { stbViewModel.onEvent(STBEvent.NotificationHandled(it)) },
+                            )
+                        }
                     }
                 }
             }

@@ -8,14 +8,17 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.Deferred
 import mrpapermoon.customebutton.di.TabViewModels
+import mrpapermoon.customebutton.domain.ButtonPress
 import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.navigation.ButtonRoute
 import mrpapermoon.customebutton.navigation.Navigator
@@ -25,6 +28,8 @@ import mrpapermoon.customebutton.ui.contacts.ShareContactScreen
 import mrpapermoon.customebutton.ui.create.ButtonReviewScreen
 import mrpapermoon.customebutton.ui.create.CreateButtonScreen
 import mrpapermoon.customebutton.ui.home.HomeScreen
+import mrpapermoon.customebutton.ui.notification.ButtonNotificationScreen
+import mrpapermoon.customebutton.ui.notification.ButtonNotificationViewModel
 import mrpapermoon.customebutton.ui.share.ShareButtonActor
 import mrpapermoon.customebutton.ui.share.ShareButtonScreen
 import mrpapermoon.customebutton.ui.share.ShareButtonViewModel
@@ -33,6 +38,7 @@ internal class AppTabScreens(
     private val tabs: TabViewModels,
     private val factory: ViewModelProvider.Factory,
     private val shareFactory: ShareButtonActor.Factory,
+    private val contactId: String,
 ) : TabScreens {
     @Composable
     override fun Buttons(navigation: Navigator, modifier: Modifier) {
@@ -70,6 +76,20 @@ internal class AppTabScreens(
     @Composable
     override fun InviteContact(navigation: Navigator) {
         ShareContactScreen(viewModel(factory = factory), navigation)
+    }
+
+    @Composable
+    override fun Notification(navigation: Navigator, pressId: String, snapshot: String?) {
+        val press = remember(pressId, snapshot, contactId) {
+            snapshot?.let(ButtonPress::decode)?.takeIf { it.id == pressId && it.recipientId == contactId }
+        }
+        if (press == null) {
+            // Only the active entry may dismiss itself, never a newer notification.
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME, onEvent = navigation::back)
+            return
+        }
+        val model = viewModel { ButtonNotificationViewModel(press) }
+        ButtonNotificationScreen(model, onBack = navigation::back)
     }
 
     /** Prepare the invitation with the PUT result before removing the form and review. */

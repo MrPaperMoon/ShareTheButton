@@ -36,7 +36,7 @@ class BackendContactRepository(
 
     override suspend fun contacts(): List<Contact> {
         val user = auth.requireUser()
-        return api.call(user.id, HttpMethod.Get, "contacts")
+        return api.call(user.id, HttpMethod.Get, "contacts", replaySafe = true)
     }
 
     override suspend fun connect(person: Contact) {

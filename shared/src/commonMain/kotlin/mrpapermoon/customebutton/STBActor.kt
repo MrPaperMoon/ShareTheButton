@@ -38,9 +38,9 @@ class STBActor(
 
     private fun observeSession(): Flow<InternalEvent> {
         return flow {
-            sessionRepository.activeUserIds()
+            sessionRepository.activeAccounts()
                 .retryWhen { failure, attempt ->
-                    if (failure !is Exception || failure is CancellationException && attempt > 3) throw failure
+                    if (failure !is Exception || failure is CancellationException) throw failure
                     if (attempt == 0L) {
                         val uiError = failure.reportFailure { "Restoring session failed" }
                         emit(STBInternalEvent.SessionFailed(uiError))
@@ -48,7 +48,7 @@ class STBActor(
                     delay(5_000.milliseconds)
                     true
                 }
-                .collect { emit(STBInternalEvent.SessionChanged(it != null)) }
+                .collect { emit(STBInternalEvent.SessionChanged(it)) }
         }
     }
 
@@ -57,7 +57,7 @@ class STBActor(
             val invitation = InvitationLinks.parse(event.link) ?: return@flow
             val result = runCatchingExceptions {
                 if (invitation !is InvitationLink.Invalid) {
-                    sessionRepository.activeUserIds().first { it != null }
+                    sessionRepository.activeAccounts().first { it != null }
                 }
                 when (invitation) {
                     is InvitationLink.Connect -> contacts.connect(Contact(invitation.userId, invitation.name))

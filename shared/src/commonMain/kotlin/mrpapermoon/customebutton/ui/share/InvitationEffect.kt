@@ -12,4 +12,7 @@ sealed interface InvitationEffect {
 
     /** Confirms that the invitation link was copied to the clipboard. */
     data object OnCopyLink : InvitationEffect
+
+    /** One confirmation for a press with at least one accepted push and no failures. */
+    class PressSent : InvitationEffect
 }

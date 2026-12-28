@@ -33,14 +33,14 @@ class BackendButtonRepository(
 
     override suspend fun load() = buttonLock.withLock {
         val current = auth.requireUser().id
-        val rows = api.call<List<SharedButton>>(current, HttpMethod.Get, "buttons")
+        val rows = api.call<List<SharedButton>>(current, HttpMethod.Get, "buttons", replaySafe = true)
         snapshot.value = current to rows
     }
 
     override suspend fun get(id: String): SharedButton? {
         val path = buttonPath(id)
         return try {
-            api.call<SharedButton>(auth.requireUser().id, HttpMethod.Get, path)
+            api.call<SharedButton>(auth.requireUser().id, HttpMethod.Get, path, replaySafe = true)
         } catch (error: ApiFailure) {
             if (error.status == 404) null else throw error
         }
@@ -77,8 +77,14 @@ class BackendButtonRepository(
         snapshot.value = current to (rows + button)
     }
 
-    suspend fun press(id: String): DeliveryReport =
-        api.call(auth.requireUser().id, HttpMethod.Post, "${buttonPath(id)}/press")
+    /**
+     * Issues one [id] press. A lost response leaves delivery unknown and never schedules a second press.
+     * An explicit new call sends a new event. See [DeliveryReport] for per-device counts.
+     */
+    suspend fun press(id: String): DeliveryReport {
+        val path = "${buttonPath(id)}/press"
+        return api.call(auth.requireUser().id, HttpMethod.Post, path)
+    }
 
     private fun buttonPath(id: String): String {
         require(Uuid.parseOrNull(id)?.toString() == id) { "Invalid button ID" }

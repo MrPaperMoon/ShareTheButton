@@ -12,11 +12,27 @@ class SyncPushTokenUseCase(
     private val push: PushRepository,
     private val devices: DeviceRepository,
 ) {
-    suspend operator fun invoke() {
-        val userId = session.activeUserIds().first() ?: return
-        val token = push.getToken()
-        if (userId == session.activeUserIds().first()) {
-            devices.registerDevice(token)
+    /**
+     * Synchronize this installation for the active account. Disabled notifications release the
+     * registration. Only an ownership conflict requires a new token from the push provider.
+     */
+    suspend operator fun invoke(notificationsEnabled: Boolean) {
+        val userId = session.activeAccounts().first()?.userId ?: return
+        if (!notificationsEnabled) {
+            devices.unregisterDevice(userId)
+            return
         }
+        try {
+            registerCurrentToken(userId)
+        } catch (_: DeviceRepository.TokenBelongsToAnotherAccount) {
+            if (session.activeAccounts().first()?.userId != userId) return
+            push.deleteToken()
+            registerCurrentToken(userId)
+        }
+    }
+
+    private suspend fun registerCurrentToken(userId: String) {
+        val token = push.getToken()
+        if (userId == session.activeAccounts().first()?.userId) devices.registerDevice(userId, token)
     }
 }

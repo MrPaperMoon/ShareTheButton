@@ -17,6 +17,7 @@ import mrpapermoon.customebutton.repository.DeliveryReport
 import mrpapermoon.customebutton.ui.UiError
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -73,6 +74,7 @@ class ShareButtonTest {
         runCurrent()
         assertEquals(ready.copy(isSending = true), vm.viewState.value)
         assertEquals(listOf(button.id), calls)
+        assertEquals(null, vm.effect.value)
 
         firstRequest.completeExceptionally(IllegalStateException("Unavailable"))
         runCurrent()
@@ -86,5 +88,6 @@ class ShareButtonTest {
         runCurrent()
         assertEquals(ready, vm.viewState.value)
         assertEquals(listOf(button.id, button.id), calls)
+        assertTrue(vm.effect.value is InvitationEffect.PressSent)
     }
 }

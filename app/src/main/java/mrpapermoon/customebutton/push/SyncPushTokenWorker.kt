@@ -13,11 +13,12 @@ class SyncPushTokenWorker(
     context: Context,
     params: WorkerParameters,
     private val syncPushToken: SyncPushTokenUseCase,
+    private val notifications: ButtonNotifications,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         return runCatchingExceptions {
-            syncPushToken()
+            syncPushToken(notifications.enabled)
             Result.success()
         }.getOrElse {
             if (runAttemptCount < 3) return Result.retry()
@@ -27,14 +28,17 @@ class SyncPushTokenWorker(
     }
 
     @Inject
-    class Factory(private val syncPushToken: SyncPushTokenUseCase) : WorkerFactory() {
+    class Factory(
+        private val syncPushToken: SyncPushTokenUseCase,
+        private val notifications: ButtonNotifications,
+    ) : WorkerFactory() {
         override fun createWorker(
             appContext: Context,
             workerClassName: String,
             workerParameters: WorkerParameters,
         ): SyncPushTokenWorker? {
             if (workerClassName != SyncPushTokenWorker::class.java.name) return null
-            return SyncPushTokenWorker(appContext, workerParameters, syncPushToken)
+            return SyncPushTokenWorker(appContext, workerParameters, syncPushToken, notifications)
         }
     }
 }

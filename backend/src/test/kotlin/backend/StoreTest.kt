@@ -92,12 +92,28 @@ class StoreTest {
         listOf(sender, recipient, outsider, friend).forEach { store.registerDevice(it.userId, it.userId) }
         assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(outsider.userId, recipient.userId) }.status)
         store.unregisterDevice(outsider.userId, recipient.userId)
-        val target = PushDevice(recipient.userId, recipient.userId)
+        val target = PushDevice(recipient.userId, recipient.userId, "mrpapermoon.customebutton")
         assertEquals(PushDelivery(card, listOf(target)), store.preparePush(sender.userId, card.id))
         assertEquals(404, assertFailsWith<ApiError> { store.preparePush(friend.userId, card.id) }.status)
         store.unregisterDevice(recipient.userId, recipient.userId)
         repeat(9) { assertTrue(store.preparePush(sender.userId, card.id).devices.isEmpty()) }
         assertEquals(429, assertFailsWith<ApiError> { store.preparePush(sender.userId, card.id) }.status)
+    }
+
+    @Test
+    fun rotatingATokenAtCapacityIsAtomicAndCannotRemoveAnotherUsersDevice() = Store(":memory:").use { store ->
+        val alice = store.register("alice", null).userId
+        val bob = store.register("bob", null).userId
+        repeat(8) { store.registerDevice(alice, "old-$it") }
+        store.registerDevice(bob, "other")
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(alice, "other", "old-0") }.status)
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(bob, "old-0") }.status)
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(alice, "new", "other") }.status)
+        store.registerDevice(alice, "new", "old-0")
+        store.registerDevice(alice, "new", "old-0")
+        store.registerDevice(bob, "old-0")
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(alice, "other") }.status)
+        assertEquals(409, assertFailsWith<ApiError> { store.registerDevice(bob, "new") }.status)
     }
 
     @Test

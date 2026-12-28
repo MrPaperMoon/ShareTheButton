@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".STBApplication"
         android:allowBackup="true"
@@ -48,6 +50,12 @@
                 <data android:scheme="customebutton" android:host="connect" />
             </intent-filter>
         </activity>
+
+        <!-- Only our immutable notification PendingIntent can open this private entry point. -->
+        <activity-alias
+            android:name=".push.OpenButton"
+            android:exported="false"
+            android:targetActivity=".STBActivity" />
     </application>
 
 </manifest>

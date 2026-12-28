@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import mrpapermoon.customebutton.FakeAuth
+import mrpapermoon.customebutton.repository.RegisteredAccount
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -19,28 +20,28 @@ class RepositoriesTest {
         val dataStore = MemoryPreferences()
         val repository = SessionRepositoryImpl(auth, dataStore)
         val uid = auth.signInAnonymously().id
-        assertNull(repository.activeUserIds().first())
+        assertNull(repository.activeAccounts().first())
         dataStore.failWrites = true
-        assertFailsWith<IllegalStateException> { repository.markRegistered(uid) }
-        assertNull(repository.activeUserIds().first())
+        assertFailsWith<IllegalStateException> { repository.markRegistered(uid, "public") }
+        assertNull(repository.activeAccounts().first())
         dataStore.failWrites = false
-        repository.markRegistered(uid)
-        assertEquals(uid, SessionRepositoryImpl(auth, dataStore).activeUserIds().first())
+        repository.markRegistered(uid, "public")
+        assertEquals(RegisteredAccount(uid, "public"), SessionRepositoryImpl(auth, dataStore).activeAccounts().first())
 
         auth.signInWithGoogle("credential")
-        assertNull(repository.activeUserIds().first())
-        assertFailsWith<IllegalStateException> { repository.markRegistered(uid) }
+        assertNull(repository.activeAccounts().first())
+        assertFailsWith<IllegalStateException> { repository.markRegistered(uid, "public") }
         auth.signOut()
-        assertNull(repository.activeUserIds().first())
+        assertNull(repository.activeAccounts().first())
     }
+}
 
-    private class MemoryPreferences : DataStore<Preferences> {
-        override val data = MutableStateFlow(emptyPreferences())
-        var failWrites = false
+internal class MemoryPreferences : DataStore<Preferences> {
+    override val data = MutableStateFlow(emptyPreferences())
+    var failWrites = false
 
-        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
-            check(!failWrites)
-            return transform(data.value).also { data.value = it }
-        }
+    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+        check(!failWrites)
+        return transform(data.value).also { data.value = it }
     }
 }
