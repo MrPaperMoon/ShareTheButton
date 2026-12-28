@@ -2,7 +2,8 @@ package mrpapermoon.customebutton.ui.home
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -18,15 +19,14 @@ import mrpapermoon.customebutton.widget.ListScaffold
 import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
 
-/** Opens a saved button by ID and reports list errors independently of the visible cards. */
 @Composable
 internal fun HomeScreen(
     viewModel: HomeViewModel,
     navigation: Navigator,
     modifier: Modifier = Modifier,
 ) {
-    val state by viewModel.viewState.collectAsStateWithLifecycle()
-    val error by viewModel.error.collectAsStateWithLifecycle()
+    val state = viewModel.viewState.collectAsStateWithLifecycle()
+    val error = viewModel.error.collectAsStateWithLifecycle()
     HomeScreen(
         state = state,
         error = error,
@@ -39,11 +39,11 @@ internal fun HomeScreen(
 
 @Composable
 private fun HomeScreen(
-    state: HomeViewState,
+    state: State<HomeViewState>,
     onCreateButton: () -> Unit,
     onShareButton: (String) -> Unit,
     modifier: Modifier = Modifier,
-    error: UiError? = null,
+    error: State<UiError?> = rememberUpdatedState(null),
     eventHandler: EventHandler = EventHandler,
 ) {
     ListScaffold(
@@ -53,11 +53,11 @@ private fun HomeScreen(
         onAdd = onCreateButton,
         modifier = modifier,
         snackbarHost = {
-            ScreenSnackbarHost(error?.messageResource()) { eventHandler.onEvent(HomeEvent.ErrorShown) }
+            ScreenSnackbarHost(error.value?.messageResource()) { eventHandler.onEvent(HomeEvent.ErrorShown) }
         },
     ) { padding ->
         HomeScreenContent(
-            buttons = state.buttons,
+            state = state,
             onShareButton = onShareButton,
             modifier = Modifier.padding(padding),
         )
@@ -68,7 +68,7 @@ private fun HomeScreen(
 @Composable
 private fun HomeEmptyPreview() {
     STBTheme {
-        HomeScreen(HomeViewState(), onCreateButton = {}, onShareButton = {})
+        HomeScreen(rememberUpdatedState(HomeViewState()), onCreateButton = {}, onShareButton = {})
     }
 }
 
@@ -92,6 +92,6 @@ private fun HomeWithButtonsPreview() {
                 stringResource(R.string.example_hug_notification),
             ),
         )
-        HomeScreen(HomeViewState(buttons), onCreateButton = {}, onShareButton = {})
+        HomeScreen(rememberUpdatedState(HomeViewState(buttons)), onCreateButton = {}, onShareButton = {})
     }
 }

@@ -4,25 +4,25 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import mrpapermoon.customebutton.R
-import mrpapermoon.customebutton.entity.SharedButton
 import mrpapermoon.customebutton.widget.ButtonTile
 import mrpapermoon.customebutton.widget.EmptyListContent
 import mrpapermoon.customebutton.widget.RoundedButton
 import mrpapermoon.customebutton.widget.TileList
 
-/** Shows the notification below each title, including for older buttons with a separate action label. */
 @Composable
 internal fun HomeScreenContent(
-    buttons: List<SharedButton>,
+    state: State<HomeViewState>,
     onShareButton: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val buttons = state.value.buttons
     if (buttons.isEmpty()) {
         EmptyListContent(
             title = R.string.empty_title,

@@ -53,19 +53,19 @@ import mrpapermoon.customebutton.ui.theme.ShimmerHighlight
  * Each pass lasts [durationMillis] milliseconds.
  * Previews freeze the band halfway through the pass. Disabling the effect returns the original modifier.
  *
- * @throws IllegalArgumentException if the effect is enabled and [durationMillis] is below 17
+ * @throws IllegalArgumentException if the effect is enabled and [durationMillis] is below 300 ms
  *   or [widthFraction] is outside `(0, 1]`.
  */
 @Composable
 internal fun Modifier.shimmer(
     enabled: Boolean = true,
     highlightColor: Color = ShimmerHighlight,
-    @IntRange(from = 17) durationMillis: Int = 300,
+    @IntRange(from = 300) durationMillis: Int = 300,
     @FloatRange(from = .0, to = 1.0, fromInclusive = false) widthFraction: Float = 0.45f,
     tiltDegrees: Double = 20.0,
 ): Modifier {
     if (!enabled) return this
-    require(durationMillis >= 17) { "durationMillis must be at least one frame for 60 fps long" }
+    require(durationMillis >= 300) { "durationMillis must be at least 300 ms" }
     require(widthFraction > 0f && widthFraction <= 1f) { "widthFraction must be in range of 0 (exclusive) and 1 (inclusive)" }
 
     val progress = if (LocalInspectionMode.current) {

@@ -18,7 +18,6 @@ private val LightColorScheme = lightColorScheme(
     tertiary = Pink40,
 )
 
-/** Applies the requested color scheme, following the system by default. */
 @Composable
 internal fun STBTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -26,7 +25,7 @@ internal fun STBTheme(
 ) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
-        typography = AppTypography,
+        typography = STBTypography,
         content = content,
     )
 }

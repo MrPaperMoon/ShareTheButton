@@ -19,7 +19,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -39,59 +40,66 @@ import mrpapermoon.customebutton.widget.ScreenSnackbarHost
 import mrpapermoon.customebutton.widget.messageResource
 import mrpapermoon.customebutton.widget.shimmer
 
-/** Shows sign-in progress even without animations and blocks a second attempt until failure or entry. */
 @Composable
 internal fun WelcomeScreen(viewModel: WelcomeViewModel) {
-    val state by viewModel.viewState.collectAsStateWithLifecycle()
+    val state = viewModel.viewState.collectAsStateWithLifecycle()
     WelcomeScreen(state, viewModel)
 }
 
 @Composable
-private fun WelcomeScreen(state: WelcomeViewState, eventHandler: EventHandler) {
+private fun WelcomeScreen(state: State<WelcomeViewState>, eventHandler: EventHandler) {
     Scaffold(
         snackbarHost = {
-            ScreenSnackbarHost(state.error?.messageResource()) {
+            ScreenSnackbarHost(state.value.error?.messageResource()) {
                 eventHandler.onEvent(WelcomeEvent.ErrorShown)
             }
         },
     ) { padding ->
+        WelcomeContent(state, eventHandler, Modifier.padding(padding))
+    }
+}
+
+@Composable
+private fun WelcomeContent(
+    state: State<WelcomeViewState>,
+    eventHandler: EventHandler,
+    modifier: Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Spacer(Modifier.weight(1f))
+        RoundedButton(
+            text = stringResource(R.string.heart_mark),
+            shape = MaterialTheme.shapes.extraLarge,
+        )
+        Spacer(Modifier.height(24.dp))
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.displayMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.welcome_tagline),
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.weight(2f))
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.widthIn(max = 480.dp).padding(top = 32.dp, bottom = 48.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Spacer(Modifier.weight(1f))
-            RoundedButton(
-                text = stringResource(R.string.heart_mark),
-                shape = MaterialTheme.shapes.extraLarge,
-            )
-            Spacer(Modifier.height(24.dp))
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.welcome_tagline),
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.weight(2f))
-            Column(
-                modifier = Modifier.widthIn(max = 480.dp).padding(top = 32.dp, bottom = 48.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                UnavailableSignIn(R.string.continue_google)
-                UnavailableSignIn(R.string.continue_apple)
-                GuestEnterButton(state) {
-                    eventHandler.onEvent(WelcomeEvent.SignIn(WelcomeEnterMode.GUEST))
-                }
+            UnavailableSignIn(R.string.continue_google)
+            UnavailableSignIn(R.string.continue_apple)
+            GuestEnterButton(state) {
+                eventHandler.onEvent(WelcomeEvent.SignIn(WelcomeEnterMode.GUEST))
             }
         }
     }
@@ -109,12 +117,13 @@ private fun UnavailableSignIn(@StringRes label: Int) {
 }
 
 @Composable
-private fun GuestEnterButton(state: WelcomeViewState, onEnter: () -> Unit) {
+private fun GuestEnterButton(state: State<WelcomeViewState>, onEnter: () -> Unit) {
+    val viewState = state.value
     // The session observed by the root host controls when the welcome screen is removed.
-    val busy = state.progress || state.entered
+    val busy = viewState.progress || viewState.entered
     Button(
         onClick = onEnter,
-        enabled = !busy && WelcomeEnterMode.GUEST in state.enabledEnterModes,
+        enabled = !busy && WelcomeEnterMode.GUEST in viewState.enabledEnterModes,
         colors = ButtonDefaults.buttonColors(
             disabledContainerColor = MaterialTheme.colorScheme.primary,
             disabledContentColor = MaterialTheme.colorScheme.onPrimary,
@@ -134,11 +143,11 @@ private fun GuestEnterButton(state: WelcomeViewState, onEnter: () -> Unit) {
 @PreviewLightDark
 @Composable
 private fun WelcomePreview() {
-    STBTheme { WelcomeScreen(WelcomeViewState(), EventHandler) }
+    STBTheme { WelcomeScreen(rememberUpdatedState(WelcomeViewState()), EventHandler) }
 }
 
 @PreviewLightDark
 @Composable
 private fun WelcomeProgressPreview() {
-    STBTheme { WelcomeScreen(WelcomeViewState(progress = true), EventHandler) }
+    STBTheme { WelcomeScreen(rememberUpdatedState(WelcomeViewState(progress = true)), EventHandler) }
 }
