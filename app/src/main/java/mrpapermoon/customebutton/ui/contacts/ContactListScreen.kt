@@ -36,7 +36,7 @@ import mrpapermoon.customebutton.widget.ListScaffold
 import mrpapermoon.customebutton.widget.TileList
 import mrpapermoon.customebutton.widget.messageResource
 
-/** Reuses the preloaded list. Both a pull gesture and a retry request [ContactListEvent.Refresh]. */
+/** Reuses the preloaded list. Pull and retry request [ContactListEvent.Refresh] only on this tab. */
 @Composable
 internal fun ContactListScreen(
     viewModel: ContactListViewModel,
@@ -46,7 +46,10 @@ internal fun ContactListScreen(
     val state by viewModel.viewState.collectAsStateWithLifecycle()
     ContactListScreen(
         state = state,
-        onRefresh = { viewModel.onEvent(ContactListEvent.Refresh) },
+        onRefresh = {
+            // Pull-to-refresh can finish a cancelled drag after Back has already changed tabs.
+            if (navigation.isCurrent) viewModel.onEvent(ContactListEvent.Refresh)
+        },
         onInvite = { navigation.open(ContactsRoute.Invite) },
         modifier = modifier,
     )

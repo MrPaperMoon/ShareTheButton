@@ -7,6 +7,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -22,6 +23,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -41,7 +44,11 @@ private const val TAB_FADE_OUT_MS = 105
 @Serializable
 internal data object MainGraph
 
-/** Hosts both tab stacks. Only the root lists reserve space for [bottomBar]. */
+/**
+ * Hosts both tab stacks. Only the root lists reserve space for [bottomBar].
+ * The outgoing list stops handling gestures when the switch starts. Once it fades out,
+ * the incoming list can scroll while it finishes appearing.
+ */
 @Composable
 fun MainTabs(
     screens: TabScreens,
@@ -92,9 +99,9 @@ fun MainTabs(
                     .renderInSharedTransitionScopeOverlay { transitioning && tab != null }
                     .clipToBounds(),
                 enterTransition = { enterTab(tabShiftPx) ?: slideInVertically(tween(TRANSITION_MS)) { it } },
-                exitTransition = { exitTab(tabShiftPx) ?: ExitTransition.KeepUntilTransitionsFinished },
+                exitTransition = { exitTab() ?: ExitTransition.KeepUntilTransitionsFinished },
                 popEnterTransition = { enterTab(tabShiftPx) ?: EnterTransition.None },
-                popExitTransition = { exitTab(tabShiftPx) ?: slideOutVertically(tween(TRANSITION_MS)) { it } },
+                popExitTransition = { exitTab() ?: slideOutVertically(tween(TRANSITION_MS)) { it } },
             ) {
                 homeGraph(controller, screens, listModifier)
                 contactsGraph(controller, screens, listModifier)
@@ -102,6 +109,19 @@ fun MainTabs(
         }
     }
 }
+
+/** Check each event so a drag that began before the exit frame cannot scroll the departing tab. */
+internal fun Modifier.blockGesturesOnExit(navigation: Navigator): Modifier =
+    pointerInput(navigation) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (!navigation.isCurrent) {
+                    event.changes.forEach { it.consume() }
+                }
+            }
+        }
+    }
 
 // Returning to the start tab can pop the stack instead of pushing a destination.
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.enterTab(shiftPx: Int): EnterTransition? {
@@ -116,10 +136,11 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.enterTab(shiftPx: 
     return slide + fadeIn(fade)
 }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitTab(shiftPx: Int): ExitTransition? {
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitTab(): ExitTransition? {
     val direction = tabDirection ?: return null
-    val slide = slideOutOfContainer(direction, tween(TRANSITION_MS)) { it.sign * shiftPx }
-    return slide + fadeOut(tween(TAB_FADE_OUT_MS, easing = FastOutLinearInEasing))
+    // On pop the outgoing tab stays on top. Move it offscreen as soon as the fade ends.
+    val exit = slideOutOfContainer(direction, snap(delayMillis = TAB_FADE_OUT_MS))
+    return exit + fadeOut(tween(TAB_FADE_OUT_MS, easing = FastOutLinearInEasing))
 }
 
 private val AnimatedContentTransitionScope<NavBackStackEntry>.tabDirection: SlideDirection?
