@@ -3,15 +3,18 @@ package mrpapermoon.customebutton.widget
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -33,7 +36,8 @@ internal val ListContentPadding: PaddingValues
         PaddingValues(top = 16.dp, bottom = FabClearance)
     }
 
-/** Applies the tab's [modifier] around the list header, content and add action. */
+/** In short windows the header scrolls out of the way, even with large system fonts. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ListScaffold(
     @StringRes title: Int,
@@ -44,24 +48,19 @@ internal fun ListScaffold(
     snackbarHost: @Composable () -> Unit = { ScreenSnackbarHost(message = null) },
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val scrollBehavior = if (isCompactListHeight) TopAppBarDefaults.enterAlwaysScrollBehavior() else null
     Scaffold(
-        modifier = modifier,
+        modifier = if (scrollBehavior == null) {
+            modifier
+        } else {
+            modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+        },
         snackbarHost = snackbarHost,
         topBar = {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                Text(
-                    text = stringResource(title),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                Text(
-                    text = stringResource(subtitle),
-                    modifier = Modifier.padding(top = 8.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
+            TopAppBar(
+                title = { ListHeading(title, subtitle) },
+                scrollBehavior = scrollBehavior,
+            )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onAdd) {
@@ -70,4 +69,20 @@ internal fun ListScaffold(
         },
         content = content,
     )
+}
+
+@Composable
+private fun ListHeading(@StringRes title: Int, @StringRes subtitle: Int) {
+    Column(Modifier.padding(top = 10.dp, end = 16.dp, bottom = 10.dp)) {
+        Text(
+            text = stringResource(title),
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Text(
+            text = stringResource(subtitle),
+            modifier = Modifier.padding(top = 8.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
 }
