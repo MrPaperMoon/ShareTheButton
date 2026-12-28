@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import mrpapermoon.customebutton.ui.Event
 import mrpapermoon.customebutton.ui.EventHandler
+import mrpapermoon.customebutton.ui.UiError
 import mrpapermoon.customebutton.util.asStateAccess
 
 /** Starts loading contacts with the signed-in tabs, before the list enters composition. */
@@ -16,7 +17,11 @@ class ContactListViewModel(actor: ContactListActor) : ViewModel(), EventHandler 
     val viewState: StateFlow<ContactListState>
         field = MutableStateFlow<ContactListState>(ContactListState.Initial)
 
-    private val reducer = ContactListEventReducer(viewState.asStateAccess(), actor, viewModelScope)
+    /** Pending failure, independent of the last successfully loaded contacts. */
+    val error: StateFlow<UiError?>
+        field = MutableStateFlow<UiError?>(null)
+
+    private val reducer = ContactListEventReducer(viewState.asStateAccess(), error.asStateAccess(), actor, viewModelScope)
 
     init {
         onEvent(ContactListEvent.Started)

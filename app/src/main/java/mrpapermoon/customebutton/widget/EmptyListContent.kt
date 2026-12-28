@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 
 @Composable
 internal fun EmptyListContent(
@@ -23,11 +26,12 @@ internal fun EmptyListContent(
     @StringRes description: Int? = null,
     illustration: @Composable () -> Unit,
 ) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
+            .verticalScroll(rememberScrollState(), enabled = lifecycle.value == Lifecycle.State.RESUMED)
+            .padding(16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -1,14 +1,12 @@
 package mrpapermoon.customebutton.ui.home
 
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mrpapermoon.customebutton.R
 import mrpapermoon.customebutton.entity.SharedButton
@@ -31,7 +29,7 @@ internal fun HomeScreen(
     val error = viewModel.error.collectAsStateWithLifecycle()
     HomeScreen(
         state = state,
-        error = error.value,
+        error = error,
         eventHandler = viewModel,
         onCreateButton = { navigation.open(ButtonRoute.Create) },
         onShareButton = { id -> navigation.open(ButtonRoute.Share(id)) },
@@ -45,7 +43,7 @@ private fun HomeScreen(
     onCreateButton: () -> Unit,
     onShareButton: (String) -> Unit,
     modifier: Modifier = Modifier,
-    error: UiError? = null,
+    error: State<UiError?> = rememberUpdatedState(null),
     eventHandler: EventHandler = EventHandler,
 ) {
     ListScaffold(
@@ -55,7 +53,7 @@ private fun HomeScreen(
         onAdd = onCreateButton,
         modifier = modifier,
         snackbarHost = {
-            ScreenSnackbarHost(error?.messageResource()) { eventHandler.onEvent(HomeEvent.ErrorShown) }
+            ScreenSnackbarHost(error.value?.messageResource()) { eventHandler.onEvent(HomeEvent.ErrorShown) }
         },
     ) { padding ->
         HomeScreenContent(
@@ -66,74 +64,34 @@ private fun HomeScreen(
     }
 }
 
-@Preview(
-    name = "HomeEmpty · Light",
-    showBackground = true,
-    widthDp = 390,
-    heightDp = 844
-)
+@PreviewLightDark
 @Composable
-private fun HomeEmptyPreview() = HomeEmptyPreviewContent(darkTheme = false)
-
-@Preview(
-    name = "HomeEmpty · Dark",
-    showBackground = true,
-    widthDp = 390,
-    heightDp = 844
-)
-@Composable
-private fun HomeEmptyPreviewDark() = HomeEmptyPreviewContent(darkTheme = true)
-
-@Composable
-private fun HomeEmptyPreviewContent(darkTheme: Boolean) {
-    STBTheme(darkTheme = darkTheme) {
-        Surface(Modifier.fillMaxSize()) {
-            HomeScreen(rememberUpdatedState(HomeViewState()), onCreateButton = {}, onShareButton = {})
-        }
+private fun HomeEmptyPreview() {
+    STBTheme {
+        HomeScreen(rememberUpdatedState(HomeViewState()), onCreateButton = {}, onShareButton = {})
     }
 }
 
-@Preview(
-    name = "HomeWithButtons · Light",
-    showBackground = true,
-    widthDp = 390,
-    heightDp = 844
-)
+@PreviewLightDark
 @Composable
-private fun HomeWithButtonsPreview() = HomeWithButtonsPreviewContent(darkTheme = false)
-
-@Preview(
-    name = "HomeWithButtons · Dark",
-    showBackground = true,
-    widthDp = 390,
-    heightDp = 844
-)
-@Composable
-private fun HomeWithButtonsPreviewDark() = HomeWithButtonsPreviewContent(darkTheme = true)
-
-@Composable
-private fun HomeWithButtonsPreviewContent(darkTheme: Boolean) {
-    STBTheme(darkTheme = darkTheme) {
-        val viewState = HomeViewState(
-            buttons = listOf(
-                SharedButton(
-                    "preview-miss",
-                    0xFFF4A7C1.toInt(),
-                    stringResource(R.string.example_title),
-                    stringResource(R.string.example_title),
-                    stringResource(R.string.example_notification)
-                ),
-                SharedButton(
-                    "preview-hug",
-                    0xFF9DE0C3.toInt(),
-                    stringResource(R.string.example_hug_title),
-                    stringResource(R.string.example_hug_title),
-                    stringResource(R.string.example_hug_notification)
-                )
-            )
+private fun HomeWithButtonsPreview() {
+    STBTheme {
+        val buttons = listOf(
+            SharedButton(
+                "preview-miss",
+                0xFFF4A7C1.toInt(),
+                stringResource(R.string.example_title),
+                stringResource(R.string.example_title),
+                stringResource(R.string.example_notification),
+            ),
+            SharedButton(
+                "preview-hug",
+                0xFF9DE0C3.toInt(),
+                stringResource(R.string.example_hug_title),
+                stringResource(R.string.example_hug_title),
+                stringResource(R.string.example_hug_notification),
+            ),
         )
-        Surface(Modifier.fillMaxSize()) {
-            HomeScreen(rememberUpdatedState(viewState), onCreateButton = {}, onShareButton = {})
-        }
+        HomeScreen(rememberUpdatedState(HomeViewState(buttons)), onCreateButton = {}, onShareButton = {})
     }
 }
